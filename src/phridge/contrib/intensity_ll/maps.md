@@ -628,3 +628,64 @@ A contrast gain therefore needs the clutter in the weights: the variance of the 
 deviations belongs in the denominator for detection of one feature. That is a different
 estimand from the prior-averaged height of Section 2, in which those deviations are
 signal; it is the detection problem of the Neyman–Pearson formulation.
+
+## 12. Cross-fitted nuisance parameters and the held-out audit (`nuisance_cv.py`)
+
+The deposited model was refined against the work reflections, so the nuisance
+parameters are fitted on free reflections only. The free set is split into $K$ folds
+(default 5), stratified by resolution shell and centricity; each fold is audited with
+a posterior fitted on the other $K-1$, so every free reflection is audited once and none
+is used twice.
+
+**Posterior.** Per free reflection, $\log L$ is evaluated once on a grid in
+$(\mathrm{logit}\,\sigma_A, \log \nu)$, with $\nu = \infty$ as the Gaussian member; a fold's
+posterior is the sum over its training reflections, with flat priors in those
+coordinates. Three modes: `gaussian` ($\nu = \infty$ only), `global` (one $\nu$ shared by all
+shells, $\sigma_A$ marginalised per shell) and `per_shell`. The grid posterior is used as
+it stands; no Laplace step is needed at the size of a free set.
+
+**Integration.** Gauss–Hermite nodes in $\mathrm{logit}\,\sigma_A$ per shell and in
+$\log \nu$, placed from the grid posterior's mean and standard deviation, plus a node at
+$\nu = \infty$ carrying the Gaussian mass. Conditional on a node the prior is Gaussian, so
+the Tweedie coefficient and both data-based response forms are computed node by node and
+averaged with the node weights.
+
+**Audit.** On the held-out fold, per shell, the score form and the curvature form of
+the response (Section 10); their ratio is 1 under a correct model.
+
+**Result on the eleven deposited sets** (`examples/datasets/nuisance_audit.py`, waters
+omitted, acentric, mean of the three outer shells; inner shells are 0.97–1.00 in every
+treatment):
+
+| Treatment | score / curvature, outer |
+|---|---|
+| plug-in $\sigma_A$ (work + free), audited on work | 0.84 |
+| plug-in $\sigma_A$, audited on free | 0.89 |
+| Gaussian, cross-fitted point $\sigma_A$ | 0.88 |
+| Gaussian, integrated $\sigma_A$ | 0.87 |
+| Student-$t$, point $(\sigma_A, \nu)$ | 0.87 |
+| Student-$t$, integrated $(\sigma_A, \nu)$ | 0.86 |
+| Student-$t$, per-shell $\nu$ | 0.87 |
+
+None of the treatments removes the outer-shell drift. The work/free difference shows
+that overfitting accounts for part of it in some entries (3hs4: 0.80 on work, 1.00 on
+free; 4hew: 0.70 and 0.86) and none in others (3ks3: 0.63 and 0.63). The posterior of
+$\sigma_A$ is narrow (standard deviation 0.06–0.27 in logit units in the outer shells), so
+integrating over it changes the ratio by at most 0.03; the cross-fitted $\sigma_A$ is close to
+the plug-in. $\nu$ ranges from 3 (5yrk) to effectively Gaussian (1a6m, 6ekx), and the
+Student-$t$ treatments move the ratio by at most 0.04, mostly away from 1.
+
+Two further probes, outside the module: a per-shell $\sigma(I)$ multiplier fitted jointly
+with $\sigma_A$ on the free folds prefers about 0.85 in the outer shells (the deposited
+$\sigma$ inflated by about 15%) but moves the ratio by at most 0.06; and the ratio depends on
+reflection direction only in 6ekx, whose outer shells are strongly anisotropic and whose
+ratio follows the directional mean intensity (1.05 to 1.46). The remaining undershoot,
+0.65–0.9 in most entries, is not explained by the noise model, the uncertainty in
+$\sigma_A$ and $\nu$, or the $\sigma(I)$ scale. Candidates still open are within-shell heterogeneity of
+the model error (local disorder, which an isotropic shell $\sigma_A$ averages over) and
+anisotropic model error.
+
+Tests (`tests/test_nuisance_cv.py`): folds partition the free set and never touch work
+reflections; the $\sigma_A$ posterior narrows with more free reflections; well-specified
+synthetic data give ratio 1 for all treatments; Student-$t$ synthetic data recover $\nu$, and
+the $t$ audit is calibrated where the Gaussian one is not.

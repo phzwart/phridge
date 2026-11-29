@@ -196,3 +196,31 @@ every entry. The score form drifts in the outer shells (0.65–0.94, and 1.26 fo
 Under a correct model the two forms agree (the information-matrix equality), so their
 disagreement per shell is a misspecification diagnostic of the σ_A prior and noise
 model, strongest at high resolution.
+
+## Nuisance audit (`nuisance_audit.py`)
+
+Score form over curvature form of the Stein response (1 = calibrated), acentric,
+mean of the three outer shells, waters omitted. V0 uses the current plug-in σ_A
+(fitted on work + free); V1–V5 are cross-fitted on 5 folds of the free set and
+audited on the held-out fold.
+
+```bash
+python -m examples.datasets.nuisance_audit
+```
+
+| Entry | V0 work | V0 free | V1 Gauss point | V2 Gauss integrated | V3 t point | V4 t integrated | V5 t per-shell ν | ν (global) | P(Gaussian) |
+|---|---|---|---|---|---|---|---|---|---|
+| 1a6m | 0.78 | 0.78 | 0.79 | 0.77 | 0.79 | 0.77 | 0.77 | 39 | 0.88 |
+| 1rqw | 0.89 | 1.01 | 0.95 | 0.94 | 0.93 | 0.92 | 0.93 | 4.9 | 0.00 |
+| 3d92 | 0.89 | 0.81 | 0.91 | 0.90 | 0.91 | 0.89 | 0.89 | 9.3 | 0.00 |
+| 3hs4 | 0.80 | 1.00 | 0.81 | 0.80 | 0.80 | 0.79 | 0.80 | 15 | 0.00 |
+| 3ks3 | 0.63 | 0.63 | 0.67 | 0.67 | 0.66 | 0.66 | 0.65 | 8.0 | 0.00 |
+| 4hew | 0.70 | 0.86 | 0.80 | 0.78 | 0.79 | 0.77 | 0.79 | 23 | 0.39 |
+| 4i8h | 0.81 | 0.83 | 0.81 | 0.81 | 0.81 | 0.81 | 0.79 | 32 | 0.01 |
+| 5eh5 | 0.85 | 0.93 | 0.87 | 0.86 | 0.86 | 0.84 | 0.87 | 4.0 | 0.00 |
+| 5kxv | 0.83 | 0.84 | 0.88 | 0.87 | 0.88 | 0.87 | 0.87 | 21 | 0.05 |
+| 5yrk | 0.88 | 0.96 | 0.98 | 0.97 | 0.94 | 0.94 | 0.96 | 3.0 | 0.00 |
+| 6ekx | 1.18 | 1.15 | 1.21 | 1.21 | 1.21 | 1.20 | 1.21 | 39 | 0.87 |
+| mean | 0.84 | 0.89 | 0.88 | 0.87 | 0.87 | 0.86 | 0.87 | | |
+
+No treatment removes the drift; see `maps.md` Section 12 for the attribution.
