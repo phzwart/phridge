@@ -480,3 +480,70 @@ fitting. $R_{\mathrm{int,free}} - R_{\mathrm{int,work}}$ is twice the optimism, 
 their midpoint estimates the true error budget — it is invariant under fitting even
 when the two halves separate, which is what the perturbation test in
 `tests/contrib/test_rint.py` checks.
+
+## 10. Stein-corrected maps (`stein_difference`, `stein_full`)
+
+The `difference` coefficient is a Tweedie posterior mean of the deviation from
+the model term, and it shrinks: on average a true deviation is returned only in
+part. With the deviation $\Delta$ in the model-phase frame and
+$a = 1 - \sigma_A^2$, Stein's lemma for a complex Gaussian prior gives the
+fraction returned,
+
+$$
+R = \mathbb{E}\left[c\,\overline{\Delta}\right] / \mathbb{E}|\Delta|^2
+$$
+
+which reduces, because only the component along the model phase survives the
+average, to
+
+$$
+R = \mathbb{E}\left[c\,\mathrm{Re}\,\Delta\right] / a
+$$
+
+with $c = \langle E m\rangle - \sigma_A E_C$. In the error-free, noise-free limit
+$R \to 1/2$ for acentric and $R \to 1$ for centric reflections, the factor of
+Main (1979) and Read (1986); it falls with noise and with model error. The two
+maps are
+
+$$
+C_\text{diff} = \sqrt{\varepsilon\Sigma}\; c / R \; e^{i\varphi_c}
+$$
+
+$$
+C_\text{full} = D F_c + C_\text{diff}
+$$
+
+Their bias at any feature is zero in the prior-averaged sense: averaged over
+structures consistent with the model and over the noise, features come back
+at full height. The model term cancels in the error of the full map, so the
+full map inherits this from the difference map with no $F_o$ involved.
+
+**Per-shell estimate.** $R$ is estimated per resolution shell, separately for
+acentric and centric reflections, by Monte Carlo: for every reflection a truth
+is drawn from the $\sigma_A$ prior and an intensity from the target's own noise
+model (normal or Student-$t$), and $c$ is evaluated on the same quadrature nodes
+as the likelihood. Only $E_C$, $\sigma_A$, $\sigma_Z$ and centricity enter; the
+observed intensities do not. Shells are equal-count bins in $d^{*2}$ (in
+$\sigma_A$ when no resolution is passed). Centric reflections get more draws
+(`stein_draws_centric`, default 32) because they are few; a centric class with
+fewer than `stein_min_count` reflections in a shell uses the pooled centric
+value. Shells with $R$ at or below `stein_min_response` get zero coefficients
+and are counted in `stats["stein_n_unusable"]`; the per-shell table, with
+Monte Carlo standard errors, is `stats["stein_shells"]`. The posterior's
+warm-start cache is saved and restored around the simulation, so the real
+data's Newton modes are untouched.
+
+**Options** (`IntensityMapOptions`): `stein` (default on), `stein_shells` (20),
+`stein_draws` (4), `stein_draws_centric` (32), `stein_seed`, `stein_min_count`
+(50), `stein_min_response` ($10^{-3}$). The op returns `stein_difference`,
+`stein_full` and `stein_response`; `IntensityModel.write_maps` writes them as
+`FSTEIN` / `FSTEIN_DIFF` and `*_stein_full.ccp4` / `*_stein_diff.ccp4`.
+
+**Assumptions.** $\sigma_A$ and $D$ are plug-in estimates (their uncertainty is
+not propagated); the response is one value per shell, so within-shell
+variation of $\sigma_Z$ is averaged; the prior is isotropic.
+
+**Checks.** `tests/test_stein_maps.py`: limits $1/2$ and $1$; $R$ falls with noise
+and model error; $c/R$ regresses on the true deviation with unit slope on
+independent draws; Student-$t$ noise; pooling; the warm cache is left intact.
+On deposited data, `examples/datasets/stein_ligand_benchmark.py`.

@@ -74,6 +74,39 @@ class IntensityMapOptions(BaseModel):
         ge=1,
         description="Equal-count resolution shells for S_post/S_prior bins; None skips shell arrays.",
     )
+    stein: bool = Field(
+        default=True,
+        description="Compute the Stein response per shell and the stein_difference / stein_full maps.",
+    )
+    stein_shells: int = Field(
+        default=20,
+        ge=1,
+        description="Equal-count resolution shells for the Stein response (by d*^2; by sigma_A when no d is given).",
+    )
+    stein_draws: int = Field(
+        default=4,
+        ge=1,
+        description="Monte Carlo draws per reflection for the Stein response.",
+    )
+    stein_draws_centric: int = Field(
+        default=32,
+        ge=1,
+        description="Monte Carlo draws per centric reflection (few reflections, large per-draw spread).",
+    )
+    stein_seed: int = Field(default=0, description="Seed for the Stein response draws.")
+    stein_min_count: int = Field(
+        default=50,
+        ge=1,
+        description="Centric classes smaller than this in a shell use the pooled centric response.",
+    )
+    stein_min_response: float = Field(
+        default=1e-3,
+        gt=0.0,
+        description=(
+            "Numerical guard: shells with a response at or below this value get zero Stein coefficients "
+            "(reported in stats) rather than a division by noise."
+        ),
+    )
 
 
 # ---------------------------------------------------------------- posterior on the nodes
@@ -365,6 +398,9 @@ class IntensityMapSet:
     d_loglik_d_nu: Optional[np.ndarray]
     stats: dict[str, Any]
     f_mode: Optional[np.ndarray] = None  # F_mode = scale * E_mode (posterior mode amplitude)
+    stein_difference: Optional[np.ndarray] = None  # difference / R (prior-averaged unbiased)
+    stein_full: Optional[np.ndarray] = None  # D F_c + difference / R
+    stein_response: Optional[np.ndarray] = None  # R per reflection (shell value)
 
 
 def _radial_curvature(target: Any, f_calc: Tensor, obs: Observations, differentiate_window: bool) -> Tensor:
@@ -387,11 +423,14 @@ def intensity_map_coefficients(
     f_calc: Tensor,
     obs: Observations,
     options: Optional[IntensityMapOptions] = None,
+    d_spacings: Optional[np.ndarray] = None,
 ) -> IntensityMapSet:
     """Map coefficients for an ``IntensityLogLikelihood`` target at the current F_calc.
 
     ``target`` supplies sigma_A / Sigma / sigma(I) / nu exactly as it does for the NLL, so the
-    maps and the refinement target share one posterior.
+    maps and the refinement target share one posterior. ``d_spacings`` (same order as
+    ``f_calc``) defines the resolution shells of the Stein response; without it the shells
+    are equal-count bins in sigma_A.
     """
     opts = options or IntensityMapOptions()
     from phridge.sfcalc.ops import _accel_like
@@ -464,6 +503,52 @@ def intensity_map_coefficients(
     )
     f_mode_E, _ = posterior_mode_E(Ec, sA_n, Zo, sZ, centric)
 
+    stein_diff_np = stein_full_np = stein_R_np = None
+    if opts.stein:
+        from phridge.contrib.intensity_ll.stein import equal_count_shells, stein_response
+
+        okn = ok.cpu().numpy()
+        if d_spacings is not None:
+            d = np.asarray(d_spacings, dtype=np.float64)
+            key, shell_basis = 1.0 / np.maximum(d, 1e-12) ** 2, "d_star_sq"
+        else:
+            key, shell_basis = sA_n.detach().cpu().numpy().astype(np.float64), "sigma_a"
+        shell = np.full(okn.size, -1, dtype=np.int64)
+        shell[okn] = equal_count_shells(key[okn], opts.stein_shells)
+        sel = ok
+        sr = stein_response(
+            Ec[sel],
+            sA_n[sel],
+            sZ[sel],
+            centric[sel],
+            shell[okn],
+            target.nu,
+            n_draws=opts.stein_draws,
+            seed=opts.stein_seed,
+            min_count=opts.stein_min_count,
+            n_draws_centric=opts.stein_draws_centric,
+            quadrature=dict(
+                n_u=target.n_u,
+                snr_strong=target.snr_strong,
+                n_hermite=target.n_hermite,
+                n_legendre=target.n_legendre,
+                k_window=target.k_window,
+            ),
+        )
+        R = torch.zeros_like(Ec)
+        R[sel] = sr.response.to(R.dtype)
+        usable = ok & torch.isfinite(R) & (R > opts.stein_min_response)
+        R_safe = torch.where(usable, R, torch.ones_like(R))
+        stein_diff_E = torch.where(usable, diff_E / R_safe, torch.zeros_like(diff_E))
+        stein_diff_np = _c(scale * stein_diff_E)
+        stein_full_np = _c(scale * (sA_n * Ec + stein_diff_E))
+        stein_R_np = _r(R)
+        stats.update(
+            stein_shell_basis=shell_basis,
+            stein_shells=sr.table,
+            stein_n_unusable=int((ok & ~usable).sum()),
+        )
+
     return IntensityMapSet(
         difference=_c(scale * diff_E),
         model=_c(scale * model_E),
@@ -476,4 +561,7 @@ def intensity_map_coefficients(
         d_loglik_d_nu=None if post.d_loglik_d_nu is None else _r(post.d_loglik_d_nu),
         stats=stats,
         f_mode=_r(scale * f_mode_E),
+        stein_difference=stein_diff_np,
+        stein_full=stein_full_np,
+        stein_response=stein_R_np,
     )

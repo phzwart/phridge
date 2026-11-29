@@ -41,6 +41,9 @@ _OUTPUTS = {
     "model": "MillerArray",
     "gradient": "MillerArray",
     "newton": "MillerArray",
+    "stein_difference": "MillerArray",
+    "stein_full": "MillerArray",
+    "stein_response": "array",
     "fom": "array",
     "robust_weight": "array",
     "curvature": "array",
@@ -150,8 +153,12 @@ def ml_i_maps(
     cdtype = torch.complex64 if is_mps else torch.complex128
     np_cdtype = np.complex64 if is_mps else np.complex128
     fc = torch.as_tensor(_np(f_calc.data, np_cdtype), dtype=cdtype, device=dev)
-    out = intensity_map_coefficients(tgt, fc, obs, opts)
+    d_in = _np(d_spacings)
+    out = intensity_map_coefficients(
+        tgt, fc, obs, opts, d_spacings=None if d_in is None else np.asarray(d_in, dtype=np.float64)
+    )
     n = fc.shape[0]
+    zeros_c = np.zeros(n, dtype=np.complex128)
 
     fc_amp = np.abs(_np(f_calc.data, np.complex128))
     f_post_arr = out.f_post if out.f_post is not None else np.zeros(n, dtype=np.float64)
@@ -428,6 +435,11 @@ def ml_i_maps(
         "model": _miller_like(f_obs, out.model, "ML_I_MODEL"),
         "gradient": _miller_like(f_obs, out.gradient, "ML_I_GRAD"),
         "newton": _miller_like(f_obs, out.newton, "ML_I_NEWTON"),
+        "stein_difference": _miller_like(
+            f_obs, zeros_c if out.stein_difference is None else out.stein_difference, "ML_I_STEIN_DIFF"
+        ),
+        "stein_full": _miller_like(f_obs, zeros_c if out.stein_full is None else out.stein_full, "ML_I_STEIN_FULL"),
+        "stein_response": np.zeros(n, dtype=np.float64) if out.stein_response is None else out.stein_response,
         "fom": out.fom,
         "robust_weight": out.robust_weight,
         "curvature": out.curvature,

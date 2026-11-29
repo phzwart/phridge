@@ -43,6 +43,8 @@ class RemoteIntensityMapResult:
         self.model = _miller(raw["model"])
         self.gradient = _miller(raw["gradient"])
         self.newton = _miller(raw["newton"])
+        self.stein_difference = _miller(raw["stein_difference"]) if "stein_difference" in raw else None
+        self.stein_full = _miller(raw["stein_full"]) if "stein_full" in raw else None
         self.stats: dict[str, Any] = dict(raw["stats"])
 
     def _flex_double(self, key: str):

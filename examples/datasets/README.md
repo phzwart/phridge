@@ -53,3 +53,25 @@ The five carbonic anhydrase II entries share one crystal form, so ligand-bound
 and apo data can be compared directly (CO₂ and acetazolamide at the Zn site).
 For 1a6m the generated test set was never excluded from refinement, so its
 R-free is not a free statistic.
+
+## Ligand recovery benchmark (Stein-corrected maps)
+
+`stein_ligand_benchmark.py` removes the ligand and all waters from the
+deposited model, fits σ_A against the intensities, makes maps without any
+refinement, and reads density at the omitted ligand atoms relative to protein
+atoms within 8 Å. The same ratio from an Fcalc map of the complete deposited
+model sets the reference, so 1.0 is full recovery.
+
+```bash
+python -m examples.datasets.stein_ligand_benchmark 3hs4 3d92
+```
+
+| Entry | Ligand | 2mFo−DFc | posterior 2⟨Fm⟩−DFc | D·Fc + c/R | mFo−DFc | posterior ⟨Fm⟩−DFc | c/R |
+|---|---|---|---|---|---|---|---|
+| 3hs4 | acetazolamide | 0.93 | 0.84 | 1.07 | 0.46 | 0.42 | 1.06 |
+| 3d92 | CO₂ | 0.84 | 0.79 | 0.97 | 0.39 | 0.37 | 0.90 |
+
+The first three columns are full maps; the last three are difference maps,
+read against the protein height of the full map of the same family. The
+classical and posterior difference maps return the omitted ligand at about
+half height, the factor R; the Stein-corrected maps return it at full height.

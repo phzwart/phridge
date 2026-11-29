@@ -130,8 +130,16 @@ class IntensityMapMixin:
         self: Any,
         newton_damping: float = 0.1,
         include_free: bool = True,
+        stein: bool = True,
+        stein_shells: int = 20,
+        stein_draws: int = 4,
     ) -> Dict[str, Any]:
-        """Compute all map coefficients and per-reflection posterior statistics."""
+        """Compute all map coefficients and per-reflection posterior statistics.
+
+        With ``stein`` the result also holds ``stein_difference`` (Tweedie difference
+        divided by the per-shell Stein response) and ``stein_full`` (D F_model plus that),
+        the prior-averaged unbiased analogues of mFo-DFc and 2mFo-DFc.
+        """
         if self.sigma_a_per_refl is None:
             self.estimate_sigma_a()
         if self.d_target_d_f_model is None:
@@ -196,8 +204,12 @@ class IntensityMapMixin:
         opts = IntensityMapOptions(
             newton_damping=newton_damping,
             include_free=include_free,
+            stein=stein,
+            stein_shells=stein_shells,
+            stein_draws=stein_draws,
         )
-        ms = intensity_map_coefficients(tgt, fmod_t, obs, opts)
+        d_np = np.asarray(self.i_obs.d_spacings().data(), dtype=np.float64)
+        ms = intensity_map_coefficients(tgt, fmod_t, obs, opts, d_spacings=d_np)
 
         def _to_miller(c_data: np.ndarray) -> Any:
             c_arr = np.ascontiguousarray(c_data, dtype=np.complex128)
@@ -236,6 +248,10 @@ class IntensityMapMixin:
         )
         if ms.d_loglik_d_nu is not None:
             res["d_loglik_d_nu"] = _to_real_miller(ms.d_loglik_d_nu)
+        if ms.stein_full is not None:
+            res["stein_difference"] = _to_miller(ms.stein_difference)
+            res["stein_full"] = _to_miller(ms.stein_full)
+            res["stein_response"] = _to_real_miller(ms.stein_response)
 
         return res
 
@@ -282,6 +298,9 @@ class IntensityMapMixin:
                 mtz_dataset.add_miller_array(all_maps["difference"], column_root_label="FDIFF_POST")
             if "model" in all_maps:
                 mtz_dataset.add_miller_array(all_maps["model"], column_root_label="FMODEL_POST")
+            if "stein_full" in all_maps:
+                mtz_dataset.add_miller_array(all_maps["stein_full"], column_root_label="FSTEIN")
+                mtz_dataset.add_miller_array(all_maps["stein_difference"], column_root_label="FSTEIN_DIFF")
             if "fom" in all_maps:
                 mtz_dataset.add_miller_array(all_maps["fom"], column_root_label="FOM")
             if "f_post" in all_maps:
@@ -305,6 +324,9 @@ class IntensityMapMixin:
                 map_targets.append(("diff_post", all_maps["difference"]))
             if "model" in all_maps:
                 map_targets.append(("model_post", all_maps["model"]))
+            if "stein_full" in all_maps:
+                map_targets.append(("stein_full", all_maps["stein_full"]))
+                map_targets.append(("stein_diff", all_maps["stein_difference"]))
             for name, coeffs in map_targets:
                 ccp4_path = f"{prefix}_{name}.ccp4"
                 fft_map = coeffs.fft_map(resolution_factor=resolution_factor)
