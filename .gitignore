@@ -28,3 +28,6 @@ logs/
 *_refine_[0-9][0-9][0-9].log
 *_refine_[0-9][0-9][0-9].def
 *.tar
+
+# deposited-intensity datasets (fetched on demand)
+examples/datasets/data/
