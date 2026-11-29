@@ -689,3 +689,13 @@ Tests (`tests/test_nuisance_cv.py`): folds partition the free set and never touc
 reflections; the $\sigma_A$ posterior narrows with more free reflections; well-specified
 synthetic data give ratio 1 for all treatments; Student-$t$ synthetic data recover $\nu$, and
 the $t$ audit is calibrated where the Gaussian one is not.
+
+**Intensity-dependent error model** (`examples/datasets/error_model_probe.py`). With
+$\sigma'^2 = k^2\sigma^2 + (b I)^2$, the SdFac/SdAdd form, fitted with $\sigma_A$ on the free
+folds, once for all shells or per shell, the outer-shell audit moves from a mean of 0.88
+(deposited $\sigma$) to 0.83 (global) and 0.84 (per shell). Seven entries prefer $b \approx 0$ in
+the outer shells and $k$ between 0.55 and 1.2. Three prefer a large intensity term:
+6ekx ($b \approx 0.5$, audit 1.19 to 0.95–1.00, the anisotropic case), and 5eh5 and 5yrk
+($b = 0.3$–0.5, audit 0.86 to 0.75 and 1.00 to 0.74). Where the likelihood takes the extra
+variance for strong reflections, it absorbs model misfit rather than measurement error,
+as $\nu$ did: the audit gets worse. The deposited $\sigma(I)$ is not the source of the drift.
