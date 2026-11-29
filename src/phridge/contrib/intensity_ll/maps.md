@@ -539,6 +539,27 @@ data's Newton modes are untouched.
 `stein_full` and `stein_response`; `IntensityModel.write_maps` writes them as
 `FSTEIN` / `FSTEIN_DIFF` and `*_stein_full.ccp4` / `*_stein_diff.ccp4`.
 
+**Data-based response.** Because $c$ is the posterior mean of $\mathrm{Re}\,\Delta$,
+the tower property gives $\mathbb{E}[c\,\mathrm{Re}\,\Delta] = \mathbb{E}[c^2]$, so
+
+$$
+R_\text{score} = \mathbb{E}\left[c^{2}\right] / a
+$$
+
+and second-order Tweedie, with $\kappa_E = -\partial^2 \log L / \partial E_C^2$, gives
+
+$$
+R_\text{curv} = a\, \mathbb{E}[\kappa_E] / (4 \sigma_A^{2})
+$$
+
+for acentric reflections and $a\,\mathbb{E}[\kappa_E]/\sigma_A^2$ for centric ones. Both are
+shell means over the observed reflections and are reported next to the simulated $R$
+in `stats["stein_shells"]` (`R_score_*`, `R_curv_*` with standard errors). They agree
+with the simulation when the model is right (tested on synthetic data); their
+disagreement with each other is the information-matrix test of the $\sigma_A$ prior and
+noise model, shell by shell. On the eleven deposited sets the curvature form matches the
+simulation within 1–7% in every shell; the score form drifts in the outer shells.
+
 **Assumptions.** $\sigma_A$ and $D$ are plug-in estimates (their uncertainty is
 not propagated); the response is one value per shell, so within-shell
 variation of $\sigma_Z$ is averaged; the prior is isotropic.

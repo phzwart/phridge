@@ -214,3 +214,18 @@ def test_gauss_markov_coefficients_unbiased_and_no_worse(gm_noise):
     assert ms.stats["gm_predicted_contrast_gain"] >= 1.0
     assert all(row["source"] == "cell" for row in ms.stats["gm_cells"])
     np.testing.assert_allclose(ms.gm_full, f * 0.85 * fc + ms.gm_difference, rtol=1e-8)
+
+
+def test_data_based_response_matches_simulation_when_well_specified():
+    """Tower property and second-order Tweedie: E[c^2]/a and a E[curv]/(4 sA^2) equal the simulated R."""
+    from phridge.contrib.intensity_ll.maps import intensity_map_coefficients
+    from phridge.contrib.intensity_ll.target import IntensityLogLikelihood
+
+    obs, fc, true, phase, d = _synthetic_obs(n=12000)
+    ms = intensity_map_coefficients(
+        IntensityLogLikelihood(), torch.as_tensor(fc), obs,
+        IntensityMapOptions(stein_shells=1, gauss_markov=False), d_spacings=d,
+    )
+    row = ms.stats["stein_shells"][0]
+    assert row["R_score_acentric"] == pytest.approx(row["R_acentric"], abs=4 * row["se_score_acentric"] + 0.01)
+    assert row["R_curv_acentric"] == pytest.approx(row["R_acentric"], abs=4 * row["se_curv_acentric"] + 0.01)

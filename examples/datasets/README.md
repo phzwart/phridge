@@ -129,3 +129,70 @@ template costs about a third against unfiltered maps, so net the residual form i
 within about ±10% of plain French–Wilson. The measurement-noise form over-recovers
 acetazolamide and loses contrast: the linear-response step fails where weights are
 largest.
+
+## Omit screen over all entries (`map_screen.py`)
+
+Every entry is run with its waters omitted (waters as probes); the eight entries
+with a ligand get a second run with the ligand, additives and waters omitted.
+No refinement; σ_A fitted against the intensities; one bulk-solvent fit per
+stripped model. Recovery as above (1.0 = full height); contrast is the
+difference-map value at the probes over the map rms.
+
+```bash
+python -m examples.datasets.map_screen          # 11 water runs + 8 ligand runs
+```
+
+| Entry | Omitted | d_min (Å) | neg % (outer shell) | FW 2mFo−DFc | Stein full | FW mFo−DFc | Stein c/R | contrast FW / Stein |
+|---|---|---|---|---|---|---|---|---|
+| 1a6m | O₂ | 1.00 | 8.8 | 0.86 | 1.04 | 0.46 | 1.05 | 13.0 / 12.8 |
+| 1rqw | tartrate | 1.05 | 13.6 | 0.91 | 1.10 | 0.48 | 1.08 | 15.5 / 15.4 |
+| 3d92 | CO₂ | 1.11 | 8.0 | 0.82 | 0.97 | 0.38 | 0.90 | 6.2 / 6.2 |
+| 3hs4 | acetazolamide | 1.09 | 10.1 | 0.89 | 1.07 | 0.45 | 1.06 | 8.9 / 8.9 |
+| 4hew | 2MZ | 1.70 | 5.4 | 0.79 | 0.93 | 0.40 | 0.93 | 5.0 / 5.0 |
+| 4i8h | benzamidine | 0.75 | 14.5 | 0.97 | 1.15 | 0.50 | 1.13 | 12.2 / 12.1 |
+| 5eh5 | XCZ | 1.21 | 9.6 | 0.85 | 1.04 | 0.42 | 1.01 | 12.5 / 12.8 |
+| 6ekx | 1NP | 1.13 | 14.5 | 0.66 | 0.85 | 0.33 | 0.80 | 2.9 / 2.8 |
+| 1a6m | waters | 1.00 | 8.8 | 0.92 | 1.10 | 0.47 | 1.10 | 6.2 / 6.2 |
+| 1rqw | waters | 1.05 | 13.6 | 0.88 | 1.06 | 0.46 | 1.04 | 5.9 / 5.9 |
+| 3d92 | waters | 1.11 | 8.0 | 0.92 | 1.09 | 0.46 | 1.06 | 6.6 / 6.6 |
+| 3hs4 | waters | 1.09 | 10.1 | 0.93 | 1.10 | 0.45 | 1.05 | 4.6 / 4.6 |
+| 3ks3 | waters | 0.90 | 13.8 | 0.91 | 1.08 | 0.45 | 1.03 | 5.3 / 5.3 |
+| 4hew | waters | 1.70 | 5.4 | 0.97 | 1.16 | 0.50 | 1.17 | 5.6 / 5.7 |
+| 4i8h | waters | 0.75 | 14.5 | 0.97 | 1.16 | 0.50 | 1.15 | 7.1 / 7.1 |
+| 5eh5 | waters | 1.21 | 9.6 | 0.85 | 1.02 | 0.42 | 0.99 | 4.7 / 4.7 |
+| 5kxv | waters | 0.98 | 5.9 | 0.96 | 1.12 | 0.50 | 1.10 | 5.9 / 5.9 |
+| 5yrk | waters | 1.35 | 16.3 | 0.74 | 0.93 | 0.39 | 0.94 | 4.5 / 4.6 |
+| 6ekx | waters | 1.13 | 14.5 | 0.88 | 1.13 | 0.43 | 1.10 | 5.0 / 5.1 |
+
+Ligands return at 1.02 on average in the Stein full map against 0.84 for French–Wilson
+2mFo − DFc; waters at 1.09 against 0.90. The Stein − FW gap is 0.14–0.25 in every run
+and only weakly related to the outer-shell negative fraction (correlation +0.42 over
+the water runs, eleven points). The contrast ratio Stein/FW lies between 0.97 and 1.02
+in all nineteen runs.
+
+### Stein response: simulated versus data-based
+
+The response is also estimated from the observed data, two ways (see `maps.md`):
+the score form E[c²]/(1 − σ_A²) and the curvature form, the shell mean of the
+observed −∂²log L/∂E_c² times (1 − σ_A²)/(4σ_A²). Ratios to the simulated value,
+acentric, mean of the five inner and three outer shells (water runs):
+
+| Entry | R_sim inner / outer | score / sim, inner | score / sim, outer | curvature / sim, inner | curvature / sim, outer |
+|---|---|---|---|---|---|
+| 1a6m | 0.421 / 0.334 | 0.94 | 0.78 | 1.02 | 0.99 |
+| 1rqw | 0.421 / 0.345 | 1.03 | 0.90 | 1.01 | 1.01 |
+| 3d92 | 0.427 / 0.331 | 1.00 | 0.89 | 1.01 | 1.00 |
+| 3hs4 | 0.423 / 0.316 | 0.92 | 0.80 | 1.02 | 0.99 |
+| 3ks3 | 0.424 / 0.265 | 0.96 | 0.65 | 1.02 | 1.01 |
+| 4hew | 0.438 / 0.361 | 1.00 | 0.71 | 0.99 | 1.01 |
+| 4i8h | 0.426 / 0.247 | 0.99 | 0.81 | 1.02 | 0.99 |
+| 5eh5 | 0.424 / 0.341 | 1.01 | 0.89 | 0.99 | 1.04 |
+| 5kxv | 0.436 / 0.395 | 1.02 | 0.83 | 1.01 | 1.00 |
+| 5yrk | 0.412 / 0.326 | 1.02 | 0.94 | 1.00 | 1.06 |
+| 6ekx | 0.408 / 0.254 | 0.93 | 1.26 | 1.02 | 1.07 |
+
+The curvature form reproduces the simulated response within 1–7% in every shell of
+every entry. The score form drifts in the outer shells (0.65–0.94, and 1.26 for 6ekx).
+Under a correct model the two forms agree (the information-matrix equality), so their
+disagreement per shell is a misspecification diagnostic of the σ_A prior and noise
+model, strongest at high resolution.

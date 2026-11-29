@@ -569,6 +569,13 @@ def intensity_map_coefficients(
             stein_shells=sr.table,
             stein_n_unusable=int((ok & ~usable).sum()),
         )
+        if bool(torch.all(jac[sel] == 1)):
+            from phridge.contrib.intensity_ll.stein import data_based_response
+
+            # -d2 log L / d E_C^2 = curvature_F * (eps Sigma), since |F_c| = sqrt(eps Sigma) E_C
+            db = data_based_response(diff_E[sel], (curv_F * scale**2)[sel], sA_n[sel], centric[sel], shell[okn])
+            for row, extra in zip(sr.table, db):
+                row.update({k: v for k, v in extra.items() if k != "shell"})
 
         if opts.gauss_markov:
             from phridge.contrib.intensity_ll.stein import gauss_markov_weights

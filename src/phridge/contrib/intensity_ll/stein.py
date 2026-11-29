@@ -410,3 +410,45 @@ def gauss_markov_weights(
         mli._WARM.update(warm_saved)
     t = lambda x: torch.as_tensor(x, dtype=Ec.dtype, device=Ec.device)  # noqa: E731
     return GaussMarkovWeights(beta=t(beta), noise=t(noise), cell=cell, table=table)
+
+
+# ---------------------------------------------------------------- data-based response
+def data_based_response(
+    c: Tensor,
+    curvature: Tensor,
+    sA: Tensor,
+    centric: Union[Tensor, bool],
+    shell: np.ndarray,
+) -> list[dict[str, Any]]:
+    """Per-shell Stein response from the observed data, two ways.
+
+    ``c`` is the Tweedie coefficient (normalized units), the posterior mean of
+    Re Delta given the data, and ``curvature`` is -d^2 log L / d E_C^2 per reflection.
+    With a = 1 - sigma_A^2, the tower property and second-order Tweedie give
+
+        score form:      R = E[c^2] / a
+        curvature form:  R = a E[curvature] / (4 sigma_A^2)   acentric
+                         R = a E[curvature] / sigma_A^2       centric
+
+    Both are averages over the observed reflections of a shell. They equal the simulated
+    response when the sigma_A prior and the noise model describe the data; a difference
+    measures misspecification.
+    """
+    c, curvature, sA = (torch.as_tensor(x).detach().double().cpu() for x in (c, curvature, sA))
+    cen = torch.as_tensor(centric).bool().expand_as(c).cpu().numpy()
+    c, curvature, sA = c.numpy(), curvature.numpy(), sA.numpy()
+    a = 1 - sA**2
+    score = c**2 / a
+    curv = np.where(cen, a * curvature / sA**2, a * curvature / (4 * sA**2))
+    rows: list[dict[str, Any]] = []
+    for s in np.unique(shell):
+        row: dict[str, Any] = {"shell": int(s)}
+        for label, cls in (("acentric", ~cen), ("centric", cen)):
+            sel = (shell == s) & cls
+            k = int(sel.sum())
+            row[f"R_score_{label}"] = float(score[sel].mean()) if k else float("nan")
+            row[f"R_curv_{label}"] = float(curv[sel].mean()) if k else float("nan")
+            row[f"se_score_{label}"] = float(score[sel].std() / np.sqrt(k)) if k > 1 else float("nan")
+            row[f"se_curv_{label}"] = float(curv[sel].std() / np.sqrt(k)) if k > 1 else float("nan")
+        rows.append(row)
+    return rows
