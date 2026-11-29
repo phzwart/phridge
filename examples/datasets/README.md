@@ -247,3 +247,56 @@ on the held-out folds.
 
 The grid is k ∈ {0.4, 0.55, 0.7, 0.85, 1.0, 1.2}, b ∈ {0, 0.03, 0.07, 0.15, 0.3, 0.5}; 5yrk sits on
 the upper edge in both.
+
+## Post-MR simulation: apo model into ligand-bound data (`apo_mr_screen.py`)
+
+The apo model 3ks3 (protein and Zn; waters and glycerol removed) is used as is in
+each dataset's cell, every atom isotropic at the dataset's Wilson B, with σ_A fitted
+against the intensities and no refinement. 5eh5 is deposited at an equivalent origin
+of P2₁ (Cα RMSD 21 Å as is, 0.9 Å after a (½, 0, 0) shift), so it gets that origin
+shift. 3ks3 against its own data is the control. Movers are deposited side-chain atoms
+more than 1 Å from the nearest same-named apo atom.
+
+```bash
+python -m examples.datasets.apo_mr_screen
+```
+
+| Dataset | Wilson B (Å²) | ⟨σ_A⟩ | score/curv inner | score/curv outer | R_sim outer |
+|---|---|---|---|---|---|
+| 3hs4 | 7.8 | 0.78 | 1.04 | 1.07 | 0.245 |
+| 3d92 | 8.0 | 0.70 | 1.11 | 1.18 | 0.179 |
+| 5eh5 | 9.3 | 0.67 | 1.10 | 1.12 | 0.168 |
+| 4hew | 17.5 | 0.83 | 0.97 | 0.86 | 0.295 |
+| 3ks3 (control) | 7.9 | 0.84 | 1.06 | 0.75 | 0.219 |
+
+Recovery (1.0 = full height) and difference-map contrast:
+
+| Dataset | Probe | FW 2mFo−DFc | Stein full | FW mFo−DFc | Stein c/R | contrast FW / Stein |
+|---|---|---|---|---|---|---|
+| 3hs4 | acetazolamide | 0.72 | 0.96 | 0.36 | 0.95 | 5.4 / 5.6 |
+| 3d92 | CO₂ | 0.57 | 0.73 | 0.30 | 0.74 | 3.0 / 3.0 |
+| 5eh5 | XCZ | 0.74 | 0.97 | 0.37 | 0.95 | 5.1 / 4.7 |
+| 4hew | 2MZ | 0.72 | 0.87 | 0.35 | 0.84 | 3.4 / 3.4 |
+| 3hs4 | waters | 0.74 | 0.98 | 0.36 | 0.93 | 2.7 / 2.6 |
+| 3d92 | waters | 0.71 | 0.97 | 0.35 | 0.95 | 3.4 / 3.4 |
+| 5eh5 | waters | 0.68 | 1.00 | 0.34 | 0.98 | 1.9 / 1.8 |
+| 4hew | waters | 0.89 | 1.18 | 0.46 | 1.18 | 4.0 / 4.1 |
+| 3ks3 | waters | 0.77 | 1.02 | 0.38 | 0.98 | 4.0 / 4.0 |
+| 3hs4 | movers (94) | 0.81 | 0.81 | 0.06 | 0.14 | 0.5 / 0.4 |
+| 3d92 | movers (69) | 0.74 | 0.84 | 0.20 | 0.55 | 1.5 / 1.5 |
+| 5eh5 | movers (96) | 0.74 | 0.81 | 0.13 | 0.34 | 0.7 / 0.6 |
+| 4hew | movers (27) | 0.71 | 0.73 | 0.03 | 0.09 | 0.2 / 0.3 |
+
+At σ_A 0.67–0.84 the French–Wilson maps return omitted ligands and waters at 0.57–0.89
+of full height, the Stein maps at 0.73–1.18; the gap (0.15–0.32) is larger than for the
+deposited models. Contrast is unchanged. Moved side chains barely show in any
+difference map: the apo atom sits 1–6 Å away and its density covers much of the new
+position.
+
+With a model never refined against the data, the outer-shell score/curvature returns to
+1 or above in three of four datasets (1.07–1.18); the control, the same atoms against the
+data they were refined against, keeps the undershoot (0.75). The undershoot seen with
+deposited models therefore goes with refinement against those data, and it appears on
+the free reflections as well, which points to a systematic imprint of the refinement
+(target mismatch) rather than to overfitting alone. The overshoot of the unrefined
+models is a separate misspecification of the opposite sign.

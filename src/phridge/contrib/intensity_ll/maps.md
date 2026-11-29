@@ -699,3 +699,13 @@ the outer shells and $k$ between 0.55 and 1.2. Three prefer a large intensity te
 ($b = 0.3$–0.5, audit 0.86 to 0.75 and 1.00 to 0.74). Where the likelihood takes the extra
 variance for strong reflections, it absorbs model misfit rather than measurement error,
 as $\nu$ did: the audit gets worse. The deposited $\sigma(I)$ is not the source of the drift.
+
+**Unrefined model** (`examples/datasets/apo_mr_screen.py`). The apo model 3ks3, isotropic at
+the Wilson B and never refined against the target data, placed into four ligand-bound
+CA II datasets ($\sigma_A$ 0.67–0.84): the outer-shell score/curvature is 1.07–1.18 in three
+and 0.86 in the fourth (4hew, 1.7 Å), while 3ks3 against its own data keeps 0.75. The
+undershoot thus goes with a model refined against the same data, and it shows on the
+free reflections, which fits a systematic imprint of the refinement target (amplitudes
+or $F^2$ rather than the intensity likelihood) better than overfitting. A direct test is to
+refine one deposited model against the intensity likelihood and against amplitudes and
+audit both.
