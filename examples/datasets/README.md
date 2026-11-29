@@ -54,24 +54,49 @@ and apo data can be compared directly (CO₂ and acetazolamide at the Zn site).
 For 1a6m the generated test set was never excluded from refinement, so its
 R-free is not a free statistic.
 
-## Ligand recovery benchmark (Stein-corrected maps)
+## Ligand screen (Stein-corrected maps)
 
-`stein_ligand_benchmark.py` removes the ligand and all waters from the
-deposited model, fits σ_A against the intensities, makes maps without any
-refinement, and reads density at the omitted ligand atoms relative to protein
-atoms within 8 Å. The same ratio from an Fcalc map of the complete deposited
-model sets the reference, so 1.0 is full recovery.
+`stein_ligand_benchmark.py` always removes ligands (and glycerol), removes or
+keeps the waters, fits σ_A against the intensities and makes maps with no
+refinement. Bulk solvent is fitted once per model, with the mask from the
+stripped model, and the same scale, solvent and σ_A feed every map. Density is
+read at the omitted ligand atoms and at protein atoms within 8 Å; the same
+ratio in an Fcalc map of the complete deposited model is the reference, so a
+recovery of 1.0 is full height. The apo entry 3ks3 (same crystal form and
+frame) is probed at the acetazolamide and CO₂ positions of 3hs4 and 3d92.
 
 ```bash
-python -m examples.datasets.stein_ligand_benchmark 3hs4 3d92
+python -m examples.datasets.stein_ligand_benchmark                 # 3hs4, 3d92, 3ks3 × waters removed/kept
 ```
 
-| Entry | Ligand | 2mFo−DFc | posterior 2⟨Fm⟩−DFc | D·Fc + c/R | mFo−DFc | posterior ⟨Fm⟩−DFc | c/R |
-|---|---|---|---|---|---|---|---|
-| 3hs4 | acetazolamide | 0.93 | 0.84 | 1.07 | 0.46 | 0.42 | 1.06 |
-| 3d92 | CO₂ | 0.84 | 0.79 | 0.97 | 0.39 | 0.37 | 0.90 |
+Maps: `fw` is classic 2mFo − DFc (centric mFo) and mFo − DFc with French–Wilson
+amplitudes; `stein` is D·Fc + c/R and c/R with the per-shell Stein response.
 
-The first three columns are full maps; the last three are difference maps,
-read against the protein height of the full map of the same family. The
-classical and posterior difference maps return the omitted ligand at about
-half height, the factor R; the Stein-corrected maps return it at full height.
+Recovery (1.0 = full height):
+
+| Entry | Waters | FW 2mFo−DFc | Stein full | FW mFo−DFc | Stein c/R |
+|---|---|---|---|---|---|
+| 3hs4 (acetazolamide) | removed | 0.89 | 1.07 | 0.45 | 1.06 |
+| 3hs4 (acetazolamide) | kept | 0.96 | 1.11 | 0.49 | 1.11 |
+| 3d92 (CO₂) | removed | 0.82 | 0.97 | 0.38 | 0.90 |
+| 3d92 (CO₂) | kept | 0.94 | 1.04 | 0.47 | 1.02 |
+
+Difference-map peak over map rms (the detection contrast):
+
+| Entry | Waters | FW mFo−DFc | Stein c/R |
+|---|---|---|---|
+| 3hs4 | removed | 9.0 | 8.9 |
+| 3hs4 | kept | 11.1 | 11.1 |
+| 3d92 | removed | 6.2 | 6.3 |
+| 3d92 | kept | 9.6 | 9.7 |
+| 3ks3, acetazolamide site | removed | 1.4 | 1.4 |
+| 3ks3, acetazolamide site | kept | 0.4 | 0.5 |
+| 3ks3, CO₂ site | removed | 0.2 | 0.1 |
+| 3ks3, CO₂ site | kept | 1.0 | 0.9 |
+
+The per-shell Stein division puts omitted features at their full absolute
+height, where the French–Wilson difference map returns about half, but it scales
+signal and noise together: the peak-to-rms contrast is unchanged. The apo control
+stays at noise level at both sites; with waters removed its acetazolamide site
+shows the omitted active-site waters at about 1.4 rms. Gains in contrast require
+weighting by information, the R c / N form.

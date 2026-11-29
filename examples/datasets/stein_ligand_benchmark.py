@@ -1,35 +1,40 @@
-"""Ligand recovery in Stein-corrected maps versus classical 2mFo-DFc, on deposited intensities.
+"""Ligand screen: Stein-corrected maps versus French–Wilson 2mFo-DFc on deposited intensities.
 
-Benchmark design: take the deposited model as is, remove ligands and waters, fit
-sigma_A against the intensities, and build maps. No refinement. Density is read at
-the omitted ligand atoms and at protein atoms near the ligand. Each map is put on a
-common footing by the ratio
+Benchmark design: the deposited model is taken as is, ligands are always removed,
+waters are either removed or kept, sigma_A is fitted against the intensities and
+maps are made with no refinement. Bulk solvent is fitted once per model, with the
+mask built from the stripped model, and the same k_sol / B_sol, scale and sigma_A
+feed every map, so only the coefficients differ.
 
-    recovery = [map(ligand) / map(protein)] / [Fcalc(ligand) / Fcalc(protein)],
+Maps (one sigma_A, one F_model):
 
-where Fcalc is the complete deposited model (ligand, waters and all) at the same
-resolution. 1.0 means the ligand comes back at the height the deposited model gives
-it relative to its surroundings; omitted features are typically under-recovered by
-model-biased maps.
+* ``fw``         classic 2mFo-DFc (centric mFo) and mFo-DFc, Fo from French–Wilson
+* ``posterior``  2<Fm> - DFc and <Fm> - DFc from the intensity posterior (Tweedie, no Stein)
+* ``stein``      D Fc + c / R_shell and c / R_shell
 
-Maps compared (all from the same sigma_A and model):
+Density is read at the probe atoms and at protein atoms within 8 A of them. Per map,
 
-* ``read``        classical 2mFo-DFc, Fo = sqrt(max(I, 0)), Rice/Woolfson m
-* ``posterior``   2<Fm> - DFc, the intensity-posterior analogue (Tweedie, no Stein)
-* ``stein``       D Fc + c / R_shell (Tweedie difference over the per-shell Stein response)
+    full_ratio  = full(probe) / full(protein)
+    diff_ratio  = diff(probe) / full(protein)
+    diff_rms    = rms(diff map) / full(protein)     (noise level of the difference map)
 
-and the matching difference maps (``*_diff``), whose ligand height is read against
-the protein height of the full map of the same family.
+For entries with a ligand, ``recovery`` divides by the same probe/protein ratio in an
+Fcalc map of the complete deposited model, so 1.0 means the ligand returns at the
+height the deposited model gives it. The apo control (3ks3) is probed at the ligand
+positions of 3hs4 and 3d92 (same crystal form and frame); its ratios show what the
+empty active site looks like in each map.
 
-    python -m examples.datasets.stein_ligand_benchmark 3hs4 3d92
+    python -m examples.datasets.stein_ligand_benchmark            # full screen
+    python -m examples.datasets.stein_ligand_benchmark 3hs4 --waters removed
 """
 
 from __future__ import annotations
 
 import cctbx  # noqa: F401  (cctbx before torch)
-from cctbx import maptbx, xray  # noqa: F401
+from cctbx import french_wilson, maptbx, miller, xray  # noqa: F401
 import iotbx.pdb  # noqa: F401
 import mmtbx.model  # noqa: F401
+from libtbx.utils import null_out
 
 import argparse
 import json
@@ -40,94 +45,167 @@ import numpy as np
 
 from examples.datasets.deposited_intensities import fetch
 
-LIGANDS = {"3hs4": ["AZM"], "3d92": ["CO2"]}
-REMOVE = {"HOH", "GOL", "AZM", "CO2", "EDO", "SO4", "DMS"}
+# entry -> list of (probe label, source entry, residue names)
+PROBES = {
+    "3hs4": [("AZM", "3hs4", ["AZM"])],
+    "3d92": [("CO2", "3d92", ["CO2"])],
+    "3ks3": [("AZM site", "3hs4", ["AZM"]), ("CO2 site", "3d92", ["CO2"])],
+}
+LIGANDS = {"AZM", "CO2", "GOL", "EDO", "SO4", "DMS"}
+NOT_H = "not (element H or element D)"
 
 
-def _split_model(pdb_path: Path, ligands: list[str], out_path: Path):
+def _sel(h, expr):
+    return h.atom_selection_cache().selection(expr)
+
+
+def _probe_xyz(source: str, resnames: list[str]) -> np.ndarray:
+    h = iotbx.pdb.input(file_name=str(fetch(source)[0])).construct_hierarchy()
+    s = _sel(h, f"({' or '.join(f'resname {r}' for r in resnames)}) and {NOT_H}")
+    return np.asarray(h.select(s).atoms().extract_xyz())
+
+
+def _strip(pdb_path: Path, keep_waters: bool, out_path: Path):
     pdb_inp = iotbx.pdb.input(file_name=str(pdb_path))
     h = pdb_inp.construct_hierarchy()
     cs = pdb_inp.crystal_symmetry()
-    asc = h.atom_selection_cache()
-    not_h = "not (element H or element D)"
-    lig_sel = asc.selection(f"({' or '.join(f'resname {r}' for r in ligands)}) and {not_h}")
-    keep_sel = asc.selection(
-        f"not ({' or '.join(f'resname {r}' for r in sorted(REMOVE))}) and {not_h}"
-    )
-    lig_xyz = h.select(lig_sel).atoms().extract_xyz()
-    omit = h.select(keep_sel)
-    omit.write_pdb_file(str(out_path), crystal_symmetry=cs)
-    # protein atoms within 8 A of the ligand, heavy atoms only
-    prot = h.select(asc.selection(f"protein and {not_h}"))
-    pxyz = np.asarray(prot.atoms().extract_xyz())
-    lxyz = np.asarray(lig_xyz)
-    near = np.min(np.linalg.norm(pxyz[:, None, :] - lxyz[None, :, :], axis=2), axis=1) < 8.0
-    full_xrs = pdb_inp.xray_structure_simple(crystal_symmetry=cs)
-    return cs, lxyz, pxyz[near], full_xrs, int(lig_sel.count(True)), int(near.sum())
+    remove = sorted(LIGANDS | (set() if keep_waters else {"HOH"}))
+    keep = _sel(h, f"not ({' or '.join(f'resname {r}' for r in remove)}) and {NOT_H}")
+    h.select(keep).write_pdb_file(str(out_path), crystal_symmetry=cs)
+    prot = np.asarray(h.select(_sel(h, f"protein and {NOT_H}")).atoms().extract_xyz())
+    return cs, prot, pdb_inp.xray_structure_simple(crystal_symmetry=cs)
 
 
-def _values(coeffs, cs, xyz: np.ndarray) -> np.ndarray:
+def _near(prot: np.ndarray, probe: np.ndarray, r: float = 8.0) -> np.ndarray:
+    d = np.min(np.linalg.norm(prot[:, None, :] - probe[None, :, :], axis=2), axis=1)
+    return prot[d < r]
+
+
+def _map(coeffs):
     fft = coeffs.fft_map(resolution_factor=0.25)
     fft.apply_volume_scaling()
-    m = fft.real_map_unpadded()
+    return fft.real_map_unpadded()
+
+
+def _at(m, cs, xyz: np.ndarray) -> float:
     uc = cs.unit_cell()
-    return np.array([maptbx.eight_point_interpolation(m, uc.fractionalize(tuple(p))) for p in xyz])
+    return float(np.mean([maptbx.eight_point_interpolation(m, uc.fractionalize(tuple(p))) for p in xyz]))
 
 
-def run(pdb_id: str, out_dir: Path) -> dict:
+def _rms(m) -> float:
+    a = m.as_numpy_array()
+    return float(np.sqrt(np.mean((a - a.mean()) ** 2)))
+
+
+def french_wilson_maps(model) -> tuple:
+    """Classic sigma_A-weighted maps from French–Wilson amplitudes on the model's F_model.
+
+    Acentric 2mFo - DFc, centric mFo; difference mFo - DFc. m is the Rice / Woolfson
+    figure of merit at the French–Wilson amplitude; D|Fc| = sigma_A |F_model| in the
+    normalisation the intensity target uses. Reflections rejected by French–Wilson get
+    zero coefficients.
+    """
+    from cctbx.array_family import flex
+
+    from phridge.client.intensity.math_utils import _fom_rice_woolfson
+
+    i_obs = model.i_obs
+    f_fw = french_wilson.french_wilson_scale(miller_array=i_obs, log=null_out())
+    match = i_obs.match_indices(f_fw)
+    pairs = np.asarray(match.pairs())
+    fo = np.zeros(i_obs.size())
+    have = np.zeros(i_obs.size(), dtype=bool)
+    fo[pairs[:, 0]] = np.asarray(f_fw.data())[pairs[:, 1]]
+    have[pairs[:, 0]] = True
+
+    fmod = np.asarray(model.f_model.data(), dtype=np.complex128)
+    sa = np.asarray(model.sigma_a_per_refl, dtype=np.float64)
+    sw = np.asarray(model.mean_i_per_refl, dtype=np.float64)
+    eps = np.asarray(i_obs.epsilons().data().as_double(), dtype=np.float64)
+    cen = np.asarray(i_obs.centric_flags().data(), dtype=bool)
+    scale = np.sqrt(np.maximum(eps * sw, 1e-12))
+    m = _fom_rice_woolfson(np.abs(fmod) / scale, sa, (fo / scale) ** 2, cen)
+    ph = fmod / np.maximum(np.abs(fmod), 1e-300)
+    dfc = sa * np.abs(fmod)
+    full = np.where(cen, m * fo, 2 * m * fo - dfc) * ph
+    diff = (m * fo - dfc) * ph
+    full[~have] = 0
+    diff[~have] = 0
+
+    def _arr(c):
+        return i_obs.customized_copy(data=flex.complex_double(np.ascontiguousarray(c)), sigmas=None,
+                                     observation_type=None)
+
+    return _arr(full), _arr(diff), int((~have).sum())
+
+
+def run(pdb_id: str, keep_waters: bool, out_dir: Path) -> dict:
     from phridge.client.intensity.cli import from_files
 
     pdb_path, mtz_path = fetch(pdb_id)
     out_dir.mkdir(parents=True, exist_ok=True)
-    omit_pdb = out_dir / f"{pdb_id}_omit.pdb"
-    cs, lig, prot, full_xrs, n_lig, n_prot = _split_model(pdb_path, LIGANDS[pdb_id], omit_pdb)
+    tag = "waters_kept" if keep_waters else "waters_removed"
+    stripped = out_dir / f"{pdb_id}_{tag}.pdb"
+    cs, prot, full_xrs = _strip(pdb_path, keep_waters, stripped)
 
-    m = from_files(str(omit_pdb), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
+    m = from_files(str(stripped), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
     m.estimate_sigma_a()
     res = m.compute_all_map_coefficients()
-    _, read_full, read_diff = m.compute_map_coefficients(weighted=True, from_gradient=False)
-
-    i_obs = m.i_obs
-    fcalc = i_obs.structure_factors_from_scatterers(full_xrs, algorithm="direct" if full_xrs.scatterers().size() < 200 else "fft").f_calc()
-    truth = _values(fcalc, cs, lig).mean() / _values(fcalc, cs, prot).mean()
+    fw_full, fw_diff, n_fw_rejected = french_wilson_maps(m)
 
     families = {
-        "read": (read_full, read_diff),
+        "fw": (fw_full, fw_diff),
         "posterior": (res["model"], res["difference"]),
         "stein": (res["stein_full"], res["stein_difference"]),
     }
-    out: dict = {"pdb_id": pdb_id, "ligand": LIGANDS[pdb_id], "n_ligand_atoms": n_lig, "n_protein_atoms_near": n_prot,
-                 "truth_ratio": round(float(truth), 4)}
-    for name, (full, diff) in families.items():
-        p_full = _values(full, cs, prot).mean()
-        l_full = _values(full, cs, lig).mean()
-        l_diff = _values(diff, cs, lig).mean()
-        out[name] = {
-            "full_recovery": round(float(l_full / p_full / truth), 3),
-            "diff_recovery": round(float(l_diff / p_full / truth), 3),
-            "protein_height": round(float(p_full), 4),
-        }
-    out["stein_shells"] = [
-        {k: (round(v, 4) if isinstance(v, float) else v) for k, v in row.items()}
-        for row in res["stats"].get("stein_shells", [])
-    ]
-    (out_dir / f"{pdb_id}_stein_benchmark.json").write_text(json.dumps(out, indent=2) + "\n")
+    maps = {k: (_map(f), _map(d)) for k, (f, d) in families.items()}
+    has_ligand = pdb_id != "3ks3"
+    fcalc_map = _map(m.i_obs.structure_factors_from_scatterers(full_xrs, algorithm="fft").f_calc()) if has_ligand else None
+
+    out: dict = {"pdb_id": pdb_id, "waters": tag, "n_fw_rejected": n_fw_rejected, "probes": []}
+    for label, source, resnames in PROBES[pdb_id]:
+        probe = _probe_xyz(source, resnames)
+        near = _near(prot, probe)
+        row: dict = {"probe": label, "n_probe_atoms": len(probe), "n_protein_near": len(near)}
+        truth = _at(fcalc_map, cs, probe) / _at(fcalc_map, cs, near) if has_ligand else None
+        row["truth_ratio"] = None if truth is None else round(truth, 4)
+        for name, (mf, md) in maps.items():
+            p = _at(mf, cs, near)
+            v = {
+                "full_ratio": round(_at(mf, cs, probe) / p, 3),
+                "diff_ratio": round(_at(md, cs, probe) / p, 3),
+                "diff_rms": round(_rms(md) / p, 3),
+            }
+            if truth:
+                v["full_recovery"] = round(v["full_ratio"] / truth, 3)
+                v["diff_recovery"] = round(v["diff_ratio"] / truth, 3)
+            row[name] = v
+        out["probes"].append(row)
+    out["stein_shells"] = res["stats"].get("stein_shells", [])
+    (out_dir / f"{pdb_id}_{tag}_screen.json").write_text(json.dumps(out, indent=2) + "\n")
     return out
 
 
+def _print(r: dict) -> None:
+    for row in r["probes"]:
+        for name in ("fw", "posterior", "stein"):
+            v = row[name]
+            rec = (f"recovery full {v['full_recovery']:.2f} diff {v['diff_recovery']:.2f}"
+                   if "full_recovery" in v else "recovery   n/a")
+            print(f"{r['pdb_id']}  {r['waters']:<15} {row['probe']:<9} {name:<10} "
+                  f"full {v['full_ratio']:6.3f}  diff {v['diff_ratio']:6.3f}  diff_rms {v['diff_rms']:.3f}  {rec}")
+
+
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Ligand recovery: Stein vs 2mFo-DFc on deposited intensities")
-    p.add_argument("ids", nargs="*", default=list(LIGANDS))
-    p.add_argument("--out", default=str(Path(__file__).resolve().parent / "data" / "stein_benchmark"))
+    p = argparse.ArgumentParser(description="Ligand screen: Stein vs French–Wilson maps on deposited intensities")
+    p.add_argument("ids", nargs="*", default=list(PROBES))
+    p.add_argument("--waters", choices=["removed", "kept", "both"], default="both")
+    p.add_argument("--out", default=str(Path(__file__).resolve().parent / "data" / "stein_screen"))
     args = p.parse_args(argv)
+    modes = {"removed": [False], "kept": [True], "both": [False, True]}[args.waters]
     for pid in args.ids:
-        r = run(pid.lower(), Path(args.out))
-        shells = r.pop("stein_shells")
-        print(json.dumps(r))
-        print("  shell  sigmaA  R_acen  R_cen(n)")
-        for row in shells:
-            print(f"  {row['shell']:5d}  {row['sigma_a']:.3f}  {row['R_acentric']:.3f}  "
-                  f"{row['R_centric']:.3f}({row['n_centric']}{'p' if row['centric_pooled'] else ''})")
+        for keep in modes:
+            _print(run(pid.lower(), keep, Path(args.out)))
     return 0
 
 
