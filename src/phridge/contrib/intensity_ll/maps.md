@@ -709,3 +709,29 @@ free reflections, which fits a systematic imprint of the refinement target (ampl
 or $F^2$ rather than the intensity likelihood) better than overfitting. A direct test is to
 refine one deposited model against the intensity likelihood and against amplitudes and
 audit both.
+
+## 13. Maximum-entropy unmodelled density (`maxent.py`), first version
+
+The density missing from the model is a non-negative field $\rho$ on the unit-cell grid,
+added to the model's structure factors with the model's overall scale $k$; its structure
+factors $F_\rho$ are those of the space-group average of $\rho$ (checked against cctbx to
+$2\times 10^{-6}$). The objective is
+
+$$
+J(\rho) = \mathrm{NLL}_\text{work}\left(F_\text{model} + k F_\rho\right) + \alpha \sum_x \left[\rho \log(\rho/m) - \rho + m\right] \Delta V
+$$
+
+with the intensity likelihood at the current $\sigma_A$ and the prejudice $m$ a shell around the
+model blurred at the Wilson B; $\rho = e^{u}$, bounded at 10 e/Å³, by L-BFGS; $\alpha$ by the
+free-set likelihood. A synthetic test recovers a missing atom above the 99th percentile of
+the shell.
+
+On the CA II apo-into-ligand setup (`examples/datasets/maxent_screen.py`) this version
+detects ligand and water atoms less often than the French–Wilson or Stein difference
+maps at a 1% false-positive rate (ligands 0.33–0.73 against 0.67–1.00), and used as the
+prior mean of the Stein construction, cross-fitted on halves of the reflections, it leaves
+heights and detection unchanged. The free-set likelihood gain is small (−4 to −127 nats) and
+absent for the control. Fixed $\sigma_A$ lets the model-error variance absorb what the density
+should explain, and a one-level shell prejudice spreads density over the whole shell. The
+changes to try are a joint refit of $\sigma_A$ with $\rho$ and the local-B prejudice of
+Section 8.7.

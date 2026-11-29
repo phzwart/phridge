@@ -366,3 +366,38 @@ syntheses (d < 1.25 d_min) the penalty shows for 9g5a, the weakest entry (outer 
 42% negative, σ_A 0.57): water contrast 0.76 for French–Wilson against 1.39 for the
 posterior map. In five other entries, two of them at outer I/σ 0.3–0.5, all maps agree
 within a few percent.
+
+## Maximum-entropy unmodelled density (`maxent_screen.py`)
+
+On the apo-into-ligand CA II setup, a non-negative density ρ for the unmodelled part is
+added to the model, F = F_model + k·F_ρ (space-group symmetrised), and fitted against the
+work reflections under the intensity likelihood with an entropy penalty relative to a
+prejudice m: 0.02 e/Å³ in a shell 1.6–6 Å from the model atoms, 10⁻³ of that elsewhere,
+blurred at the Wilson B. α is chosen by the free-set log-likelihood from
+{30, 10, 3, 1, 0.3}. Detection rate: fraction of probe atoms above the 99th percentile of
+the background (shell points more than 2.5 Å from every deposited atom). The Stein
+prior route uses μ′ = F_model + k·F_ρ, cross-fitted on two halves of the reflections,
+with σ_A refitted per shell.
+
+```bash
+python -m examples.datasets.maxent_screen
+```
+
+| Dataset | α | e⁻ added | ΔNLL free | ligand: FW / Stein / max-ent / Stein-prior | waters: FW / Stein / max-ent / Stein-prior |
+|---|---|---|---|---|---|
+| 3hs4 | 1 | 308 | −127 | 0.85 / 0.82 / 0.72 / 0.85 | 0.56 / 0.55 / 0.34 / 0.53 |
+| 3d92 | 3 | 430 | −9 | 0.67 / 0.67 / 0.33 / 0.67 | 0.75 / 0.71 / 0.50 / 0.71 |
+| 5eh5 | 1 | 2104 | −4 | 0.91 / 0.91 / 0.73 / 0.82 | 0.42 / 0.39 / 0.18 / 0.39 |
+| 4hew | 1 | 1262 | −4 | 1.00 / 0.92 / 0.50 / 0.92 | 0.93 / 0.93 / 0.84 / 0.92 |
+| 3ks3 (control) | 30 | 74 | +63 | – | 0.78 / 0.77 / 0.35 / 0.77 |
+
+Full-map recovery with the Stein prior route matches plain Stein (ligands 0.69–0.97
+against 0.72–0.96; waters 0.96–0.99 against 0.97–0.99).
+
+This first version detects less than either difference map in every dataset, and the
+Stein prior route changes nothing. The free-set gain is small or absent (3ks3 improves at
+no α), so the fitted density adds little that generalises: with fixed σ_A the model-error
+variance still absorbs the deviations, the positive density spreads over the whole shell
+and raises the background percentile, and 60 L-BFGS steps on ~3·10⁶ grid values may stop
+short. A shell-shaped prejudice with one level is the weakest part; the local-B field and
+the joint refit of σ_A as density is added are the obvious next changes.
