@@ -133,6 +133,8 @@ class IntensityMapMixin:
         stein: bool = True,
         stein_shells: int = 20,
         stein_draws: int = 4,
+        gauss_markov: bool = True,
+        gm_noise: str = "residual",
     ) -> Dict[str, Any]:
         """Compute all map coefficients and per-reflection posterior statistics.
 
@@ -207,6 +209,8 @@ class IntensityMapMixin:
             stein=stein,
             stein_shells=stein_shells,
             stein_draws=stein_draws,
+            gauss_markov=gauss_markov and stein,
+            gm_noise=gm_noise,
         )
         d_np = np.asarray(self.i_obs.d_spacings().data(), dtype=np.float64)
         ms = intensity_map_coefficients(tgt, fmod_t, obs, opts, d_spacings=d_np)
@@ -252,6 +256,10 @@ class IntensityMapMixin:
             res["stein_difference"] = _to_miller(ms.stein_difference)
             res["stein_full"] = _to_miller(ms.stein_full)
             res["stein_response"] = _to_real_miller(ms.stein_response)
+        if ms.gm_full is not None:
+            res["gm_difference"] = _to_miller(ms.gm_difference)
+            res["gm_full"] = _to_miller(ms.gm_full)
+            res["template"] = _to_real_miller(ms.template)
 
         return res
 
@@ -301,6 +309,9 @@ class IntensityMapMixin:
             if "stein_full" in all_maps:
                 mtz_dataset.add_miller_array(all_maps["stein_full"], column_root_label="FSTEIN")
                 mtz_dataset.add_miller_array(all_maps["stein_difference"], column_root_label="FSTEIN_DIFF")
+            if "gm_full" in all_maps:
+                mtz_dataset.add_miller_array(all_maps["gm_full"], column_root_label="FGM")
+                mtz_dataset.add_miller_array(all_maps["gm_difference"], column_root_label="FGM_DIFF")
             if "fom" in all_maps:
                 mtz_dataset.add_miller_array(all_maps["fom"], column_root_label="FOM")
             if "f_post" in all_maps:
@@ -327,6 +338,9 @@ class IntensityMapMixin:
             if "stein_full" in all_maps:
                 map_targets.append(("stein_full", all_maps["stein_full"]))
                 map_targets.append(("stein_diff", all_maps["stein_difference"]))
+            if "gm_full" in all_maps:
+                map_targets.append(("gm_full", all_maps["gm_full"]))
+                map_targets.append(("gm_diff", all_maps["gm_difference"]))
             for name, coeffs in map_targets:
                 ccp4_path = f"{prefix}_{name}.ccp4"
                 fft_map = coeffs.fft_map(resolution_factor=resolution_factor)

@@ -115,6 +115,12 @@ def test_small_centric_class_is_pooled():
     assert torch.isfinite(r.response).all()
 
 
+def test_gm_noise_option_validates():
+    assert IntensityMapOptions.model_validate({"gm_noise": "residual"}).gm_noise == "residual"
+    with pytest.raises(ValidationError):
+        IntensityMapOptions.model_validate({"gm_noise": "both"})
+
+
 def test_options_validate():
     opts = IntensityMapOptions.model_validate({"stein_shells": 10, "stein_draws": 2})
     assert opts.stein and opts.stein_shells == 10
@@ -157,3 +163,54 @@ def test_map_set_carries_stein_coefficients():
     assert slope == pytest.approx(1.0, abs=0.1)
     assert len(ms.stats["stein_shells"]) == 5
     assert ms.stats["stein_shell_basis"] == "d_star_sq"
+
+
+def _synthetic_obs(n=4000, sA=0.85, sW=100.0, seed=7, noise_spread=True):
+    from phridge.sfcalc.targets import Observations
+
+    rng = np.random.default_rng(seed)
+    ec = _wilson_ec(n, False, rng)
+    phase = np.exp(2j * np.pi * rng.random(n))
+    fc = np.sqrt(sW) * ec * phase
+    true = sA * fc + np.sqrt(sW * (1 - sA**2) / 2) * (rng.normal(size=n) + 1j * rng.normal(size=n))
+    # heteroscedastic noise, as in real data: weights should matter
+    sig = sW * (0.03 * np.exp(rng.normal(size=n) * (1.0 if noise_spread else 0.0)))
+    io = np.abs(true) ** 2 + sig * rng.normal(size=n)
+    d = 1.0 / np.sqrt(rng.random(n) * 0.25 + 0.01)
+    obs = Observations.from_numpy(
+        data=io, sigmas=sig, epsilon=np.ones(n), centric=np.zeros(n, bool),
+        alpha=np.full(n, sA), beta=np.full(n, sW), r_free=np.zeros(n, bool),
+    )
+    return obs, fc, true, phase, d
+
+
+def test_gauss_markov_slope_matches_stein_response():
+    from phridge.contrib.intensity_ll.stein import gauss_markov_weights
+
+    Ec, a, z, cen = _params(6000, 0.9, 0.05, False)
+    shell = np.zeros(6000, dtype=int)
+    R = stein_response(Ec, a, z, cen, shell, n_draws=4).table[0]["R_acentric"]
+    gm = gauss_markov_weights(Ec, a, z, cen, shell, n_draws=4, cells=dict(n_ec=1, n_sz=1))
+    assert float(gm.beta[0]) == pytest.approx(2 * R, rel=0.05)
+    assert float(gm.noise[0]) > 0
+
+
+@pytest.mark.parametrize("gm_noise", ["measurement", "residual"])
+def test_gauss_markov_coefficients_unbiased_and_no_worse(gm_noise):
+    """Template-weighted slope on the true deviation is 1; predicted noise no worse than Stein."""
+    from phridge.contrib.intensity_ll.maps import intensity_map_coefficients
+    from phridge.contrib.intensity_ll.target import IntensityLogLikelihood
+
+    obs, fc, true, phase, d = _synthetic_obs()
+    ms = intensity_map_coefficients(
+        IntensityLogLikelihood(), torch.as_tensor(fc), obs,
+        IntensityMapOptions(stein_shells=1, gm_noise=gm_noise), d_spacings=d,
+    )
+    assert ms.gm_difference is not None and ms.template is not None
+    f = ms.template
+    delta = true - 0.85 * fc
+    slope = np.sum((ms.gm_difference * np.conj(f * delta)).real) / np.sum(np.abs(f * delta) ** 2)
+    assert slope == pytest.approx(1.0, abs=0.12)
+    assert ms.stats["gm_predicted_contrast_gain"] >= 1.0
+    assert all(row["source"] == "cell" for row in ms.stats["gm_cells"])
+    np.testing.assert_allclose(ms.gm_full, f * 0.85 * fc + ms.gm_difference, rtol=1e-8)

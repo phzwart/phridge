@@ -56,6 +56,32 @@ def equal_count_shells(key: np.ndarray, n_shells: int) -> np.ndarray:
     return idx
 
 
+def _draw_truth(Ec: Tensor, sA: Tensor, centric: Tensor, gen: torch.Generator) -> tuple[Tensor, Tensor]:
+    """(Re Delta, true E^2) per reflection from the sigma_A prior, in the model-phase frame."""
+    a = 1 - sA**2
+    z1 = torch.randn(Ec.shape, generator=gen, dtype=Ec.dtype, device=Ec.device)
+    z2 = torch.randn(Ec.shape, generator=gen, dtype=Ec.dtype, device=Ec.device)
+    re = torch.where(centric, torch.sqrt(a) * z1, torch.sqrt(a / 2) * z1)
+    im = torch.where(centric, torch.zeros_like(z2), torch.sqrt(a / 2) * z2)
+    return re, (sA * Ec + re) ** 2 + im**2
+
+
+def _draw_noise(
+    E2: Tensor,
+    sZ: Tensor,
+    nu: Optional[float],
+    gen: torch.Generator,
+    np_gen: Optional[np.random.Generator] = None,
+) -> Tensor:
+    """Observed normalized intensity for true E^2 under the normal or Student-t noise model."""
+    noise = torch.randn(E2.shape, generator=gen, dtype=E2.dtype, device=E2.device)
+    if nu is not None:
+        np_gen = np_gen or np.random.default_rng(int(torch.randint(0, 2**31 - 1, (1,), generator=gen)))
+        g = torch.as_tensor(np_gen.gamma(nu / 2, 2.0 / nu, size=tuple(E2.shape)), dtype=E2.dtype, device=E2.device)
+        noise = noise / torch.sqrt(g)
+    return E2 + sZ * noise
+
+
 def _draw_data(
     Ec: Tensor,
     sA: Tensor,
@@ -205,3 +231,182 @@ def _stein_response(
             table.append(row)
 
     return SteinResponse(response=response, shell=shell_t, table=table)
+
+
+# ---------------------------------------------------------------- Gauss–Markov weights
+@dataclass
+class GaussMarkovWeights:
+    """Per-reflection linear-response model of the Tweedie coefficient (normalized units).
+
+    Along the model phase, ``c = beta * s + eps`` with ``s = Re Delta`` and
+    ``Var(eps) = noise``. ``beta`` is the regression slope (``2 R`` acentric, ``R``
+    centric, with R the Stein response); ``noise`` is the residual variance. Both are
+    cell averages broadcast to the reflections of the cell.
+    """
+
+    beta: Tensor  # (N,)
+    noise: Tensor  # (N,)
+    cell: np.ndarray  # (N,) cell id
+    table: list[dict[str, Any]] = field(default_factory=list)
+
+
+def _quantile_bins(x: np.ndarray, n: int) -> np.ndarray:
+    if x.size == 0:
+        return np.zeros(0, dtype=np.int64)
+    return equal_count_shells(x, min(n, x.size))
+
+
+def gauss_markov_cells(
+    Ec: np.ndarray,
+    sZ: np.ndarray,
+    centric: np.ndarray,
+    shell: np.ndarray,
+    *,
+    n_ec: int = 8,
+    n_sz: int = 4,
+    n_ec_centric: int = 4,
+    n_sz_centric: int = 2,
+    n_shell_groups_centric: int = 4,
+) -> np.ndarray:
+    """Cell id per reflection: shell x E_C quantile x sigma_Z quantile, coarser for centrics."""
+    Ec, sZ = np.asarray(Ec, float), np.asarray(sZ, float)
+    centric, shell = np.asarray(centric, bool), np.asarray(shell, np.int64)
+    cell = np.full(Ec.size, -1, dtype=np.int64)
+    next_id = 0
+    shells = np.unique(shell)
+    groups_c = {s: g for g, part in enumerate(np.array_split(shells, max(1, min(n_shell_groups_centric, shells.size))))
+                for s in part}
+    keys_a = [(s,) for s in shells]
+    keys_c = sorted(set(groups_c.values()))
+    for cls, keys in ((False, keys_a), (True, keys_c)):
+        for k in keys:
+            if cls:
+                members = np.nonzero(centric & np.isin(shell, [s for s, g in groups_c.items() if g == k]))[0]
+                ne, ns = n_ec_centric, n_sz_centric
+            else:
+                members = np.nonzero(~centric & (shell == k[0]))[0]
+                ne, ns = n_ec, n_sz
+            if members.size == 0:
+                continue
+            be = _quantile_bins(Ec[members], ne)
+            for b in np.unique(be):
+                sub = members[be == b]
+                bz = _quantile_bins(np.log(sZ[sub]), ns)
+                for z in np.unique(bz):
+                    cell[sub[bz == z]] = next_id
+                    next_id += 1
+    return cell
+
+
+def gauss_markov_weights(
+    Ec: Tensor,
+    sA: Tensor,
+    sZ: Tensor,
+    centric: Union[Tensor, bool],
+    shell: Union[np.ndarray, Tensor],
+    nu: Optional[float] = None,
+    *,
+    n_draws: int = 4,
+    n_draws_centric: int = 32,
+    seed: int = 1,
+    min_count: int = 50,
+    cells: Optional[dict[str, int]] = None,
+    quadrature: Optional[dict[str, Any]] = None,
+    noise_model: str = "measurement",
+) -> GaussMarkovWeights:
+    """Monte Carlo estimate of the slope ``beta`` and residual variance ``noise`` per cell.
+
+    Truths come from the sigma_A prior and data from the target's noise model, as in
+    :func:`stein_response`. Within a cell, ``beta = sum(c s) / sum(s^2)``. With
+    ``noise_model="measurement"`` (the Gauss–Markov definition) ``noise`` is the
+    variance of c with the truth held fixed, ``E_Delta Var(c | Delta)``, from pairs of
+    independent noise draws on one truth; with ``"residual"`` it is the regression
+    residual ``mean((c - beta s)^2)``, which also carries the nonlinear part of the
+    response. A cell with fewer than ``min_count`` reflections
+    takes the values of its shell and centric class. The posterior warm-start cache is
+    saved and restored.
+    """
+    from phridge.contrib.intensity_ll import mli
+    from phridge.contrib.intensity_ll.maps import posterior_moments
+
+    quadrature = quadrature or {}
+    warm_saved = dict(mli._WARM)
+    try:
+        with torch.no_grad():
+            Ec, sA, sZ = torch.broadcast_tensors(Ec, sA, sZ)
+            cen = torch.as_tensor(centric, device=Ec.device).bool().expand_as(Ec)
+            shell_np = np.asarray(shell.cpu().numpy() if isinstance(shell, Tensor) else shell, dtype=np.int64)
+            gen = torch.Generator(device=Ec.device).manual_seed(int(seed))
+            np_gen = np.random.default_rng(int(seed))
+            s_cs = torch.zeros_like(Ec)
+            s_ss = torch.zeros_like(Ec)
+            s_cc = torch.zeros_like(Ec)
+            s_pair = torch.zeros_like(Ec)  # sum of (c1 - c2)^2 / 2 over truth draws
+            cnt = torch.zeros_like(Ec)
+            if noise_model not in ("measurement", "residual"):
+                raise ValueError(f"noise_model must be 'measurement' or 'residual', got {noise_model!r}")
+
+            def _c(e: Tensor, a_: Tensor, Zo: Tensor, z_: Tensor, c_: Tensor) -> Tensor:
+                return posterior_moments(e, a_, Zo, z_, c_, nu, **quadrature).Em_mean - a_ * e
+
+            def _run(idx: Optional[Tensor], draws: int) -> None:
+                e, a_, z_, c_ = (Ec, sA, sZ, cen) if idx is None else (Ec[idx], sA[idx], sZ[idx], cen[idx])
+                for _ in range(int(draws)):
+                    s, E2 = _draw_truth(e, a_, c_, gen)
+                    c1 = _c(e, a_, _draw_noise(E2, z_, nu, gen, np_gen), z_, c_)
+                    c2 = _c(e, a_, _draw_noise(E2, z_, nu, gen, np_gen), z_, c_)
+                    cs_, ss_, cc_ = 0.5 * (c1 + c2) * s, s * s, 0.5 * (c1 * c1 + c2 * c2)
+                    pr = 0.5 * (c1 - c2) ** 2
+                    if idx is None:
+                        s_cs.add_(cs_), s_ss.add_(ss_), s_cc.add_(cc_), s_pair.add_(pr), cnt.add_(1.0)
+                    else:
+                        s_cs[idx] += cs_
+                        s_ss[idx] += ss_
+                        s_cc[idx] += cc_
+                        s_pair[idx] += pr
+                        cnt[idx] += 1.0
+
+            _run(None, n_draws)
+            cen_idx = torch.nonzero(cen).flatten()
+            if cen_idx.numel() and n_draws_centric > n_draws:
+                _run(cen_idx, n_draws_centric - n_draws)
+
+            cs, ss, cc, pair, n = (t.cpu().numpy() for t in (s_cs, s_ss, s_cc, s_pair, cnt))
+            cen_np = cen.cpu().numpy()
+            cell = gauss_markov_cells(Ec.cpu().numpy(), sZ.cpu().numpy(), cen_np, shell_np, **(cells or {}))
+
+            def _fit(sel: np.ndarray) -> tuple[float, float]:
+                b = cs[sel].sum() / max(ss[sel].sum(), 1e-300)
+                if noise_model == "measurement":
+                    v = pair[sel].sum() / max(n[sel].sum(), 1.0)
+                else:
+                    v = (cc[sel].sum() - 2 * b * cs[sel].sum() + b * b * ss[sel].sum()) / max(n[sel].sum(), 1.0)
+                return float(b), float(max(v, 1e-300))
+
+            beta = np.full(Ec.shape[0], np.nan)
+            noise = np.full(Ec.shape[0], np.nan)
+            fallback = {}
+            for s in np.unique(shell_np):
+                for flag in (False, True):
+                    sel = (shell_np == s) & (cen_np == flag)
+                    if sel.sum():
+                        fallback[(int(s), flag)] = _fit(sel if (flag is False or sel.sum() >= min_count) else cen_np)
+            table: list[dict[str, Any]] = []
+            for cid in np.unique(cell):
+                sel = cell == cid
+                k = int(sel.sum())
+                s0, flag = int(shell_np[sel][0]), bool(cen_np[sel][0])
+                if k >= min_count:
+                    b, v = _fit(sel)
+                    used = "cell"
+                else:
+                    b, v = fallback[(s0, flag)]
+                    used = "shell"
+                beta[sel], noise[sel] = b, v
+                table.append({"cell": int(cid), "shell": s0, "centric": flag, "n": k, "beta": b, "noise": v,
+                              "mean_Ec": float(Ec.cpu().numpy()[sel].mean()), "source": used})
+    finally:
+        mli._WARM.clear()
+        mli._WARM.update(warm_saved)
+    t = lambda x: torch.as_tensor(x, dtype=Ec.dtype, device=Ec.device)  # noqa: E731
+    return GaussMarkovWeights(beta=t(beta), noise=t(noise), cell=cell, table=table)

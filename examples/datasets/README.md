@@ -100,3 +100,32 @@ signal and noise together: the peak-to-rms contrast is unchanged. The apo contro
 stays at noise level at both sites; with waters removed its acetazolamide site
 shows the omitted active-site waters at about 1.4 rms. Gains in contrast require
 weighting by information, the R c / N form.
+
+### Gauss–Markov coefficients
+
+The same screen adds the Gauss–Markov coefficients, a matched filter against the
+average-atom template √Σ. Filtering alone changes peak/rms, so French–Wilson and
+Stein are also read through the same template (`_t`). Difference-map peak/rms:
+
+| Entry | Waters | FW | Stein | FW_t | Stein_t | GM, measurement N | GM, residual N |
+|---|---|---|---|---|---|---|---|
+| 3hs4 | removed | 9.0 | 8.9 | 5.8 | 5.8 | 4.0 | 9.4 |
+| 3hs4 | kept | 11.1 | 11.1 | 7.1 | 7.2 | 5.4 | 11.7 |
+| 3d92 | removed | 6.2 | 6.3 | 4.3 | 4.4 | 2.7 | 5.8 |
+| 3d92 | kept | 9.6 | 9.7 | 6.9 | 7.1 | 5.4 | 8.5 |
+
+Difference-map recovery (1.0 = full height):
+
+| Entry | Waters | Stein_t | GM, measurement N | GM, residual N |
+|---|---|---|---|---|
+| 3hs4 | removed | 1.00 | 1.47 | 1.17 |
+| 3hs4 | kept | 1.09 | 1.44 | 1.11 |
+| 3d92 | removed | 0.70 | 1.01 | 0.78 |
+| 3d92 | kept | 0.84 | 0.96 | 0.82 |
+
+The apo control stays at noise level (|peak/rms| ≤ 1.2) in every map. Within the
+template-filtered maps the residual form gains 1.2–1.6× in contrast over Stein; the
+template costs about a third against unfiltered maps, so net the residual form is
+within about ±10% of plain French–Wilson. The measurement-noise form over-recovers
+acetazolamide and loses contrast: the linear-response step fails where weights are
+largest.

@@ -550,3 +550,60 @@ On deposited data, `examples/datasets/stein_ligand_benchmark.py`: omitted
 ligands return at full height (recovery 0.97–1.11 against 0.82–0.96 for French–Wilson
 2mFo − DFc), with the same peak-to-rms contrast as the French–Wilson difference map,
 since a per-shell division rescales signal and noise alike.
+
+## 11. Gauss–Markov coefficients (`gm_difference`, `gm_full`)
+
+Along the model phase the Tweedie coefficient is treated as a linear response,
+with slope $\beta$ ($2R$ acentric, $R$ centric) and residual variance $N$,
+
+$$
+c = \beta\, \mathrm{Re}\,\Delta + \varepsilon
+$$
+
+and the height of a template-shaped feature is estimated with minimum variance
+subject to being unbiased. With template $f$ (the average atom, $\sqrt{\Sigma}$ up to a
+constant) and $\kappa = 1/2$ acentric, $1$ centric, the weight on $c$ in F units is
+
+$$
+w = \beta / (N \Lambda)
+$$
+
+with the normalisation
+
+$$
+\Lambda = \sum \kappa \beta^{2} f^{2} / N \,\Big/ \sum f^{2}
+$$
+
+and the coefficients are $f\,w\,c$ (difference) and $f D F_c + f w c$ (full), so a
+feature of template shape returns at full height. The per-shell Stein map is the
+same construction with weight $1/(\kappa\beta)$ and no template.
+
+$\beta$ and $N$ come from the Stein simulation, pooled in cells of shell ×
+$E_C$ quantile × $\sigma_Z$ quantile (coarser for centrics; cells below
+`stein_min_count` take their shell value). Two definitions of $N$ are offered:
+
+* `gm_noise="measurement"`: the variance of $c$ with the truth held fixed,
+  averaged over the prior, from pairs of independent noise draws on one truth.
+  This is the Gauss–Markov definition of the derivation.
+* `gm_noise="residual"` (default): the regression residual of $c$ on
+  $\mathrm{Re}\,\Delta$, which adds the nonlinear part of the response.
+
+`stats["gm_predicted_contrast_gain"]` is the ratio of predicted feature noise,
+Stein over Gauss–Markov, counting $N$ only.
+
+**What the deposited data show** (`examples/datasets/stein_ligand_benchmark.py`,
+carbonic anhydrase II, ligand omitted, no refinement). The measurement-noise form
+fails: the linear-response step does not hold for strong reflections, which then
+carry most of the weight, and omitted acetazolamide returns at 1.44–1.47 with lower
+contrast than any other map. The residual form behaves: through the common template
+it raises difference-map peak/rms over the template-filtered Stein map by a factor
+1.2–1.6. The template itself, however, costs about a third of the contrast of the
+unfiltered maps, because the background of a difference map is model-error clutter
+concentrated at low resolution, not white measurement noise. Net, the residual form
+lands within about ±10% of the plain French–Wilson and Stein maps. The predicted gains
+(2–3) count measurement noise only and overstate what is observed.
+
+A contrast gain therefore needs the clutter in the weights: the variance of the other
+deviations belongs in the denominator for detection of one feature. That is a different
+estimand from the prior-averaged height of Section 2, in which those deviations are
+signal; it is the detection problem of the Neyman–Pearson formulation.

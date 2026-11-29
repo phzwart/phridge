@@ -11,6 +11,13 @@ Maps (one sigma_A, one F_model):
 * ``fw``         classic 2mFo-DFc (centric mFo) and mFo-DFc, Fo from French–Wilson
 * ``posterior``  2<Fm> - DFc and <Fm> - DFc from the intensity posterior (Tweedie, no Stein)
 * ``stein``      D Fc + c / R_shell and c / R_shell
+* ``gm_meas``    Gauss–Markov: template * (D Fc + beta c / (N Lambda)), N = measurement noise
+* ``gm_resid``   the same with N the regression residual (noise plus nonlinear response)
+
+The Gauss–Markov coefficients are a matched filter against the average-atom
+template sqrt(Sigma). Filtering alone raises peak/rms, so every other family is
+also read through the same template (``*_t``), and contrast comparisons are made
+between template-filtered maps only.
 
 Density is read at the probe atoms and at protein atoms within 8 A of them. Per map,
 
@@ -150,26 +157,40 @@ def run(pdb_id: str, keep_waters: bool, out_dir: Path) -> dict:
 
     m = from_files(str(stripped), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
     m.estimate_sigma_a()
-    res = m.compute_all_map_coefficients()
+    res = m.compute_all_map_coefficients(gm_noise="measurement")
+    res_r = m.compute_all_map_coefficients(gm_noise="residual")
     fw_full, fw_diff, n_fw_rejected = french_wilson_maps(m)
+    tmpl = np.asarray(res["template"].data(), dtype=np.float64)
+
+    def _t(arr):
+        from cctbx.array_family import flex
+
+        d = np.asarray(arr.data(), dtype=np.complex128) * tmpl
+        return arr.customized_copy(data=flex.complex_double(np.ascontiguousarray(d)))
 
     families = {
         "fw": (fw_full, fw_diff),
         "posterior": (res["model"], res["difference"]),
         "stein": (res["stein_full"], res["stein_difference"]),
+        "fw_t": (_t(fw_full), _t(fw_diff)),
+        "stein_t": (_t(res["stein_full"]), _t(res["stein_difference"])),
+        "gm_meas": (res["gm_full"], res["gm_difference"]),
+        "gm_resid": (res_r["gm_full"], res_r["gm_difference"]),
     }
     maps = {k: (_map(f), _map(d)) for k, (f, d) in families.items()}
     has_ligand = pdb_id != "3ks3"
-    fcalc_map = _map(m.i_obs.structure_factors_from_scatterers(full_xrs, algorithm="fft").f_calc()) if has_ligand else None
+    fcalc = m.i_obs.structure_factors_from_scatterers(full_xrs, algorithm="fft").f_calc() if has_ligand else None
+    fcalc_maps = {"plain": _map(fcalc), "template": _map(_t(fcalc))} if has_ligand else None
 
     out: dict = {"pdb_id": pdb_id, "waters": tag, "n_fw_rejected": n_fw_rejected, "probes": []}
     for label, source, resnames in PROBES[pdb_id]:
         probe = _probe_xyz(source, resnames)
         near = _near(prot, probe)
         row: dict = {"probe": label, "n_probe_atoms": len(probe), "n_protein_near": len(near)}
-        truth = _at(fcalc_map, cs, probe) / _at(fcalc_map, cs, near) if has_ligand else None
-        row["truth_ratio"] = None if truth is None else round(truth, 4)
+        truths = ({k: _at(v, cs, probe) / _at(v, cs, near) for k, v in fcalc_maps.items()} if has_ligand else None)
+        row["truth_ratio"] = None if truths is None else {k: round(v, 4) for k, v in truths.items()}
         for name, (mf, md) in maps.items():
+            truth = None if truths is None else truths["plain" if name in ("fw", "posterior", "stein") else "template"]
             p = _at(mf, cs, near)
             v = {
                 "full_ratio": round(_at(mf, cs, probe) / p, 3),
@@ -182,18 +203,22 @@ def run(pdb_id: str, keep_waters: bool, out_dir: Path) -> dict:
             row[name] = v
         out["probes"].append(row)
     out["stein_shells"] = res["stats"].get("stein_shells", [])
+    out["gm_predicted_contrast_gain"] = {"measurement": res["stats"].get("gm_predicted_contrast_gain"),
+                                         "residual": res_r["stats"].get("gm_predicted_contrast_gain")}
     (out_dir / f"{pdb_id}_{tag}_screen.json").write_text(json.dumps(out, indent=2) + "\n")
     return out
 
 
 def _print(r: dict) -> None:
     for row in r["probes"]:
-        for name in ("fw", "posterior", "stein"):
+        for name in ("fw", "posterior", "stein", "fw_t", "stein_t", "gm_meas", "gm_resid"):
             v = row[name]
             rec = (f"recovery full {v['full_recovery']:.2f} diff {v['diff_recovery']:.2f}"
                    if "full_recovery" in v else "recovery   n/a")
             print(f"{r['pdb_id']}  {r['waters']:<15} {row['probe']:<9} {name:<10} "
-                  f"full {v['full_ratio']:6.3f}  diff {v['diff_ratio']:6.3f}  diff_rms {v['diff_rms']:.3f}  {rec}")
+                  f"full {v['full_ratio']:6.3f}  diff {v['diff_ratio']:6.3f}  diff_rms {v['diff_rms']:.3f}  "
+                  f"peak/rms {v['diff_ratio'] / v['diff_rms']:5.1f}  {rec}")
+    print(f"{r['pdb_id']}  {r['waters']:<15} predicted GM contrast gain over Stein: {r['gm_predicted_contrast_gain']}")
 
 
 def main(argv: list[str] | None = None) -> int:

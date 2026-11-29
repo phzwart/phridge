@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Any, Optional, Union
+from typing import Any, Literal, Optional, Union
 
 import numpy as np
 import torch
@@ -94,6 +94,23 @@ class IntensityMapOptions(BaseModel):
         description="Monte Carlo draws per centric reflection (few reflections, large per-draw spread).",
     )
     stein_seed: int = Field(default=0, description="Seed for the Stein response draws.")
+    gauss_markov: bool = Field(
+        default=True,
+        description=(
+            "Compute Gauss-Markov coefficients: per-cell slope beta and residual noise N of the Tweedie "
+            "coefficient, weight beta / N, synthesised against the average-atom template sqrt(Sigma). "
+            "Requires stein."
+        ),
+    )
+    gm_ec_bins: int = Field(default=8, ge=1, description="E_C quantile bins per shell for the Gauss-Markov cells.")
+    gm_sz_bins: int = Field(default=4, ge=1, description="sigma_Z quantile bins per E_C bin for the Gauss-Markov cells.")
+    gm_noise: Literal["measurement", "residual"] = Field(
+        default="residual",
+        description=(
+            "Gauss-Markov N: 'measurement' is Var(c | truth) averaged over the prior (noise only); "
+            "'residual' is the regression residual of c on Re Delta, which also carries the nonlinear response."
+        ),
+    )
     stein_min_count: int = Field(
         default=50,
         ge=1,
@@ -401,6 +418,9 @@ class IntensityMapSet:
     stein_difference: Optional[np.ndarray] = None  # difference / R (prior-averaged unbiased)
     stein_full: Optional[np.ndarray] = None  # D F_c + difference / R
     stein_response: Optional[np.ndarray] = None  # R per reflection (shell value)
+    template: Optional[np.ndarray] = None  # sqrt(Sigma) / mean, the average-atom template filter
+    gm_difference: Optional[np.ndarray] = None  # template * beta c / (N Lambda): unbiased template-feature heights
+    gm_full: Optional[np.ndarray] = None  # template * D F_c + gm_difference
 
 
 def _radial_curvature(target: Any, f_calc: Tensor, obs: Observations, differentiate_window: bool) -> Tensor:
@@ -504,6 +524,7 @@ def intensity_map_coefficients(
     f_mode_E, _ = posterior_mode_E(Ec, sA_n, Zo, sZ, centric)
 
     stein_diff_np = stein_full_np = stein_R_np = None
+    gm_diff_np = gm_full_np = template_np = None
     if opts.stein:
         from phridge.contrib.intensity_ll.stein import equal_count_shells, stein_response
 
@@ -549,6 +570,51 @@ def intensity_map_coefficients(
             stein_n_unusable=int((ok & ~usable).sum()),
         )
 
+        if opts.gauss_markov:
+            from phridge.contrib.intensity_ll.stein import gauss_markov_weights
+
+            gm = gauss_markov_weights(
+                Ec[sel], sA_n[sel], sZ[sel], centric[sel], shell[okn], target.nu,
+                n_draws=opts.stein_draws, n_draws_centric=opts.stein_draws_centric, seed=opts.stein_seed + 1,
+                min_count=opts.stein_min_count, cells=dict(n_ec=opts.gm_ec_bins, n_sz=opts.gm_sz_bins),
+                noise_model=opts.gm_noise,
+                quadrature=dict(n_u=target.n_u, snr_strong=target.snr_strong, n_hermite=target.n_hermite,
+                                n_legendre=target.n_legendre, k_window=target.k_window),
+            )
+            beta = torch.zeros_like(Ec)
+            noise_E = torch.ones_like(Ec)
+            beta[sel] = gm.beta.to(beta.dtype)
+            noise_E[sel] = gm.noise.to(beta.dtype)
+            kappa = torch.where(centric, torch.ones_like(Ec), torch.full_like(Ec, 0.5))
+            good = ok & torch.isfinite(beta) & torch.isfinite(noise_E) & (beta > 0) & (noise_E > 0)
+            f_t = torch.sqrt(sW_s)  # average-atom template, F units up to a constant
+            f_t = f_t / f_t[good].mean()
+            noise_F = (scale**2) * noise_E
+            g = good.to(Ec.dtype)
+            lam = (g * f_t**2 * beta**2 * kappa / noise_F).sum() / (g * f_t**2).sum()
+            w_gm = torch.where(good, beta / (noise_F * lam), torch.zeros_like(beta))  # weight on c_F
+            c_F = scale * diff_E
+            gm_diff_F = f_t * w_gm * c_F
+            stein_ok = good & usable
+            w_st = torch.where(stein_ok, 1.0 / R_safe, torch.zeros_like(R_safe))  # c/R, weight on c_F
+            # relative noise of a unit-height template feature: sqrt(sum f^2 w^2 N kappa) / sum f^2 (beta kappa w = 1 avg)
+            den = (g * f_t**2).sum()
+
+            def _sigma(w: Tensor, m: Tensor) -> float:
+                return float(torch.sqrt((m * f_t**2 * w**2 * noise_F * kappa).sum()) / den)
+
+            stats.update(
+                gm_lambda=float(lam),
+                gm_cells=gm.table,
+                gm_n_unusable=int((ok & ~good).sum()),
+                gm_feature_sigma=_sigma(w_gm, g),
+                stein_feature_sigma=_sigma(w_st, stein_ok.to(Ec.dtype)),
+            )
+            stats["gm_predicted_contrast_gain"] = stats["stein_feature_sigma"] / stats["gm_feature_sigma"]
+            gm_diff_np = _c(gm_diff_F)
+            gm_full_np = _c(f_t * scale * sA_n * Ec + gm_diff_F)
+            template_np = _r(f_t)
+
     return IntensityMapSet(
         difference=_c(scale * diff_E),
         model=_c(scale * model_E),
@@ -564,4 +630,7 @@ def intensity_map_coefficients(
         stein_difference=stein_diff_np,
         stein_full=stein_full_np,
         stein_response=stein_R_np,
+        template=template_np,
+        gm_difference=gm_diff_np,
+        gm_full=gm_full_np,
     )
