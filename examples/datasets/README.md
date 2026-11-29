@@ -300,3 +300,69 @@ deposited models therefore goes with refinement against those data, and it appea
 the free reflections as well, which points to a systematic imprint of the refinement
 (target mismatch) rather than to overfitting alone. The overshoot of the unrefined
 models is a separate misspecification of the opposite sign.
+
+## Stratified post-MR screen over the PDB (`mr_pipeline.py`)
+
+The apo-into-ligand experiment, generalised. For a target entry with deposited
+intensities, a partner entry of the same protein in the same crystal form plays the
+molecular-replacement model: identical protein chain sequences, same space group,
+cell edges within 1% and angles within 1°. The partner is stripped to protein and
+metals, set isotropic at the target's Wilson B, brought onto the target's origin
+(symmetry operators × discrete and continuous origin shifts of the space group;
+accepted when the median nearest-Cα distance is below 1 Å) and used without
+refinement. Density is read at the target's ligands, waters and moved side chains.
+All structure factors, including the reference Fcalc of the complete target model, go
+through the phridge structure-factor engine (`--device cpu|cuda|auto`); the solvent
+mask is mmtbx's (0.6 Å grid, F_mask to 3 Å, about 0.05 s per entry).
+
+Discovery uses only the PDB index files on files.rcsb.org (`resolu.idx`, `entries.idx`,
+`crystal.idx`, `pdb_seqres.txt`), so no search API is needed. A 64 kB range request on
+each sf-cif header skips entries without intensity columns (about half of the
+candidates) before any model is downloaded.
+
+```bash
+python -m examples.datasets.mr_pipeline index                       # ~205k X-ray entries
+python -m examples.datasets.mr_pipeline select --per-bin 20 --oversample 3
+python -m examples.datasets.mr_pipeline run --workers 8 --device cuda
+python -m examples.datasets.mr_pipeline summarize                   # summary.json by resolution bin
+```
+
+Resolution bins (Å): 3.00–2.50, 2.50–2.00, 2.00–1.75, 1.75–1.50, 1.50–1.25, better
+than 1.25. Each run writes `results/<target>.json` (placement, Wilson B, ⟨σ_A⟩, data
+strength in the outer shell, per-probe recovery and contrast for French–Wilson,
+posterior and Stein maps, and the per-shell Stein response with its score and
+curvature forms). Finished results are skipped on restart; failures are recorded with
+their reason (no intensities, no sf-cif, no origin alignment, …). One run takes about
+20–60 s on one CPU core, dominated by the σ_A fit.
+
+### Pilot: 4 targets per resolution bin
+
+24 successful runs out of 56 candidates (28 without intensity columns, 2 without an
+sf-cif, 1 without an origin alignment, 1 more without intensities). Medians per bin;
+recovery 1.0 = full height; contrast = difference map at the probe over its rms.
+
+| Bin (Å) | ⟨σ_A⟩ | outer I/σ | outer neg % | score/curv outer | ligand FW → Stein (full) | waters FW → Stein (full) | ligand contrast FW / Stein |
+|---|---|---|---|---|---|---|---|
+| 3.00–2.50 | 0.76 | 4.7 | 7.0 | 1.03 | 0.77 → 1.03 | 0.65 → 1.17 | 2.1 / 1.8 |
+| 2.50–2.00 | 0.78 | 1.8 | 12.4 | 1.06 | 0.80 → 1.02 | 0.70 → 1.04 | 3.8 / 3.7 |
+| 2.00–1.75 | 0.78 | 4.7 | 5.4 | 0.98 | 0.58 → 0.82 | 0.60 → 0.93 | 2.9 / 2.6 |
+| 1.75–1.50 | 0.70 | 2.5 | 10.4 | 1.07 | 0.67 → 0.87 | 0.64 → 0.95 | 2.8 / 2.7 |
+| 1.50–1.25 | 0.80 | 1.2 | 18.7 | 0.91 | 0.79 → 1.01 | 0.80 → 1.11 | 4.3 / 4.3 |
+| < 1.25 | 0.73 | 1.4 | 24.6 | 1.28 | 0.76 → 1.00 | 0.77 → 1.06 | 3.8 / 3.6 |
+
+With unrefined partner models the score/curvature audit centres on 1 (bin medians
+0.91–1.28), with wide scatter in single weak entries (0.38–2.83). The Stein maps return
+ligands and waters at about full height in every bin; French–Wilson returns 0.58–0.80.
+Contrast is the same.
+
+**Noise floor on weak data.** The posterior (gradient-type) difference map and the
+French–Wilson map have the same contrast in full syntheses even at outer-shell I/σ
+0.3–0.9. In reciprocal space they are not the same: for 9g5a, in the outer 20% of
+reflections with I/σ < 1, the French–Wilson coefficients have ten times the rms of the
+posterior ones (2.14 against 0.22, correlation 0.18), since French–Wilson pulls weak
+amplitudes towards the Wilson mean and mFo − DFc passes that on. Those reflections carry
+little of the map's power, so the full maps hardly differ. In high-resolution-only
+syntheses (d < 1.25 d_min) the penalty shows for 9g5a, the weakest entry (outer I/σ 0.31,
+42% negative, σ_A 0.57): water contrast 0.76 for French–Wilson against 1.39 for the
+posterior map. In five other entries, two of them at outer I/σ 0.3–0.5, all maps agree
+within a few percent.
