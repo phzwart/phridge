@@ -80,6 +80,12 @@ ENTRIES: dict[str, Entry] = {
         Entry("5yrk", "PPL3-b lectin", 1.35, "P 21 21 21", anomalous=True, note="full I(+)/I(-)"),
         # Weak data: room-temperature SFX at the European XFEL, outer shell <I/sigma> 0.75.
         Entry("9rrl", "hen egg-white lysozyme (EuXFEL SFX)", 1.70, "P 43 21 2", note="weak outer shells"),
+        # Weak-data serial screen (generous cutoffs)
+        Entry("7bhk", "HEWL, drop-on-drop SFX at SACLA, 308 K", 1.45, "P 43 21 2", note="outer <I/sig> ~0.7, 33% negative"),
+        Entry("6pry", "PixJ, LCLS SFX, room temperature", 1.50, "P 21 21 21", note="outer <I/sig> ~0.25; VRB, 105 altloc residues"),
+        Entry("9sig", "RNR R2a Y122F oxidised, LCLS, room temperature", 1.90, "P 21 21 21", note="conventional cutoff; diiron"),
+        Entry("2g38", "anisotropic entry, wavelength 1 of 3 (F block gives the free set)", 2.20, "P 2 2 21",
+              note="sf-cif filtered to wavelength_id 1 before conversion; isotropic arm only"),
         # Point groups below the lattice symmetry (merohedral twinning possible), not refined as
         # twinned: hosts for synthetic twinning tests.
         Entry("6ql8", "protein + ligand J5N (synthetic twin host)", 1.80, "P 43", note="twin law k,h,-l"),

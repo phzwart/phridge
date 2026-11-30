@@ -717,3 +717,56 @@ least as well over the cell in 12 (by up to 0.04, largest where more non-protein
 omitted), the protein region is level, and per residue French–Wilson is ahead by about 0.001
 in seven entries and Stein in three. σ-clipping hurts French–Wilson on clean data, so raw
 French–Wilson is the baseline there.
+
+## Weak serial screen with damped height maps (`serial_screen.py`)
+
+Deposited models are used as deposited, with no refinement. Alternate conformations are stripped to the highest-occupancy conformer, and the deleted conformers form a truth set. Variant a omits hets and keeps waters; variant b omits waters too. The omitted groups of each class are split into two folds at random. Anything fitted on one fold is scored on the other (the audit fold). Detection uses the random-field threshold at an expected Euler characteristic of 0.05. Heights are compared with the Fcalc map of the omitted atoms. 2G38 uses wavelength 1 only, and the deposited model gives R 0.32 against it (0.247 deposited), so its anisotropy is not modelled. 2G38 has no free-set transfer.
+
+The Bayes-damped map scales each shell of the Stein coefficients by
+
+$$g_s = \frac{q^2 A}{1 + q^2 P}\,\frac{a_s}{\sigma_s^2}$$
+
+with $A = \sum_s N_s a_s$ and $P = \sum_s N_s a_s^2/\sigma_s^2$. It is built on a B-bank and interpolated with the local model B. Variant i uses the noise-only $\sigma_s^2$, equal to $(1 - R_s/R_\infty)$ times the shell variance; variant ii uses noise plus clutter. The closed form is checked against numerical minimisation in `tests/test_bayes_damping.py`.
+
+Heights, variant b, bias/RMSE in e/Å³ averaged over the two folds (truth mean in brackets):
+
+| entry · class | FW | Stein | Tweedie/φ | Newton λ̂ | Bayes i | Bayes ii |
+|---|---|---|---|---|---|---|
+| 7BHK water (1.01) | −0.74/0.75 | −0.40/0.42 | −0.44/0.46 | −0.38/0.43 | −0.37/0.39 | −0.43/0.44 |
+| 7BHK alt (0.50) | −0.34/0.36 | −0.15/0.21 | −0.16/0.22 | −0.19/0.25 | −0.23/0.26 | −0.18/0.23 |
+| 6PRY water (0.80) | −0.59/0.63 | −0.30/0.35 | −0.34/0.38 | −0.31/0.38 | −0.36/0.40 | −0.41/0.45 |
+| 6PRY ligand (1.29) | −0.88/0.92 | −0.33/0.39 | −0.35/0.39 | −0.33/0.40 | −0.33/0.38 | −0.22/0.31 |
+| 6PRY alt (0.39) | −0.28/0.30 | −0.13/0.21 | −0.15/0.22 | −0.16/0.23 | −0.17/0.23 | −0.18/0.25 |
+| 9SIG water (1.05) | −0.73/0.74 | −0.30/0.32 | −0.34/0.36 | −0.33/0.34 | −0.36/0.37 | −0.38/0.42 |
+| 9SIG Fe (5.55) | −3.33/3.33 | −0.42/0.43 | −0.53/0.54 | −0.65/0.65 | −0.46/0.46 | −0.39/0.40 |
+| 9RRL water (0.74) | −0.50/0.51 | −0.20/0.22 | −0.26/0.27 | −0.22/0.26 | −0.22/0.24 | −0.32/0.34 |
+| 9RRL alt (0.34) | −0.25/0.27 | −0.15/0.20 | −0.16/0.21 | −0.18/0.23 | −0.18/0.22 | −0.18/0.22 |
+| 2G38 water (1.07) | −0.81/0.84 | +0.18/0.76 | +0.09/0.76 | −0.31/0.52 | −0.06/0.52 | −0.13/0.50 |
+
+q table: the prior RMS height $q_H$ in e/Å³, fitted on fold 1 / fold 2 (variant b, noise plus clutter). "vis." is the visible fraction $q^2P/(1+q^2P)$ at the class median local B.
+
+| entry · class | $q_H$ empirical Bayes | $q_H$ best on audit fold | $q_H$ Newton-equivalent (audit-best λ) | vis. (EB) | λ fit |
+|---|---|---|---|---|---|
+| 7BHK water | 0.65 / 0.66 | ≥6.5 (grid edge) | ∞ (level 1.18) | 0.96 | 0.05 |
+| 6PRY water | 0.49 / 0.50 | ≥4.9 (edge) | ∞ (1.20) | 0.93 | 0.05 |
+| 6PRY alt | 0.32 / 0.27 | 3.2 / 2.7 | 2.1 | 0.86 / 0.82 | 0.1 |
+| 9SIG water | 0.77 / 0.76 | ≥7.6 (edge) | ∞ (1.09) | 0.97 | 0.05 |
+| 9RRL water | 0.48 / 0.46 | ≥4.6 (edge) | ∞ (1.20) | 0.95 | 0.05 |
+| 9RRL alt | 0.23 / 0.21 | 2.3 / 0.45 | 2.4 / 0.31 | 0.84 / 0.81 | 0.15 / 0.1 |
+| 2G38 water | 1.22 / 1.14 | 0.92 / 0.91 | 0.66 | 0.84 / 0.82 | 0.15 |
+
+Where the coefficients are calibrated (σ_A 0.83–0.94), every calibrated family is still 10–40% low against the omit truth. The shortfall is a bias shared by all families: the deposited neighbours absorb part of the omitted density and the solvent mask fills the vacated sites. Damping can only add to it. Empirical Bayes keeps 82–100% of the height. The audit fold prefers no damping (its best $q_H$ sits at the grid edge). The Newton trial constant runs to the bottom of its grid, where it anti-damps (1.06–1.21 times Stein) to offset the bias.
+
+2G38 (σ_A 0.65, anisotropy not modelled) is the one entry where damping is justified. Stein overshoots there, and Bayes ii cuts the water RMSE from 0.76 to 0.50. Its empirical-Bayes $q_H$ (1.2) agrees with the audit-best value (0.9) to within about 30%, while the Newton-equivalent (0.66) is lower. Where Bayes beats Stein on the calibrated entries, the gain comes from the matched-filter shape, not from the damping.
+
+Decision rule (fixed before the results; FW mFo−DFc is the reference):
+
+| criterion | 7BHK | 6PRY | 9SIG | 9RRL | 2G38 | verdict |
+|---|---|---|---|---|---|---|
+| 1a false peaks ×½ at matched recovery | 2→0 (a) with ion detection 1.0→0.83; b 0→0 | 0→0 | 26/20→18/14 (×1.4) | FW collapsed; GM 0 false with water detection 0.25 vs 0.02 | 2→0 (a) | – |
+| 1b effective resolution at 0.25 improves ≥0.1 Å | ≤0.03 Å | ≤0.02 Å or worse | GM a: 0.11 (fold 1) / 0.08 (fold 2) | ≤0.04 Å | 0.25 not reached | – |
+| entry passes criterion 1 | fail | fail | fail (audit fold 0.08 Å) | pass (FW σ-outlier failure, removed by clipping) | fail | 1 of 5 |
+| 2 ≥3 of 5 including 7BHK and 6PRY | | | | | | **fail** |
+| 3 holds on the audit fold | | | fold 1 only | yes | | **fail** |
+
+The scope is therefore the Acta Cryst theory-and-diagnostics paper. Intermediate results are in `data/serial_screen/` (JSON per entry and variant, plus per-atom heights in `*_probes.npz`).
