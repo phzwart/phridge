@@ -567,3 +567,25 @@ state is removed because the apo crystals already have density at the ligand sit
 ligand displaces); the event map measures the change, not the ligand alone.
 
     python -m examples.datasets.mac1_ligand_fit --n 12
+
+### Why the likelihood-fitted event maps are noisier (diagnostics in `diagnostics/mac1_event_*.py`)
+
+Putting the control ground state (and components) into each hit's model as partial
+structure factors improves the free-set likelihood a lot (median 0.54–0.84 nats per
+reflection; σ_A 0.94 → 0.98), but the Stein event maps relative to that model have about
+40% more background noise than simply subtracting the controls' mean coefficients
+(0.044 against 0.033), at the same ligand signal. Checks, medians over the 12 hits:
+
+| Variant | Free −log L per refl | Background sd | Ligand z | z after nuisance projection |
+|---|---|---|---|---|
+| subtract controls' mean, no projection | – | 0.033 | 3.55 | 3.75 |
+| likelihood, D fitted per shell | −0.206 | 0.045 | 2.53 | 2.98 |
+| likelihood, D fixed at 0.5 | −0.204 | 0.044 | 2.83 | 3.23 |
+| likelihood, D = 0.5, power matched per shell | −0.252 | 0.045 | 2.79 | 3.17 |
+
+The Stein response is unchanged (0.45–0.49), so noise amplification is not the cause. The
+likelihood event coefficients carry a large term shaped like the model (along its phase, in
+proportion to |F_model|): |F_model| explains 92% of their difference from the subtraction at
+8.8 Å and 37–50% at 2.6–3 Å. Read as: the residual against σ_A·F keeps a share of the model
+wherever the crystals agree with it better than the Gaussian error model assumes; the
+controls carry the same term, so subtracting their coefficients cancels it whatever σ_A is.

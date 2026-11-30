@@ -29,6 +29,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
 
@@ -91,7 +92,8 @@ def _target(m, fmod: np.ndarray) -> tuple[float, float, np.ndarray]:
     return float(ev.value), vf, np.asarray(ev.d_target_d_f_calc, np.complex128)
 
 
-def likelihood_fit(d: str, B: dict, r: int, n_rounds: int = 3, atom_shell_scale: bool = False) -> dict:
+def likelihood_fit(d: str, B: dict, r: int, n_rounds: int = 3, atom_shell_scale: bool = False,
+                   fixed_d: Optional[float] = None, power_match: bool = False) -> dict:
     """Ground state and r components as partial structure factors, fitted in the likelihood.
 
     F = F_atoms + k_total * D_s * (G_0 + sum_j a_j G_j), with G_0 the control ground state and
@@ -149,11 +151,21 @@ def likelihood_fit(d: str, B: dict, r: int, n_rounds: int = 3, atom_shell_scale:
 
     hist = []
     for _ in range(n_rounds):
-        res = minimize(fun, p, jac=True, method="L-BFGS-B",
-                       bounds=[(None, None)] * r + [(0.0, 1.5)] * 10 + [(0.5, 1.5)] * na,
-                       options={"maxiter": 200})
-        p = res.x
+        bounds = [(None, None)] * r + ([(fixed_d, fixed_d)] * 10 if fixed_d is not None else [(0.0, 1.5)] * 10) \
+            + [(0.5, 1.5)] * na
+        if fixed_d is not None:
+            p[r:r + 10] = fixed_d
+        if r or na or fixed_d is None:
+            res = minimize(fun, p, jac=True, method="L-BFGS-B", bounds=bounds, options={"maxiter": 200})
+            p = res.x
         F, _ = fmodel(p)
+        if power_match:
+            # the Stein coefficients normalize the model by the data's Wilson scale; keep the
+            # augmented model's power per shell equal to the scale-fitted atomic model's
+            sh20 = equal_count_shells(1 / d_sp**2, 20)
+            pa = np.bincount(sh20, np.abs(F_atoms) ** 2, 20)
+            pt = np.bincount(sh20, np.abs(F) ** 2, 20)
+            F = F * np.sqrt(pa / pt)[sh20]
         m.f_model = io.customized_copy(data=flex.complex_double(np.ascontiguousarray(F)))
         m.estimate_sigma_a()
         hist.append(round(float(np.mean(m.sigma_a_per_refl)), 4))
