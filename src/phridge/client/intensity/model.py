@@ -667,6 +667,39 @@ class IntensityModel(IntensityRefineMixin, IntensityMapMixin):
         )
         return self.sigma_a_binned, (self.nu if eff_mode == "global" else self.nu_binned)
 
+    def f_model_on(self, miller_set: Any) -> np.ndarray:
+        """Complex F_model on an arbitrary miller set with the current scale and bulk solvent.
+
+        F_calc runs through the phridge structure-factor engine; F_mask is built for the
+        same indices. Used for twin mates that were not measured: their F_model enters
+        the incomplete-pair likelihood.
+        """
+        from phridge.contrib.intensity_ll.dt_mask import build_f_masks
+
+        arr = miller_set if hasattr(miller_set, "data") else miller_set.array(
+            data=flex.double(miller_set.size(), 0.0))
+        fc = np.asarray(self.sf.f_calc(self.xray_structure, arr, d_min=self.d_min).data(), dtype=np.complex128)
+        if not (self.use_bulk_solvent and self.f_mask is not None):
+            return self.k_total * fc
+        built = build_f_masks(arr, self.xray_structure, self.dt_mask)
+        s2 = np.asarray(arr.d_star_sq().data(), dtype=np.float64)
+        f_sol = self.k_sol * np.exp(-self.b_sol * s2 / 4.0) * np.asarray(built.f_mask.data(), dtype=np.complex128)
+        if built.f_mask_mod is not None:
+            a = float(self.dt_mask.alpha) if self.dt_mask is not None else 0.0
+            f_sol = f_sol + self.k_sol * a * np.asarray(built.f_mask_mod.data(), dtype=np.complex128)
+        return self.k_total * (fc + f_sol)
+
+    def gradients_on(self, miller_set: Any, d_target_d_f_model: np.ndarray) -> Any:
+        """Atomic gradients for a target defined on an arbitrary miller set.
+
+        ``d_target_d_f_model`` uses the d/dRe + i d/dIm convention of the targets here; the
+        bulk-solvent mask is held fixed, so d/dF_calc = k_total d/dF_model.
+        """
+        arr = miller_set if hasattr(miller_set, "data") else miller_set.array(
+            data=flex.double(miller_set.size(), 0.0))
+        dt = flex.complex_double(np.ascontiguousarray(self.k_total * np.asarray(d_target_d_f_model, np.complex128)))
+        return self.sf.gradients(self.xray_structure, arr, dt, d_min=self.d_min)
+
     def compute_target_and_gradients(self, compute_curvature: bool = False) -> Tuple[float, Any]:
         """Evaluate phridge ml_i target on F_model and backpropagate to atomic scatterer gradients."""
         if self.sigma_a_per_refl is None:

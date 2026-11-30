@@ -110,5 +110,58 @@ def test_free_masks_are_twin_consistent():
     td, Ec, cen = _synthetic(0.2, n_pairs=100)
     r_free = np.zeros(Ec.size, bool)
     r_free[::7] = True
-    pm, _ = twin.twin_free_masks(td, r_free)
+    pm, _, _ = twin.twin_free_masks(td, r_free)
     assert np.array_equal(pm, r_free[td.i] | r_free[td.j])
+
+
+def test_target_gradient_matches_finite_differences():
+    """d target / d F_model (d/dRe + i d/dIm) against central differences, with incomplete
+    pairs, singles and a free set; unmeasured mates must carry gradient too."""
+    td, Ec, cen = _synthetic(0.3, n_pairs=60, seed=3)
+    td = twin.simulate_twinned(*_pieces(td, Ec), 0.3, seed=3, drop_fraction=0.4)
+    rng = np.random.default_rng(0)
+    n = Ec.size
+    scale = rng.uniform(0.5, 2.0, n)
+    phi = rng.uniform(0, 2 * np.pi, n)
+    F = Ec * np.sqrt(scale) * np.exp(1j * phi)
+    sA = np.full(n, 0.8)
+    cen = rng.random(n) < 0.15
+    r_free = rng.random(n) < 0.1
+    q = twin.TwinQuadrature(n_theta=64, n_u=48)
+    t = twin.twin_target(td, F, scale, sA, cen, r_free, q)
+    assert td.k.size > 0 and np.abs(t.d_target_d_f_model[td.km]).max() > 0
+    pick = np.concatenate([td.i[:3], td.j[:3], td.k[:3], td.km[:3], td.single[:2]])
+    h = 1e-5
+    for m in pick:
+        for unit in (1.0, 1j):
+            Fp, Fm = F.copy(), F.copy()
+            Fp[m] += h * unit
+            Fm[m] -= h * unit
+            fd = (twin.twin_target(td, Fp, scale, sA, cen, r_free, q).value
+                  - twin.twin_target(td, Fm, scale, sA, cen, r_free, q).value) / (2 * h)
+            an = t.d_target_d_f_model[m].real if unit == 1.0 else t.d_target_d_f_model[m].imag
+            assert abs(fd - an) < 1e-4 * max(1.0, abs(an)) + 1e-6, (m, unit, fd, an)
+
+
+def _pieces(td, Ec):
+    """Untwinned (Z, sZ, scale, mate) behind ``_synthetic`` (same seed, same draws)."""
+    rng = np.random.default_rng(3)
+    n = Ec.size
+    Ec2 = np.sqrt(rng.exponential(1, n))
+    v = 1 - 0.8**2
+    J = (0.8 * Ec2 + np.sqrt(v / 2) * rng.standard_normal(n)) ** 2 + v / 2 * rng.standard_normal(n) ** 2
+    sZ = np.full(n, 0.15)
+    return J + sZ * rng.standard_normal(n), sZ, np.ones(n), np.arange(n) ^ 1
+
+
+def test_incomplete_class_in_coefficients_and_response():
+    td, Ec, cen = _synthetic(0.3, n_pairs=600, seed=2)
+    td = twin.simulate_twinned(*_pieces(td, Ec), 0.3, seed=2, drop_fraction=0.3)
+    shell = np.zeros(Ec.size, np.int64)
+    q = twin.TwinQuadrature(n_theta=24, n_u=20)
+    tc = twin.twin_map_coefficients(td, Ec, cen, shell, 1, n_draws=2, q=q, sigma_a_shell=np.array([0.8]))
+    assert np.isfinite(tc.stein[td.k]).all() and np.isfinite(tc.stein[td.km]).all()
+    # measured member informed, unmeasured member mostly prior: smaller response
+    R = tc.response.R_inc[0]
+    assert R[0, 0] > R[1, 1] > 0
+    assert td.observed.sum() == Ec.size - td.k.size

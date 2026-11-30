@@ -78,7 +78,8 @@ def _cc(a, b) -> float:
 
 
 def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_draws: int = 4,
-        sigma_a_mode: str = "free", n_free_shells: int = 10) -> dict:
+        sigma_a_mode: str = "free", n_free_shells: int = 10, drop: float = 0.0,
+        incomplete: str = "marginal") -> dict:
     from cctbx.array_family import flex
 
     from phridge.client.intensity.cli import from_files
@@ -152,26 +153,30 @@ def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_d
     q_fit = twin.TwinQuadrature(n_theta=32, n_u=24)
     for alpha in alphas:
         t0 = time.time()
-        td = twin.simulate_twinned(Z, sZ, scale, mate, alpha)
+        td = twin.simulate_twinned(Z, sZ, scale, mate, alpha, drop_fraction=drop)
+        obs = td.observed
         sa_all_sh = twin.fit_sigma_a(td, Ec, cen, shell, n_shells, q_fit)
-        pm, smask = twin.twin_free_masks(td, r_free)
+        pm, kmask, smask = twin.twin_free_masks(td, r_free)
         fsel = np.zeros(n, bool)
         fsel[td.i[pm]] = fsel[td.j[pm]] = True
+        fsel[td.k[kmask]] = fsel[td.km[kmask]] = True
         fsel[td.single[smask]] = True
         fshell = np.full(n, -1)
         fshell[fsel] = equal_count_shells(s2[fsel], n_free_shells)
         fshell[td.j[pm]] = fshell[td.i[pm]]                       # mates share the shell of the first member
-        sa_free_sh = twin.fit_sigma_a(td, Ec, cen, np.maximum(fshell, 0), n_free_shells, q_fit, pair_mask=pm,
-                                      single_mask=smask)
+        fshell[td.km[kmask]] = fshell[td.k[kmask]]
+        sa_free_sh = twin.fit_sigma_a(td, Ec, cen, np.maximum(fshell, 0), n_free_shells, q_fit,
+                                      masks=(pm, kmask, smask))
         sa_free = twin.sigma_a_curve(sa_free_sh, fshell[fsel], s2[fsel], s2)
         sa = sa_free if sigma_a_mode == "free" else sa_all_sh[shell]
-        tc = twin.twin_map_coefficients(td, Ec, cen, shell, n_shells, n_draws=n_draws, sigma_a_refl=sa)
-        have = np.isfinite(tc.stein)
+        tc = twin.twin_map_coefficients(td, Ec, cen, shell, n_shells, n_draws=n_draws, sigma_a_refl=sa,
+                                        incomplete=incomplete)
+        have = np.isfinite(tc.stein) & obs                         # maps over observed reflections only
         full = np.where(have, (sa * Ec + tc.stein), 0.0) * np.sqrt(scale) * ph
         diff = np.where(have, tc.stein, 0.0) * np.sqrt(scale) * ph
         row = {"alpha": alpha, "stats": tc.stats, "sigma_a_mode": sigma_a_mode,
                "sigma_a_free_shells": sa_free_sh.round(4).tolist(), "sigma_a_all_shells": sa_all_sh.round(4).tolist(),
-               "n_free_pairs": int(pm.sum()), "n_free_single": int(smask.sum()),
+               "n_free_pairs": int(pm.sum()), "n_free_single": int(smask.sum()), "drop_fraction": drop, "incomplete": incomplete,
                "sigma_a_mean": {"free": round(float(sa_free.mean()), 4), "all": round(float(sa_all_sh[shell].mean()), 4),
                                 "untwinned_plugin": round(float(np.mean(sa_ref)), 4)},
                "twin_stein": readout(arr(full, have), arr(diff, have))}
@@ -180,8 +185,8 @@ def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_d
         Jc = (sa * Ec) ** 2
         row["proportional_fw"] = readout(*fw_from(*twin.proportional_detwin(td, Jc, n), sa))
         Zn, Sn = np.full(n, np.nan), np.full(n, np.nan)
-        Zn[td.i], Zn[td.j], Zn[td.single] = td.y[:, 0], td.y[:, 1], td.y_s
-        Sn[td.i], Sn[td.j], Sn[td.single] = np.sqrt(td.C[:, 0, 0]), np.sqrt(td.C[:, 1, 1]), td.s_s
+        Zn[td.i], Zn[td.j], Zn[td.single], Zn[td.k] = td.y[:, 0], td.y[:, 1], td.y_s, td.y_k
+        Sn[td.i], Sn[td.j], Sn[td.single], Sn[td.k] = np.sqrt(td.C[:, 0, 0]), np.sqrt(td.C[:, 1, 1]), td.s_s, td.s_k
         row["naive_fw"] = readout(*fw_from(Zn, Sn, sa))
         row["seconds"] = round(time.time() - t0, 1)
         out["alphas"].append(row)
@@ -191,7 +196,7 @@ def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_d
             for k in ("twin_stein", "algebraic_fw", "proportional_fw", "naive_fw") if k in row)
             + f"  R_diff(min) {min(tc.stats['R_diff']):.3f}  sA free/all {row['sigma_a_mean']['free']:.3f}/"
             f"{row['sigma_a_mean']['all']:.3f}  {row['seconds']}s", flush=True)
-        (out_dir / f"{pdb_id}_twin_screen_{sigma_a_mode}.json").write_text(json.dumps(out, indent=2) + "\n")
+        (out_dir / f"{pdb_id}_twin_screen_{sigma_a_mode}{f'_drop{drop:g}_{incomplete}' if drop else ''}.json").write_text(json.dumps(out, indent=2) + "\n")
     return out
 
 
@@ -201,10 +206,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--alphas", nargs="*", type=float, default=DEFAULT_ALPHAS)
     p.add_argument("--draws", type=int, default=4)
     p.add_argument("--sigma-a", choices=["free", "all"], default="free", dest="sigma_a")
+    p.add_argument("--incomplete", choices=["marginal", "joint"], default="marginal")
+    p.add_argument("--drop", type=float, default=0.0, help="fraction of pairs that lose one observation")
     p.add_argument("--out", default=str(Path(__file__).resolve().parent / "data" / "twin_screen"))
     args = p.parse_args(argv)
     for pid in args.ids:
-        run(pid.lower(), args.alphas, Path(args.out), n_draws=args.draws, sigma_a_mode=args.sigma_a)
+        run(pid.lower(), args.alphas, Path(args.out), n_draws=args.draws, sigma_a_mode=args.sigma_a, drop=args.drop, incomplete=args.incomplete)
     return 0
 
 

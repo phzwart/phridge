@@ -243,8 +243,35 @@ def twin_mates(miller_array, twin_law: str) -> np.ndarray:
     tw = miller_array.change_basis(sgtbx.change_of_basis_op(twin_law)).map_to_asu()
     pairs = np.asarray(miller_array.match_indices(tw).pairs())
     mate = np.full(miller_array.size(), -1, dtype=np.int64)
-    mate[pairs[:, 1]] = pairs[:, 0]   # tw[k] is the image of reflection k
+    if pairs.size:
+        mate[pairs[:, 1]] = pairs[:, 0]   # tw[k] is the image of reflection k
     return mate
+
+
+def extend_with_mates(miller_array, twin_law: str):
+    """Measured set with the unmeasured twin mates appended.
+
+    Returns (extended miller set, mate over the extended set, n_measured). Measured
+    reflections keep their order and come first; appended mates point back to the
+    measured reflection they pair with. Their F_model comes from the model like any
+    other index, which is all the incomplete-pair likelihood needs.
+    """
+    from cctbx import miller, sgtbx
+    from cctbx.array_family import flex
+
+    n = miller_array.size()
+    mate = twin_mates(miller_array, twin_law)
+    tw = miller_array.change_basis(sgtbx.change_of_basis_op(twin_law)).map_to_asu()
+    miss = np.flatnonzero(mate < 0)
+    idx = tw.indices().select(flex.size_t(miss.astype(np.uint64)))
+    extra = miller.set(miller_array.crystal_symmetry(), idx, anomalous_flag=miller_array.anomalous_flag())
+    absent = np.asarray(extra.sys_absent_flags().data(), bool)
+    if absent.any():
+        raise ValueError(f"{int(absent.sum())} unmeasured twin mates are systematic absences")
+    ext = miller_array.set().concatenate(extra)
+    mate_ext = np.concatenate([mate, miss]).astype(np.int64)
+    mate_ext[miss] = n + np.arange(miss.size)
+    return ext, mate_ext, n
 
 
 def twin_matrix(alpha: float, ratio: np.ndarray) -> np.ndarray:
@@ -258,43 +285,98 @@ def twin_matrix(alpha: float, ratio: np.ndarray) -> np.ndarray:
     return W
 
 
+_E = lambda: field(default_factory=lambda: np.zeros(0, np.int64))  # noqa: E731
+_F = lambda *shape: field(default_factory=lambda: np.zeros((0, *shape)))  # noqa: E731
+
+
 @dataclass
 class TwinData:
-    """Pairs (i, j) in reflection indexing plus self-twinned singles, in normalized units."""
+    """Twinned observations in normalized units, indexed into an (extended) reflection set.
+
+    Three classes: complete pairs (i, j) with y (P,2) and covariance C (P,2,2); incomplete
+    pairs with measured member k, unmeasured mate km, y_k = w_k . (J_k, J_km) + e; and
+    self-twinned singles. ``observed`` marks reflections that have their own observation.
+    """
 
     i: np.ndarray
     j: np.ndarray
     single: np.ndarray
-    y: np.ndarray          # (P,2) observed normalized intensities of the pair
-    C: np.ndarray          # (P,2,2)
-    W: np.ndarray          # (P,2,2)
-    y_s: np.ndarray        # singles
+    y: np.ndarray
+    C: np.ndarray
+    W: np.ndarray
+    y_s: np.ndarray
     s_s: np.ndarray
     alpha: float
+    n: int = 0
+    k: np.ndarray = _E()
+    km: np.ndarray = _E()
+    y_k: np.ndarray = _F()
+    s_k: np.ndarray = _F()
+    w_k: np.ndarray = _F(2)
     meta: dict = field(default_factory=dict)
 
+    @property
+    def observed(self) -> np.ndarray:
+        o = np.zeros(self.n, bool)
+        o[self.i] = o[self.j] = o[self.single] = o[self.k] = True
+        return o
 
-def pairs_from_mates(mate: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def n_obs(self) -> int:
+        return int(2 * self.i.size + self.k.size + self.single.size)
+
+
+def pairs_from_mates(mate: np.ndarray, n_meas: Optional[int] = None):
+    """(i, j) complete pairs, singles, and (k, km) incomplete pairs from a mate array.
+
+    Reflections with index >= n_meas (appended mates) or with mate -1 have no observation
+    of their own.
+    """
     n = mate.size
+    n_meas = n if n_meas is None else n_meas
     idx = np.arange(n)
-    single = idx[mate == idx]
-    ok = (mate >= 0) & (mate != idx) & (idx < np.where(mate >= 0, mate, -1))
+    meas = idx < n_meas
+    single = idx[meas & (mate == idx)]
+    ok = meas & (mate >= 0) & (mate != idx) & (mate < n_meas) & (idx < np.where(mate >= 0, mate, -1))
     i = idx[ok]
-    return i, mate[i], single
+    inc = meas & (mate >= n_meas)
+    return i, mate[i], single, idx[inc], mate[inc]
 
 
-def simulate_twinned(Z, sZ, scale, mate, alpha, independent_noise: bool = True, seed: int = 0) -> TwinData:
+def from_observations(Z, sZ, scale, mate, alpha, n_meas: Optional[int] = None) -> TwinData:
+    """Measured twinned data (independent errors) on an extended set from ``extend_with_mates``.
+
+    Z, sZ cover the measured reflections (first n_meas); scale (eps Sigma) and mate cover
+    the extended set.
+    """
+    n = mate.size
+    n_meas = Z.size if n_meas is None else n_meas
+    i, j, single, k, km = pairs_from_mates(mate, n_meas)
+    W = twin_matrix(alpha, scale[j] / scale[i])
+    C = np.zeros((i.size, 2, 2))
+    C[:, 0, 0], C[:, 1, 1] = sZ[i] ** 2, sZ[j] ** 2
+    w_k = np.stack([np.full(k.size, 1 - alpha), alpha * scale[km] / scale[k]], 1)
+    return TwinData(i, j, single, np.stack([Z[i], Z[j]], 1), C, W, Z[single], sZ[single], alpha, n=n,
+                    k=k, km=km, y_k=Z[k], s_k=sZ[k], w_k=w_k,
+                    meta={"n_pairs": int(i.size), "n_single": int(single.size), "n_incomplete": int(k.size)})
+
+
+def simulate_twinned(Z, sZ, scale, mate, alpha, independent_noise: bool = True, seed: int = 0,
+                     drop_fraction: float = 0.0) -> TwinData:
     """Twinned data from untwinned measurements.
 
     y = W z + e, with z the measured normalized intensities. W z alone is an invertible
     transform of the untwinned data (no information lost, algebraic detwinning exact), so
     each twinned observation also gets its own independent error e_h, of the size a twinned
     measurement would carry: var e_h = (1-a)^2 sZ_h^2 + a^2 sZ_h'^2 (in h's units). The
-    likelihood uses the exact covariance C = W diag(sZ^2) W^T + diag(var e). Unpaired
-    reflections (mate unmeasured) are dropped; self-twinned ones get the same extra error.
+    likelihood uses the exact covariance C = W diag(sZ^2) W^T + diag(var e).
+
+    ``drop_fraction`` of the complete pairs lose one member's observation at random
+    (incompleteness): they become incomplete pairs; the dropped reflection keeps its F_model
+    but has no observation. Pairs whose mate was never measured are dropped.
     """
     rng = np.random.default_rng(seed)
-    i, j, single = pairs_from_mates(mate)
+    n = Z.size
+    i, j, single, _, _ = pairs_from_mates(mate)
     W = twin_matrix(alpha, scale[j] / scale[i])
     z = np.stack([Z[i], Z[j]], 1)
     D = np.zeros((i.size, 2, 2))
@@ -309,56 +391,92 @@ def simulate_twinned(Z, sZ, scale, mate, alpha, independent_noise: bool = True, 
         C[:, 1, 1] += ve[:, 1]
         y_s = y_s + s_s * rng.standard_normal(s_s.shape)
         s_s = np.sqrt(2.0) * s_s
-    return TwinData(i, j, single, y, C, W, y_s, s_s, alpha,
-                    meta={"n_pairs": int(i.size), "n_single": int(single.size),
-                          "n_dropped": int(Z.size - 2 * i.size - single.size),
-                          "independent_noise": bool(independent_noise)})
+    drop = rng.random(i.size) < drop_fraction
+    keep_first = rng.random(i.size) < 0.5
+    sel = drop
+    k = np.where(keep_first, i, j)[sel]
+    km = np.where(keep_first, j, i)[sel]
+    row = np.where(keep_first[sel], 0, 1)
+    y_k = y[sel, row]
+    s_k = np.sqrt(C[sel, row, row])
+    w_k = np.stack([W[sel, row, row], W[sel, row, 1 - row]], 1)
+    td = TwinData(i[~sel], j[~sel], single, y[~sel], C[~sel], W[~sel], y_s, s_s, alpha, n=n,
+                  k=k, km=km, y_k=y_k, s_k=s_k, w_k=w_k)
+    td.meta = {"n_pairs": int((~sel).sum()), "n_single": int(single.size), "n_incomplete": int(sel.sum()),
+               "n_dropped": int(n - 2 * i.size - single.size), "independent_noise": bool(independent_noise)}
+    return td
+
+
+# ---------------------------------------------------------------- evaluation over all classes
+@dataclass
+class TwinEval:
+    logL_pair: np.ndarray
+    c_pair: np.ndarray
+    logL_inc: np.ndarray
+    c_inc: np.ndarray
+    logL_single: np.ndarray
+    c_single: np.ndarray
+
+
+def evaluate(td: TwinData, Ec, sA, cen, q: Optional[TwinQuadrature] = None, masks=None) -> TwinEval:
+    """Log-likelihood and Tweedie coefficients for every unit (pairs, incomplete, singles).
+
+    Ec, sA, cen are per reflection on the extended set. ``masks`` = (pair, incomplete, single)
+    boolean selections restrict the evaluation.
+    """
+    pm, km_, sm = masks if masks is not None else (slice(None),) * 3
+    i, j, k, km, sg = td.i[pm], td.j[pm], td.k[km_], td.km[km_], td.single[sm]
+    st = lambda a, b, x: np.stack([x[a], x[b]], 1)  # noqa: E731
+    lp, cp = pair_posterior(td.y[pm], td.C[pm], td.W[pm], st(i, j, Ec), st(i, j, sA), st(i, j, cen), q)
+    if k.size:
+        li, ci = incomplete_pair_posterior(td.y_k[km_], td.s_k[km_], td.w_k[km_], st(k, km, Ec), st(k, km, sA),
+                                           st(k, km, cen), q)
+    else:
+        li, ci = np.zeros(0), np.zeros((0, 2))
+    ls, cs = single_posterior(td.y_s[sm], td.s_s[sm], Ec[sg], sA[sg], cen[sg], q)
+    return TwinEval(lp, cp, li, ci, ls, cs)
 
 
 # ---------------------------------------------------------------- sigma_A per shell
-def twin_free_masks(td: TwinData, r_free: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Twin-consistent free set: a pair is free if either mate carries a free flag.
+def twin_free_masks(td: TwinData, r_free: np.ndarray):
+    """Twin-consistent free set: a unit is free if any member carries a free flag.
 
-    A refinement against twinned data would flag whole pairs; flags inherited from an
-    untwinned refinement leave the work mate of a free reflection seen by the model, so
-    this set is free in one mate and slightly optimistic in the other.
+    Returns (pair, incomplete, single) masks. ``r_free`` covers the extended set (appended
+    mates False). A refinement against twinned data would flag whole pairs; flags
+    inherited from an untwinned refinement leave the work mate of a free reflection seen
+    by the model, so this set is slightly optimistic.
     """
-    r_free = np.asarray(r_free, bool)
-    return r_free[td.i] | r_free[td.j], r_free[td.single]
+    r = np.asarray(r_free, bool)
+    return r[td.i] | r[td.j], r[td.k] | r[td.km], r[td.single]
 
 
 def fit_sigma_a(td: TwinData, Ec, cen, shell, n_shells, q: Optional[TwinQuadrature] = None,
-                grid: Optional[np.ndarray] = None, pair_mask: Optional[np.ndarray] = None,
-                single_mask: Optional[np.ndarray] = None) -> np.ndarray:
-    """sigma_A per shell maximising the twinned (pair + single) likelihood on a logit grid.
+                grid: Optional[np.ndarray] = None, masks=None) -> np.ndarray:
+    """sigma_A per shell maximising the twinned likelihood (all three classes) on a logit grid.
 
-    Mates share a shell (merohedral twins keep d), so each pair is assigned the shell of
-    its first member; a parabola in logit sigma_A refines the grid maximum. ``pair_mask``
-    and ``single_mask`` restrict the fit (e.g. to the free set from ``twin_free_masks``).
+    Mates share a shell (merohedral twins keep d); each unit takes the shell of its first
+    (measured) member. A parabola in logit sigma_A refines the grid maximum. ``masks`` from
+    ``twin_free_masks`` restricts the fit to the free set.
     """
     grid = np.asarray(grid if grid is not None else 1 / (1 + np.exp(-np.linspace(-1.0, 4.6, 23))))
     lg = np.log(grid / (1 - grid))
-    pm = np.ones(td.i.size, bool) if pair_mask is None else np.asarray(pair_mask, bool)
-    sm = np.ones(td.single.size, bool) if single_mask is None else np.asarray(single_mask, bool)
-    ii, jj, ss = td.i[pm], td.j[pm], td.single[sm]
-    sh_p, sh_s = shell[ii], shell[ss]
-    E2, C2 = np.stack([Ec[ii], Ec[jj]], 1), np.stack([cen[ii], cen[jj]], 1)
+    pm, km_, sm = masks if masks is not None else (np.ones(td.i.size, bool), np.ones(td.k.size, bool),
+                                                   np.ones(td.single.size, bool))
+    sh = np.concatenate([shell[td.i[pm]], shell[td.k[km_]], shell[td.single[sm]]])
     tot = np.zeros((n_shells, grid.size))
     for g, sa in enumerate(grid):
-        lp, _ = pair_posterior(td.y[pm], td.C[pm], td.W[pm], E2, np.full_like(E2, sa), C2, q)
-        ls, _ = single_posterior(td.y_s[sm], td.s_s[sm], Ec[ss], np.full(ss.size, sa), cen[ss], q)
-        tot[:, g] = np.bincount(sh_p, lp, n_shells) + np.bincount(sh_s, ls, n_shells)
+        ev = evaluate(td, Ec, np.full(Ec.size, sa), cen, q, (pm, km_, sm))
+        tot[:, g] = np.bincount(sh, np.concatenate([ev.logL_pair, ev.logL_inc, ev.logL_single]), n_shells)
     out = np.empty(n_shells)
-    for s in range(n_shells):
-        k = int(np.argmax(tot[s]))
-        if 0 < k < grid.size - 1:
-            y0, y1, y2 = tot[s, k - 1:k + 2]
+    for s_ in range(n_shells):
+        kk = int(np.argmax(tot[s_]))
+        x = lg[kk]
+        if 0 < kk < grid.size - 1:
+            y0, y1, y2 = tot[s_, kk - 1:kk + 2]
             den = y0 - 2 * y1 + y2
-            dx = 0.5 * (y0 - y2) / den if den < 0 else 0.0
-            x = lg[k] + dx * (lg[1] - lg[0])
-        else:
-            x = lg[k]
-        out[s] = 1 / (1 + np.exp(-x))
+            if den < 0:
+                x = lg[kk] + 0.5 * (y0 - y2) / den * (lg[1] - lg[0])
+        out[s_] = 1 / (1 + np.exp(-x))
     return out
 
 
@@ -372,7 +490,7 @@ def sigma_a_curve(sa_shell: np.ndarray, shell: np.ndarray, s2: np.ndarray, s2_ev
     return 1 / (1 + np.exp(-x))
 
 
-# ---------------------------------------------------------------- Stein response (2x2 per shell)
+# ---------------------------------------------------------------- Stein response
 def _draw_delta(Ec, sA, cen, rng):
     v = 1 - sA**2
     z1, z2 = rng.standard_normal(Ec.shape), rng.standard_normal(Ec.shape)
@@ -381,62 +499,84 @@ def _draw_delta(Ec, sA, cen, rng):
     return re, (sA * Ec + re) ** 2 + im**2
 
 
+def _floored_inverse(R: np.ndarray, floor: float) -> tuple[np.ndarray, np.ndarray]:
+    """Inverse of each 2x2 R with singular values floored; also returns the singular values."""
+    U, sv, Vt = np.linalg.svd(R)
+    inv = np.transpose(Vt, (0, 2, 1)) @ (U.transpose(0, 2, 1) / np.maximum(sv, floor)[:, :, None])
+    return inv, sv
+
+
 @dataclass
 class TwinResponse:
-    R: np.ndarray            # (n_shells,2,2) pair response
+    R: np.ndarray            # (n_shells,2,2) complete-pair response, symmetrised and floored
+    R_inc: np.ndarray        # (n_shells,2,2) incomplete-pair response (measured, unmeasured)
     R_single: np.ndarray     # (n_shells,) self-twinned response
-    eig: np.ndarray          # (n_shells,2) sum / difference eigenvalues of the symmetrised R
+    eig: np.ndarray          # (n_shells,2) sum / difference eigenvalues of the complete-pair R
+    sv_inc: np.ndarray       # (n_shells,2) singular values of R_inc
     floored: np.ndarray      # (n_shells,) bool: difference eigenvalue hit the floor
 
 
 def stein_response_twin(td: TwinData, Ec, sA_refl, cen, shell, n_shells, n_draws: int = 4, seed: int = 0,
                         floor: float = 0.05, q: Optional[TwinQuadrature] = None) -> TwinResponse:
-    """R_jk = E[c_j Re Delta_k] / v_k by simulation, pooled per shell (acentrics and centrics apart
-    would be finer; mates are exchangeable, so R is symmetrised to [[a, b], [b, a]])."""
+    """R_jk = E[c_j Re Delta_k] / v_k by simulation from the prior and noise model, per shell.
+
+    Complete pairs: mates are exchangeable, so R is symmetrised to [[a, b], [b, a]] with
+    eigenvalues a + b (sum) and a - b (difference). Incomplete pairs: full 2x2, rows and
+    columns ordered (measured, unmeasured). Singles: scalar.
+    """
     rng = np.random.default_rng(seed)
-    E2 = np.stack([Ec[td.i], Ec[td.j]], 1)
-    S2 = np.stack([sA_refl[td.i], sA_refl[td.j]], 1)
-    C2 = np.stack([cen[td.i], cen[td.j]], 1)
-    sh = shell[td.i]
-    ev, U = np.linalg.eigh(td.C)
+    st = lambda a, b, x: np.stack([x[a], x[b]], 1)  # noqa: E731
+    E2, S2, C2 = st(td.i, td.j, Ec), st(td.i, td.j, sA_refl), st(td.i, td.j, cen)
+    Ek, Sk, Ck = st(td.k, td.km, Ec), st(td.k, td.km, sA_refl), st(td.k, td.km, cen)
+    Es, Ss, Cs = Ec[td.single], sA_refl[td.single], cen[td.single]
+    sh, shk, shs = shell[td.i], shell[td.k], shell[td.single]
+    ev, U = np.linalg.eigh(td.C) if td.i.size else (np.zeros((0, 2)), np.zeros((0, 2, 2)))
     L = U * np.sqrt(np.maximum(ev, 0.0))[:, None, :]          # C = L L^T, also for rank-one C
-    num = np.zeros((n_shells, 2, 2))
+    num, num_k = np.zeros((n_shells, 2, 2)), np.zeros((n_shells, 2, 2))
     num_s = np.zeros(n_shells)
-    den_s = np.zeros(n_shells)
-    cnt = np.zeros(n_shells)
-    Es, Ss, Cs, shs = Ec[td.single], sA_refl[td.single], cen[td.single], shell[td.single]
+    cnt, cnt_k, cnt_s = (np.zeros(n_shells) for _ in range(3))
+
+    def acc(target, c, re, v, shl):
+        x = c[:, :, None] * (re / v)[:, None, :]
+        for a in range(2):
+            for b in range(2):
+                target[:, a, b] += np.bincount(shl, x[:, a, b], n_shells)
+
     for _ in range(n_draws):
         re, J = _draw_delta(E2, S2, C2, rng)
         y = np.einsum("nij,nj->ni", td.W, J) + np.einsum("nij,nj->ni", L, rng.standard_normal(J.shape))
         _, c = pair_posterior(y, td.C, td.W, E2, S2, C2, q)
-        v = 1 - S2**2
-        x = c[:, :, None] * (re / v)[:, None, :]                  # (N,2,2): c_j ReDelta_k / v_k
-        for a in range(2):
-            for b in range(2):
-                num[:, a, b] += np.bincount(sh, x[:, a, b], n_shells)
+        acc(num, c, re, 1 - S2**2, sh)
         cnt += np.bincount(sh, minlength=n_shells)
+        if td.k.size:
+            re_k, J_k = _draw_delta(Ek, Sk, Ck, rng)
+            y_k = (td.w_k * J_k).sum(1) + td.s_k * rng.standard_normal(td.k.size)
+            _, c_k = incomplete_pair_posterior(y_k, td.s_k, td.w_k, Ek, Sk, Ck, q)
+            acc(num_k, c_k, re_k, 1 - Sk**2, shk)
+            cnt_k += np.bincount(shk, minlength=n_shells)
         re_s, J_s = _draw_delta(Es, Ss, Cs, rng)
         y_s = J_s + td.s_s * rng.standard_normal(J_s.shape)
         _, c_s = single_posterior(y_s, td.s_s, Es, Ss, Cs, q)
         num_s += np.bincount(shs, c_s * re_s / (1 - Ss**2), n_shells)
-        den_s += np.bincount(shs, minlength=n_shells)
+        cnt_s += np.bincount(shs, minlength=n_shells)
     R = num / np.maximum(cnt, 1)[:, None, None]
     a = 0.5 * (R[:, 0, 0] + R[:, 1, 1])
     b = 0.5 * (R[:, 0, 1] + R[:, 1, 0])
     eig = np.stack([a + b, a - b], 1)
-    floored = eig[:, 1] < floor
     eig_f = np.maximum(eig, floor)
     Rs = np.empty_like(R)
     Rs[:, 0, 0] = Rs[:, 1, 1] = 0.5 * (eig_f[:, 0] + eig_f[:, 1])
     Rs[:, 0, 1] = Rs[:, 1, 0] = 0.5 * (eig_f[:, 0] - eig_f[:, 1])
-    R_single = np.where(den_s > 0, num_s / np.maximum(den_s, 1), 0.5)
-    return TwinResponse(Rs, np.maximum(R_single, floor), eig, floored)
+    R_k = np.where(cnt_k[:, None, None] > 0, num_k / np.maximum(cnt_k, 1)[:, None, None], np.diag([0.5, floor]))
+    _, sv_k = _floored_inverse(R_k, floor)
+    R_single = np.where(cnt_s > 0, num_s / np.maximum(cnt_s, 1), 0.5)
+    return TwinResponse(Rs, R_k, np.maximum(R_single, floor), eig, sv_k, eig[:, 1] < floor)
 
 
 # ---------------------------------------------------------------- full coefficient set
 @dataclass
 class TwinCoefficients:
-    c: np.ndarray            # raw Tweedie coefficient per reflection (nan where unpaired)
+    c: np.ndarray            # raw Tweedie coefficient per reflection (extended set; nan where none)
     stein: np.ndarray        # R^{-1} c per reflection
     sigma_a_shell: np.ndarray
     response: TwinResponse
@@ -446,37 +586,104 @@ class TwinCoefficients:
 def twin_map_coefficients(td: TwinData, Ec, cen, shell, n_shells, n_draws: int = 4, seed: int = 0,
                           floor: float = 0.05, q: Optional[TwinQuadrature] = None,
                           sigma_a_shell: Optional[np.ndarray] = None,
-                          sigma_a_refl: Optional[np.ndarray] = None) -> TwinCoefficients:
-    """sigma_A fit (unless given per shell or per reflection), Tweedie for both mates, 2x2 Stein."""
+                          sigma_a_refl: Optional[np.ndarray] = None,
+                          incomplete: str = "marginal") -> TwinCoefficients:
+    """sigma_A fit (unless given), Tweedie for every member of every unit, Stein per class.
+
+    Unmeasured mates of incomplete pairs also get coefficients (prior plus the mixed
+    observation); ``td.observed`` tells them apart. ``incomplete``: "joint" inverts the full
+    2x2 response (no leakage of the mate's deviation into the measured member, but the small
+    singular value amplifies noise); "marginal" divides the measured member by R_kk
+    (unbiased for its own deviation, zero-mean leakage from the mate) and keeps the joint
+    inverse for the unmeasured mate.
+    """
+    if incomplete not in ("joint", "marginal"):
+        raise ValueError("incomplete must be 'joint' or 'marginal'")
     n = Ec.size
     if sigma_a_refl is not None:
         sA = np.asarray(sigma_a_refl, np.float64)
-        sa_sh = np.array([sA[shell == k].mean() for k in range(n_shells)])
+        sa_sh = np.array([sA[shell == k].mean() if (shell == k).any() else np.nan for k in range(n_shells)])
     else:
         sa_sh = sigma_a_shell if sigma_a_shell is not None else fit_sigma_a(td, Ec, cen, shell, n_shells, q)
         sA = sa_sh[shell]
-    E2 = np.stack([Ec[td.i], Ec[td.j]], 1)
-    S2 = np.stack([sA[td.i], sA[td.j]], 1)
-    C2 = np.stack([cen[td.i], cen[td.j]], 1)
-    _, cp = pair_posterior(td.y, td.C, td.W, E2, S2, C2, q)
-    _, cs = single_posterior(td.y_s, td.s_s, Ec[td.single], sA[td.single], cen[td.single], q)
+    ev = evaluate(td, Ec, sA, cen, q)
     resp = stein_response_twin(td, Ec, sA, cen, shell, n_shells, n_draws, seed, floor, q)
-    c = np.full(n, np.nan)
-    st = np.full(n, np.nan)
-    c[td.i], c[td.j], c[td.single] = cp[:, 0], cp[:, 1], cs
-    Rinv = np.linalg.inv(resp.R)[shell[td.i]]
-    u = np.einsum("nij,nj->ni", Rinv, cp)
+    c, st = np.full(n, np.nan), np.full(n, np.nan)
+    c[td.i], c[td.j] = ev.c_pair[:, 0], ev.c_pair[:, 1]
+    u = np.einsum("nij,nj->ni", np.linalg.inv(resp.R)[shell[td.i]], ev.c_pair)
     st[td.i], st[td.j] = u[:, 0], u[:, 1]
-    st[td.single] = cs / resp.R_single[shell[td.single]]
-    stats = {"sigma_a_shell": sa_sh.round(4).tolist(),
+    if td.k.size:
+        c[td.k], c[td.km] = ev.c_inc[:, 0], ev.c_inc[:, 1]
+        Rinv_k, _ = _floored_inverse(resp.R_inc, floor)
+        uk = np.einsum("nij,nj->ni", Rinv_k[shell[td.k]], ev.c_inc)
+        st[td.k], st[td.km] = uk[:, 0], uk[:, 1]
+        if incomplete == "marginal":
+            st[td.k] = ev.c_inc[:, 0] / np.maximum(resp.R_inc[shell[td.k], 0, 0], floor)
+    c[td.single] = ev.c_single
+    st[td.single] = ev.c_single / resp.R_single[shell[td.single]]
+    stats = {"sigma_a_shell": np.round(sa_sh, 4).tolist(),
              "R_sum": resp.eig[:, 0].round(4).tolist(), "R_diff": resp.eig[:, 1].round(4).tolist(),
-             "R_single": resp.R_single.round(4).tolist(), "n_floored": int(resp.floored.sum()), **td.meta}
+             "R_inc_sv": resp.sv_inc.round(4).tolist(), "R_single": resp.R_single.round(4).tolist(),
+             "n_floored": int(resp.floored.sum()), **td.meta}
     return TwinCoefficients(c, st, sa_sh, resp, stats)
+
+
+# ---------------------------------------------------------------- target and gradient
+def score_from_coefficients(c: np.ndarray, sA: np.ndarray, cen: np.ndarray) -> np.ndarray:
+    """d log L / d E_C from the Tweedie coefficient (Fisher identity on the Rice prior):
+
+    acentric 2 sigma_A c / (1 - sigma_A^2), centric sigma_A c / (1 - sigma_A^2).
+    """
+    return np.where(cen, 1.0, 2.0) * sA * c / (1 - sA**2)
+
+
+@dataclass
+class TwinTarget:
+    value: float                 # -sum log L / N_obs over work units
+    value_free: float            # the same over free units
+    d_target_d_f_model: np.ndarray   # complex, d/dRe + i d/dIm, extended set (work units only)
+    n_obs_work: int
+    n_obs_free: int
+
+
+def twin_target(td: TwinData, f_model: np.ndarray, scale: np.ndarray, sA: np.ndarray, cen: np.ndarray,
+                r_free: Optional[np.ndarray] = None, q: Optional[TwinQuadrature] = None) -> TwinTarget:
+    """Twinned intensity target and its gradient with respect to complex F_model.
+
+    The pair likelihood depends on F_model only through |F_model|, and
+    d log L / d E_C is a multiple of the Tweedie coefficient, so the gradient comes from
+    the same quadrature as the map coefficients. Unmeasured mates of incomplete pairs get
+    gradient too: their F_model enters the likelihood of the measured member. Units are
+    work or free by the twin-consistent rule of ``twin_free_masks``; the value is a mean
+    per observation (pairs count twice), as the single-crystal target is per reflection.
+    """
+    f_model = np.asarray(f_model, np.complex128)
+    amp = np.abs(f_model)
+    sq = np.sqrt(scale)
+    Ec = amp / sq
+    ev = evaluate(td, Ec, sA, cen, q)
+    r = np.zeros(td.n, bool) if r_free is None else np.asarray(r_free, bool)
+    pf, kf, sf = twin_free_masks(td, r)
+    w_obs = np.concatenate([np.where(pf, 0, 2), np.where(kf, 0, 1), np.where(sf, 0, 1)])
+    f_obs = np.concatenate([np.where(pf, 2, 0), np.where(kf, 1, 0), np.where(sf, 1, 0)])
+    lls = np.concatenate([ev.logL_pair, ev.logL_inc, ev.logL_single])
+    n_w, n_f = int(w_obs.sum()), int(f_obs.sum())
+    value = -float((lls * (w_obs > 0)).sum()) / max(n_w, 1)
+    value_free = -float((lls * (f_obs > 0)).sum()) / max(n_f, 1) if n_f else float("nan")
+    g = np.zeros(td.n)     # d(-sum_work log L)/dE_C
+    for idx, c, work in ((td.i, ev.c_pair[:, 0], ~pf), (td.j, ev.c_pair[:, 1], ~pf),
+                         (td.k, ev.c_inc[:, 0], ~kf), (td.km, ev.c_inc[:, 1], ~kf),
+                         (td.single, ev.c_single, ~sf)):
+        np.add.at(g, idx[work], -score_from_coefficients(c[work], sA[idx[work]], cen[idx[work]]))
+    dT_damp = g / sq / max(n_w, 1)
+    phase = np.where(amp > 0, f_model / np.maximum(amp, 1e-300), 0.0)
+    return TwinTarget(value, value_free, dT_damp * phase, n_w, n_f)
 
 
 # ---------------------------------------------------------------- classical detwinning (baselines)
 def algebraic_detwin(td: TwinData, n: int) -> tuple[np.ndarray, np.ndarray]:
-    """J = W^{-1} y with propagated errors (normalized units); diverges as alpha -> 1/2."""
+    """J = W^{-1} y with propagated errors (normalized units); diverges as alpha -> 1/2.
+    Incomplete pairs cannot be inverted and are left empty."""
     Wi = np.linalg.inv(td.W)
     J = np.einsum("nij,nj->ni", Wi, td.y)
     V = Wi @ td.C @ np.transpose(Wi, (0, 2, 1))
@@ -490,17 +697,22 @@ def algebraic_detwin(td: TwinData, n: int) -> tuple[np.ndarray, np.ndarray]:
 def proportional_detwin(td: TwinData, Jc: np.ndarray, n: int) -> tuple[np.ndarray, np.ndarray]:
     """Partition each observation by the model's share: J_h = y_h * Jc_h / (W Jc)_h.
 
-    Jc = model-expected normalized intensity per reflection (sigma_A^2 Ec^2 + 1 - sigma_A^2
-    is the expectation under the prior; |D Fc|^2 alone is the classic rule). Errors scale
-    by the same factor.
+    Jc = model-expected normalized intensity per reflection (|D Fc|^2 in normalized units
+    is the classic rule). Errors scale by the same factor. Incomplete pairs partition the
+    measured observation the same way.
     """
     jc = np.stack([Jc[td.i], Jc[td.j]], 1)
     pred = np.einsum("nij,nj->ni", td.W, jc)
-    share = np.stack([td.W[:, 0, 0] * jc[:, 0], td.W[:, 1, 1] * jc[:, 1]], 1) / np.maximum(pred, 1e-12)
-    J = td.y * share / np.stack([td.W[:, 0, 0], td.W[:, 1, 1]], 1)
-    sd = np.sqrt(np.stack([td.C[:, 0, 0], td.C[:, 1, 1]], 1)) * share / np.stack([td.W[:, 0, 0], td.W[:, 1, 1]], 1)
+    dW = np.stack([td.W[:, 0, 0], td.W[:, 1, 1]], 1)
+    share = dW * jc / np.maximum(pred, 1e-12)
+    J = td.y * share / dW
+    sd = np.sqrt(np.stack([td.C[:, 0, 0], td.C[:, 1, 1]], 1)) * share / dW
     Z, S = np.full(n, np.nan), np.full(n, np.nan)
     Z[td.i], Z[td.j] = J[:, 0], J[:, 1]
     S[td.i], S[td.j] = sd[:, 0], sd[:, 1]
+    if td.k.size:
+        pk = (td.w_k * np.stack([Jc[td.k], Jc[td.km]], 1)).sum(1)
+        f = Jc[td.k] / np.maximum(pk, 1e-12)
+        Z[td.k], S[td.k] = td.y_k * f, td.s_k * f
     Z[td.single], S[td.single] = td.y_s, td.s_s
     return Z, S

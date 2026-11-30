@@ -849,14 +849,48 @@ $$
 y_1 = (1-a) J_1 + a w J_2 + e_1
 $$
 
-The unmeasured mate's intensity is a nuisance integrated over its own $\sigma_A$ prior (its
-$F_C$ comes from the model at any index), so the likelihood is the same two-dimensional
-integral with a 1×2 forward model. At fixed angle the likelihood is still Gaussian in $u$;
-the angular profile is flat, so the window is the whole arc and the prior sets the split.
-Against brute force the log-likelihood agrees to $3\times10^{-5}$. The same integral gives a
-coefficient for the unmeasured mate (prior plus the mixture), and the Stein response for
-incomplete pairs is a separate class per shell.
+The unmeasured mate's intensity is a nuisance integrated over its own $\sigma_A$ prior. Its
+$F_\text{model}$ comes from the model at its index: the measured set is extended with the
+unmeasured mates, and F_calc and F_mask are computed there with the current scale and
+bulk solvent. The likelihood is the same two-dimensional integral with a 1×2 forward
+model. At fixed angle it is still Gaussian in $u$; the angular profile is flat, so the
+window is the whole arc and the prior sets the split. Against brute force the
+log-likelihood agrees to $3\times10^{-5}$.
 
-Open points: real twinned entries (needs $F_C$ at unmeasured mates and the incomplete
-class wired into the response); bulk solvent and scale taken from the untwinned data in
+The response for incomplete pairs is a full 2×2 per shell, ordered (measured,
+unmeasured). Its smaller singular value is small (0.02–0.06 on 6ql8 at $a = 0.3$), so the
+joint inverse amplifies noise into the measured member. The default divides the measured
+member by its own diagonal response,
+
+$$
+\hat c_k = c_k / R_{kk}
+$$
+
+which is unbiased for its own deviation and leaks the mate's deviation with zero mean. The
+joint inverse is kept for the unmeasured mate's coefficient, which is mostly prior.
+
+**Gradients.** The likelihood depends on $F_\text{model}$ only through $|F_\text{model}|$, and
+the Fisher identity on the Rice prior gives the score as a multiple of the Tweedie
+coefficient:
+
+$$
+\partial \log L / \partial E_C = 2 \sigma_A c / (1 - \sigma_A^2)
+$$
+
+for acentrics, and half that for centrics. The twinned target (the mean of $-\log L$ per
+observation over work units, with a twin-consistent free set) therefore has its gradient
+with respect to complex $F_\text{model}$ from the same quadrature, unmeasured mates
+included, since their $F_\text{model}$ enters the measured member's likelihood. It matches
+central differences to $10^{-4}$. Through the structure-factor engine it reaches atomic
+coordinates. On 6ql8 the Cartesian site gradients agree with double-precision finite
+differences to $5\times10^{-3}$ (relative), which is the engine's single precision
+(`examples/datasets/twin_gradient_check.py`). That is a refinement target against
+twinned intensities.
+
+With 30% of pairs losing one observation (6ql8, $a = 0.3$), the ligand recovery and
+difference-map peak/rms are 1.09 / 7.3 for twin Stein (joint inverse: 1.02 / 6.4),
+0.89 / 7.0 for algebraic + FW (which cannot use incomplete pairs), 0.65 / 6.7 for
+proportional and 0.69 / 4.6 for naive.
+
+Open points: a real twinned entry (twin fraction then fitted with $\sigma_A$); bulk solvent and scale taken from the untwinned data in
 the synthetic test.
