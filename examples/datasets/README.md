@@ -828,3 +828,18 @@ These are per-residue median ΔCC against raw FW, with 95% bootstrap intervals (
 | 5kxv | +0.001 | −0.005 | −0.001 | −0.001 | +0.001 [+0.000, +0.001] |
 
 Tweedie/φ(B) is the best family on every entry. On clean data it ties raw FW, and on 9rrl it is the largest gain. Uncalibrated Tweedie loses on clean data, which is the shrinkage the φ(B) calibration undoes.
+
+### 6PRY through the engine fit (`serial_screen.py --client engine`)
+
+The engine fit has a Σ_W tensor, free β and `k_anisotropic` free. 6PRY has a modest anisotropy, ΔB ≈ 12 Å² in both Σ_W and the scale. Free NLL is 9.08 (a) and 9.11 (b), and R 0.222/0.246 (a). Effective resolution where the relative correlation falls to 0.25, fold 1 / fold 2 (Å):
+
+| variant | client | FW | Tweedie | Tweedie/φ | GM |
+|---|---|---|---|---|---|
+| a | isotropic | 1.82 / 1.99 | 1.82 / 1.98 | 1.82 / 1.97 | 1.90 / 1.97 |
+| a | engine | 1.77 / 1.81 | 1.77 / 1.81 | 1.75 / 1.80 | **1.67 / 1.77** |
+| b | isotropic | 1.81 / 1.86 | 1.81 / 1.86 | 1.81 / 1.85 | 1.81 / 1.87 |
+| b | engine | 1.75 / 1.76 | 1.74 / 1.76 | 1.71 / 1.74 | **1.66 / 1.67** |
+
+With the engine fit, the GM matched filter gains 0.09–0.10 Å over FW in variant b on both folds, and 0.10 / 0.04 Å in variant a. That sits at the 0.1 Å threshold of decision criterion 1b. The engine fit itself moves every family by 0.05–0.19 Å. Heights barely change. Stein still halves the FW bias, and the VRB chromophore comes back at −0.28/0.35 e/Å³ against a truth of 1.29. No family produces false peaks above the random-field threshold. Stein detects fewer omitted atoms than FW, and Tweedie/φ detects the most ligand atoms (0.86–0.90 against FW 0.79–0.83). Empirical-Bayes damping again keeps 82–98% of the height.
+
+Under free β the damped-Newton family as written (P = k σ_A²/((1 − σ_A²) ε Σ_W)) is not the Tweedie map at λ = 1. The built-in check shows this (gradient–Tweedie correlation 0.92–0.94), so the engine-client Newton rows are not used.

@@ -117,7 +117,7 @@ def rf_threshold(z: np.ndarray, mask: np.ndarray, cs, n_real, expected_ec: float
     return float(brentq(ec, 1.5, 12.0)), float(np.mean(fwhm))
 
 
-def run_variant(pid: str, variant: str, out_dir: Path, seed: int = 0) -> dict:
+def run_variant(pid: str, variant: str, out_dir: Path, seed: int = 0, client: str = "model") -> dict:
     from cctbx.array_family import flex
     from scipy import ndimage
     from scipy.spatial import cKDTree
@@ -137,6 +137,7 @@ def run_variant(pid: str, variant: str, out_dir: Path, seed: int = 0) -> dict:
     is_prot, is_wat = asc.selection("protein"), asc.selection("water")
     model = hs.select(is_prot | is_wat if variant == "a" else is_prot)
     model_path = out_dir / f"{pid}_{variant}.pdb"
+    out_dir.mkdir(parents=True, exist_ok=True)
     model.write_pdb_file(str(model_path), crystal_symmetry=cs)
 
     rows = list(deleted)
@@ -166,9 +167,14 @@ def run_variant(pid: str, variant: str, out_dir: Path, seed: int = 0) -> dict:
     fold_arr = np.array([r["fold"] for r in rows])
     occ_arr = np.array([r["occ"] for r in rows])
 
-    m = from_files(str(model_path), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
-    m.estimate_sigma_a()
-    res = m.compute_all_map_coefficients(gauss_markov=False)
+    if client == "engine":
+        from examples.datasets.engine_client import engine_fit
+
+        m, res = engine_fit(model_path, mtz_path, maps={"gauss_markov": False})
+    else:
+        m = from_files(str(model_path), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
+        m.estimate_sigma_a()
+        res = m.compute_all_map_coefficients(gauss_markov=False)
     _, fw_diff, _ = french_wilson_maps(m)
     io = m.i_obs
     n = io.size()
@@ -442,7 +448,7 @@ def run_variant(pid: str, variant: str, out_dir: Path, seed: int = 0) -> dict:
                 return round(float(1 / np.sqrt(x0 + t * (x1 - x0))), 3)
             eff[name][f"fold{f + 1}"] = {"ratio": [round(float(x), 3) for x in r_], "d_at_0.5": cross(0.5), "d_at_0.25": cross(0.25)}
 
-    out = {"pdb_id": pid, "variant": variant, "n_refl": n, "d_min": round(float(d.min()), 3), "sigma_a_mean": round(float(sa.mean()), 3),
+    out = {"pdb_id": pid, "variant": variant, "client": client, "engine": getattr(m, "info", None), "n_refl": n, "d_min": round(float(d.min()), 3), "sigma_a_mean": round(float(sa.mean()), 3),
            "k_abs": round(k_abs, 4), "kappa": round(kappa, 3), "b_bank": [float(b) for b in b_bank],
            "probes": {c: int(np.sum(cls_arr == c)) for c in CLASSES}, "kept_moved_atoms": len(kept_moved),
            "noise_fraction_by_shell": [round(float(x), 3) for x in noise_frac], "shell_d": [round(float(x), 2) for x in ds],
@@ -457,12 +463,15 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Omit/difference-map screen on weak serial datasets")
     p.add_argument("ids", nargs="*", default=["7bhk", "6pry", "9sig", "9rrl"])
     p.add_argument("--variants", nargs="*", default=["a", "b"])
+    p.add_argument("--client", choices=["model", "engine"], default="model",
+                   help="model: isotropic IntensityModel; engine: IntensityFModel nuisance fit (anisotropy, free beta)")
     args = p.parse_args(argv)
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_root = OUT if args.client == "model" else OUT.parent / "serial_screen_engine"
+    out_root.mkdir(parents=True, exist_ok=True)
     for pid in args.ids:
         for v in args.variants:
             try:
-                o = run_variant(pid, v, OUT)
+                o = run_variant(pid, v, out_root, client=args.client)
             except Exception as e:
                 import traceback
 
