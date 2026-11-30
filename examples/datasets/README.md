@@ -494,3 +494,15 @@ decile. In the weak band alone the figure-of-merit weighting of 2mFo−DFc, whic
 noisy terms, wins over the unbiased coefficients (0.674 against 0.620). Clipping σ
 outliers costs French–Wilson a little at low resolution, where some of the 254 clipped
 reflections lie. About 80 s for 20 omits.
+
+## Mac1 DMSO controls (`mac1_dmso.py`)
+
+34 DMSO-only soaks of the SARS-CoV-2 NSP3 macrodomain, P4₃ (two molecules per ASU), from
+the Gahbauer et al. 2022 PanDDA deposit (Zenodo 6974665, CC BY 4.0): the datasets in the
+shared, never-hit ID range UCSF-P0067–P0113. All are 1.05 Å, 99.6–100% complete, cells
+within 0.28% of the median (88.75, 39.55 Å); outer-shell ⟨I/σ⟩ 1.1–3.5 with 9–20%
+negatives. Each has merged IMEAN/SIGIMEAN with free flags and a Dimple (REFMAC) model and
+map coefficients refined from the same reference (3124 atoms, 582 waters, no altlocs).
+Only the needed zip members are read over HTTP (438 MB on disk, gitignored).
+
+    python -m examples.datasets.mac1_dmso
