@@ -1,0 +1,189 @@
+"""Composite omit maps: French–Wilson 2mFo-DFc against Stein D Fc + c/R, without model bias.
+
+Solvent (waters, ions, PEG) is omitted throughout. The protein is split into K spatially
+contiguous groups (k-means on atom positions, about 1/K of the atoms each). For each group
+the model without it gives F_calc (structure-factor engine); scale, k_sol, B_sol and the
+bulk-solvent mask of the full protein model are kept, so the omitted region is not filled
+with bulk solvent; sigma_A is refitted against the intensities for the less complete model.
+Every voxel within ``r_own`` of the protein takes its value from the map in which its
+nearest protein atom was omitted; voxels farther out (solvent, omitted everywhere) take the
+mean of all K maps.
+
+Families: ``fw`` (French–Wilson as deposited), ``fw_clip`` (sigma outliers above 10x the
+shell median removed first), ``stein``. Each composite is compared, per resolution window,
+with Fcalc of the complete deposited model: the cell correlation, the correlation over the
+protein region, and the median local correlation per residue (1.5 A spheres around its
+atoms), split by residue B.
+
+    python -m examples.datasets.composite_omit 9rrl
+"""
+
+from __future__ import annotations
+
+import cctbx  # noqa: F401  (cctbx before torch)
+from cctbx import maptbx, xray  # noqa: F401
+import iotbx.pdb  # noqa: F401
+import mmtbx.model  # noqa: F401
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from examples.datasets.deposited_intensities import fetch
+from examples.datasets.maxent_screen import _grid_map
+from examples.datasets.stein_ligand_benchmark import NOT_H, _sel, french_wilson_maps
+from examples.datasets.weak_data_screen import SOLVENT, _cc, _local
+
+
+def _owner(prot_xyz: np.ndarray, group: np.ndarray, cs, n_real, r_own: float):
+    from scipy.spatial import cKDTree
+
+    from phridge.contrib.intensity_ll.maxent import _expanded_sites, grid_cart
+
+    exp = _expanded_sites(prot_xyz, cs)
+    d, idx = cKDTree(exp).query(grid_cart(cs, n_real), k=1, distance_upper_bound=50.0)
+    own = np.where(d <= r_own, group[idx % len(prot_xyz)], -1)
+    return own.reshape(n_real), d.reshape(n_real)
+
+
+def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, float, str]], clip: float = 10.0,
+        r_own: float = 3.0) -> dict:
+    from cctbx.array_family import flex
+    from scipy.cluster.vq import kmeans2
+
+    from phridge.client.intensity.cli import from_files
+    from phridge.contrib.intensity_ll.stein import equal_count_shells
+
+    t0 = time.time()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pdb_path, mtz_path = fetch(pdb_id)
+    pdb_inp = iotbx.pdb.input(file_name=str(pdb_path))
+    h = pdb_inp.construct_hierarchy()
+    cs = pdb_inp.crystal_symmetry()
+    expr = " or ".join(f"resname {r}" for r in SOLVENT)
+    stripped = out_dir / f"{pdb_id}_nosolvent.pdb"
+    hs = h.select(_sel(h, f"not ({expr}) and {NOT_H}"))
+    hs.write_pdb_file(str(stripped), crystal_symmetry=cs)
+
+    m = from_files(str(stripped), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
+    m.estimate_sigma_a()
+    io = m.i_obs
+    d = np.asarray(io.d_spacings().data())
+    sI = np.asarray(io.sigmas())
+    xrs = m.xray_structure
+    sites = np.asarray(xrs.sites_cart())
+    atoms = list(hs.atoms())
+    assert len(atoms) == len(sites)
+    rng_seed = np.random.default_rng(0)
+    _, group = kmeans2(sites, n_groups, seed=rng_seed, minit="++")
+    sh20 = equal_count_shells(1 / d**2, 20)
+    med = np.array([np.median(sI[sh20 == k]) for k in range(sh20.max() + 1)])
+    keep = sI <= clip * med[sh20]
+
+    def cplx(a):
+        return np.asarray(a.data(), np.complex128)
+
+    def fw_pair(sel_mask):
+        sel = flex.bool(sel_mask)
+        shim = SimpleNamespace(i_obs=io.select(sel), f_model=m.f_model.select(sel),
+                               sigma_a_per_refl=np.asarray(m.sigma_a_per_refl)[sel_mask],
+                               mean_i_per_refl=np.asarray(m.mean_i_per_refl)[sel_mask])
+        f, _, _ = french_wilson_maps(shim)
+        full = np.zeros(io.size(), complex)
+        full[sel_mask] = cplx(f)
+        return full
+
+    f_sol = cplx(m.f_model) - m.k_total * cplx(m.f_calc)        # bulk-solvent part of the full model, fixed
+    coeffs = {"fw": [], "fw_clip": [], "stein": []}
+    sa_means = []
+    for g in range(n_groups):
+        sub = xrs.select(flex.bool(group != g))
+        fc = cplx(m.sf.f_calc(sub, io, d_min=m.d_min))
+        m.f_model = io.customized_copy(data=flex.complex_double(np.ascontiguousarray(m.k_total * fc + f_sol)))
+        m.estimate_sigma_a()
+        sa_means.append(float(np.mean(m.sigma_a_per_refl)))
+        res = m.compute_all_map_coefficients(gauss_markov=False)
+        coeffs["stein"].append(cplx(res["stein_full"]))
+        coeffs["fw"].append(fw_pair(np.ones(io.size(), bool)))
+        coeffs["fw_clip"].append(fw_pair(keep))
+        print(f"  omit group {g + 1}/{n_groups}: {int((group == g).sum())} atoms, mean sigma_A {sa_means[-1]:.3f}, "
+              f"{time.time() - t0:.0f}s", flush=True)
+
+    g_ = maptbx.crystal_gridding(cs.unit_cell(), d_min=float(d.min()), resolution_factor=1 / 3,
+                                 space_group_info=cs.space_group_info())
+    n_real = g_.n_real()
+    own, dist = _owner(sites, group, cs, n_real, r_own)
+    prot_region = own >= 0
+    full_xrs = pdb_inp.xray_structure_simple(crystal_symmetry=cs)
+    fc_true = io.structure_factors_from_scatterers(full_xrs, algorithm="fft").f_calc()
+
+    # residues: atoms per residue and mean B, for local shape statistics
+    res_atoms: dict[tuple, list[int]] = {}
+    for i, a in enumerate(atoms):
+        rg = a.parent().parent()
+        res_atoms.setdefault((a.chain().id, rg.resseq_as_int(), rg.icode), []).append(i)
+    res_b = {k: float(np.mean([atoms[i].b for i in v])) for k, v in res_atoms.items()}
+    b_med = float(np.median(list(res_b.values())))
+
+    def arr(c, lo, hi):
+        sel = (d >= lo) & (d <= hi)
+        return io.customized_copy(data=flex.complex_double(np.ascontiguousarray(np.where(sel, c, 0))), sigmas=None,
+                                  observation_type=None)
+
+    rows = []
+    for lo, hi, label in windows:
+        sel_t = flex.bool((d >= lo) & (d <= hi))
+        truth = _grid_map(fc_true.select(sel_t), cs, n_real)
+        row = {"window": label, "n_refl": int(((d >= lo) & (d <= hi)).sum())}
+        for name, lst in coeffs.items():
+            maps = [_grid_map(arr(c, lo, hi), cs, n_real) for c in lst]
+            comp = np.mean(maps, axis=0)
+            for gi in range(n_groups):
+                comp[own == gi] = maps[gi][own == gi]
+            loc = _local(comp, cs, sites, 1.5)
+            loc_t = _local(truth, cs, sites, 1.5)
+            per_res = {}
+            for key, idxs in res_atoms.items():
+                v = np.concatenate([loc[i][0] for i in idxs])
+                t = np.concatenate([loc_t[i][0] for i in idxs])
+                per_res[key] = _cc(v, t)
+            lo_b = [c for k, c in per_res.items() if res_b[k] <= b_med]
+            hi_b = [c for k, c in per_res.items() if res_b[k] > b_med]
+            row[name] = {"cc_cell": round(_cc(comp.ravel(), truth.ravel()), 4),
+                         "cc_protein": round(_cc(comp[prot_region], truth[prot_region]), 4),
+                         "res_cc_median": round(float(np.nanmedian(list(per_res.values()))), 3),
+                         "res_cc_low_b": round(float(np.nanmedian(lo_b)), 3),
+                         "res_cc_high_b": round(float(np.nanmedian(hi_b)), 3),
+                         "res_cc_q10": round(float(np.nanquantile(list(per_res.values()), 0.1)), 3)}
+        rows.append(row)
+        print(f"{pdb_id} {label:<16} " + "  ".join(
+            f"{k}: cell {row[k]['cc_cell']:.3f} prot {row[k]['cc_protein']:.3f} res {row[k]['res_cc_median']:.3f} "
+            f"(lowB {row[k]['res_cc_low_b']:.3f} highB {row[k]['res_cc_high_b']:.3f} q10 {row[k]['res_cc_q10']:.3f})"
+            for k in coeffs), flush=True)
+    out = {"pdb_id": pdb_id, "n_groups": n_groups, "r_own": r_own, "n_sigma_clipped": int((~keep).sum()),
+           "sigma_a_mean_per_omit": np.round(sa_means, 4).tolist(), "residue_b_median": round(b_med, 2),
+           "windows": rows, "seconds": round(time.time() - t0, 1)}
+    (out_dir / f"{pdb_id}_composite_omit.json").write_text(json.dumps(out, indent=1) + "\n")
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Composite omit maps: French–Wilson vs Stein")
+    p.add_argument("ids", nargs="*", default=["9rrl"])
+    p.add_argument("--groups", type=int, default=20)
+    p.add_argument("--out", default=str(Path(__file__).resolve().parent / "data" / "composite_omit"))
+    args = p.parse_args(argv)
+    windows = [(2.27, 999.0, "d >= 2.27"), (1.85, 999.0, "d >= 1.85"), (0.0, 999.0, "all"),
+               (0.0, 2.27, "band <= 2.27")]
+    for pid in args.ids:
+        run(pid.lower(), Path(args.out), args.groups, windows)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

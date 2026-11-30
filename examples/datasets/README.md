@@ -466,3 +466,31 @@ Shapes and difference-map correlations of Stein and clipped French–Wilson agre
 2mFo−DFc map correlates better with the deposited model because it is pulled toward the
 model, which here is also the reference; in the weak band, where m is small, that pull
 dominates (0.73 against 0.55).
+
+### Composite omit maps (`composite_omit.py`)
+
+The protein is split into 20 contiguous groups (k-means on atom positions); each is omitted
+in turn, with the full model's bulk-solvent mask kept and σ_A refitted, and every voxel
+within 3 Å of the protein takes its value from the map that omitted its nearest atom.
+Correlation with Fcalc of the complete deposited model, over the cell, over the protein
+region, and per residue (median; median for residues below and above the median B; 10th
+percentile):
+
+| Data used | Map | Cell | Protein | Residue median | Low B / high B | Residue q10 |
+|---|---|---|---|---|---|---|
+| d ≥ 2.27 | FW | 0.733 | 0.794 | 0.880 | 0.902 / 0.853 | 0.807 |
+| | FW clip | 0.722 | 0.785 | 0.869 | 0.891 / 0.836 | 0.764 |
+| | Stein | 0.779 | 0.821 | 0.884 | 0.899 / 0.863 | 0.808 |
+| all (1.67) | FW | 0.591 | 0.662 | 0.747 | 0.778 / 0.689 | 0.612 |
+| | FW clip | 0.720 | 0.783 | 0.875 | 0.896 / 0.837 | 0.763 |
+| | Stein | 0.772 | 0.815 | 0.885 | 0.904 / 0.862 | 0.803 |
+| 1.67–2.27 only | FW | 0.162 | 0.177 | 0.206 | 0.270 / 0.154 | 0.080 |
+| | FW clip | 0.674 | 0.700 | 0.748 | 0.811 / 0.689 | 0.591 |
+| | Stein | 0.620 | 0.654 | 0.717 | 0.793 / 0.659 | 0.533 |
+
+Without the model's own atoms under the voxel, the Stein composite agrees best with the
+deposited structure in full-resolution maps, most at high-B residues and in the worst
+decile. In the weak band alone the figure-of-merit weighting of 2mFo−DFc, which shrinks
+noisy terms, wins over the unbiased coefficients (0.674 against 0.620). Clipping σ
+outliers costs French–Wilson a little at low resolution, where some of the 254 clipped
+reflections lie. About 80 s for 20 omits.
