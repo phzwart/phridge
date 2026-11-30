@@ -47,19 +47,20 @@ def _owner(prot_xyz: np.ndarray, group: np.ndarray, cs, n_real, r_own: float):
 
     exp = _expanded_sites(prot_xyz, cs)
     d, idx = cKDTree(exp).query(grid_cart(cs, n_real), k=1, distance_upper_bound=50.0)
-    own = np.where(d <= r_own, group[idx % len(prot_xyz)], -1)
-    return own.reshape(n_real), d.reshape(n_real)
+    near = idx % len(prot_xyz)
+    own = np.where(d <= r_own, group[near], -1)
+    return own.reshape(n_real), d.reshape(n_real), near.reshape(n_real)
 
 
-def paired(row: dict, n_boot: int = 2000, seed: int = 0) -> dict:
-    """Per-residue paired comparison of Stein against each French–Wilson family: fraction of
-    residues where Stein's local correlation is higher, and the median difference, with
+def paired(row: dict, n_boot: int = 2000, seed: int = 0, ref: str = "fw") -> dict:
+    """Per-residue paired comparison of each map family against raw French–Wilson: fraction of
+    residues where the family's local correlation is higher, and the median difference, with
     bootstrap 95% intervals over residues."""
     rng = np.random.default_rng(seed)
-    st = row["stein"]["per_residue"]
+    o = row[ref]["per_residue"]
     out = {}
-    for other in ("fw", "fw_clip"):
-        o = row[other]["per_residue"]
+    for other in [k for k in row if isinstance(row[k], dict) and "per_residue" in row[k] and k != ref]:
+        st = row[other]["per_residue"]
         keys = [k for k in st if st[k] is not None and o.get(k) is not None]
         dlt = np.array([st[k] - o[k] for k in keys])
         idx = rng.integers(0, dlt.size, (n_boot, dlt.size))
@@ -120,7 +121,11 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
         return full
 
     f_sol = cplx(m.f_model) - m.k_total * cplx(m.f_calc)        # bulk-solvent part of the full model, fixed
-    coeffs = {"fw": [], "fw_clip": [], "stein": []}
+    newton_lams = (0.25, 0.5)
+    coeffs = {"fw": [], "fw_clip": [], "stein": [], "tweedie": [], **{f"newton_{lam:g}": [] for lam in newton_lams}}
+    tw_parts = []                                       # (model, difference, phi(B) table) per group
+    b_grid = np.linspace(2.0, 120.0, 60)
+    s2_all = 1 / d**2
     sa_means = []
     for g in range(n_groups):
         sub = xrs.select(flex.bool(group != g))
@@ -130,6 +135,29 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
         sa_means.append(float(np.mean(m.sigma_a_per_refl)))
         res = m.compute_all_map_coefficients(gauss_markov=False)
         coeffs["stein"].append(cplx(res["stein_full"]))
+        # D F_model (res["model"] is the 2mFo-DFc analogue, not D F_model)
+        mdl = cplx(res["stein_full"]) - cplx(res["stein_difference"])
+        dif = cplx(res["difference"])
+        coeffs["tweedie"].append(mdl + dif)
+        # damped Newton along the model phase: c = k sA g / ((1 - lam) H_obs + lam P), with P the
+        # prior precision of |F_c| (lam = 1 gives Tweedie exactly; Stein uses the shell mean of H)
+        fm_ = cplx(m.f_model)
+        ph_ = fm_ / np.maximum(np.abs(fm_), 1e-300)
+        g_ = np.real(cplx(res["gradient"]) * np.conj(ph_))
+        H_ = np.maximum(np.asarray(res["curvature"].data(), np.float64), 0.0)
+        sa_ = np.asarray(m.sigma_a_per_refl, np.float64)
+        eps_ = np.asarray(io.epsilons().data().as_double(), np.float64)
+        cen_ = np.asarray(io.centric_flags().data(), bool)
+        k_ = np.where(cen_, 1.0, 2.0)
+        P_ = np.where(cen_, sa_**2, 4 * sa_**2) / ((1 - sa_**2) * eps_ * np.asarray(m.mean_i_per_refl, np.float64))
+        for lam in newton_lams:
+            coeffs[f"newton_{lam:g}"].append(mdl + k_ * sa_ * g_ / ((1 - lam) * H_ + lam * P_) * ph_)
+        # phi(B): fraction of a feature's peak height surviving in the Tweedie difference map,
+        # for a feature with the spectrum of an atom at B (form-factor width ~8 A^2 added)
+        R_h = np.asarray(res["stein_response"].data(), np.float64)
+        phi = np.array([np.sum(R_h * np.exp(-(B + 8.0) * s2_all / 4)) / np.sum(np.exp(-(B + 8.0) * s2_all / 4))
+                        for B in b_grid])
+        tw_parts.append((mdl, dif, phi))
         coeffs["fw"].append(fw_pair(np.ones(io.size(), bool)))
         coeffs["fw_clip"].append(fw_pair(keep))
         print(f"  omit group {g + 1}/{n_groups}: {int((group == g).sum())} atoms, mean sigma_A {sa_means[-1]:.3f}, "
@@ -138,7 +166,9 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
     g_ = maptbx.crystal_gridding(cs.unit_cell(), d_min=float(d.min()), resolution_factor=min(0.5, max(1 / 3, 0.4 / float(d.min()))),
                                  space_group_info=cs.space_group_info())
     n_real = g_.n_real()
-    own, dist = _owner(sites, group, cs, n_real, r_own)
+    own, dist, near_atom = _owner(sites, group, cs, n_real, r_own)
+    b_field = np.asarray(xrs.extract_u_iso_or_u_equiv()) * 8 * np.pi**2
+    b_field = b_field[near_atom]                                # local B: nearest protein atom
     prot_region = own >= 0
     full_xrs = pdb_inp.xray_structure_simple(crystal_symmetry=cs)
     fc_true = io.structure_factors_from_scatterers(full_xrs, algorithm="fft").f_calc()
@@ -161,15 +191,21 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
         sel_t = flex.bool((d >= lo) & (d <= hi))
         truth = _grid_map(fc_true.select(sel_t), cs, n_real)
         row = {"window": label, "n_refl": int(((d >= lo) & (d <= hi)).sum())}
-        for name, lst in coeffs.items():
+        for name in list(coeffs) + ["tweedie_phi"]:
             # built incrementally: mean of all omit maps outside the protein, owner's map inside
             acc = np.zeros(tuple(n_real), np.float64)
             comp = np.zeros(tuple(n_real), np.float64)
-            for gi, c in enumerate(lst):
-                mg = _grid_map(arr(c, lo, hi), cs, n_real)
+            for gi in range(n_groups):
+                if name == "tweedie_phi":
+                    # Tweedie difference scaled in real space by 1/phi(B(x)), B from the nearest atom
+                    mdl, dif, phi = tw_parts[gi]
+                    scale_field = 1.0 / np.interp(b_field, b_grid, phi)
+                    mg = _grid_map(arr(mdl, lo, hi), cs, n_real) + _grid_map(arr(dif, lo, hi), cs, n_real) * scale_field
+                else:
+                    mg = _grid_map(arr(coeffs[name][gi], lo, hi), cs, n_real)
                 acc += mg
                 comp[own == gi] = mg[own == gi]
-            comp[own < 0] = acc[own < 0] / len(lst)
+            comp[own < 0] = acc[own < 0] / n_groups
             loc = _local(comp, cs, sites, 1.5)
             loc_t = _local(truth, cs, sites, 1.5)
             per_res = {}
@@ -191,12 +227,14 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
         print(f"{pdb_id} {label:<16} " + "  ".join(
             f"{k}: cell {row[k]['cc_cell']:.3f} prot {row[k]['cc_protein']:.3f} res {row[k]['res_cc_median']:.3f} "
             f"(lowB {row[k]['res_cc_low_b']:.3f} highB {row[k]['res_cc_high_b']:.3f} q10 {row[k]['res_cc_q10']:.3f})"
-            for k in coeffs), flush=True)
+            for k in list(coeffs) + ["tweedie_phi"]), flush=True)
         row["paired"] = paired(row)
-        print("    paired, Stein vs " + "; ".join(f"{k}: win {v['win_rate']:.2f} [{v['win_ci'][0]:.2f}, {v['win_ci'][1]:.2f}], "
+        print("    paired vs raw FW: " + "; ".join(f"{k}: win {v['win_rate']:.2f} [{v['win_ci'][0]:.2f}, {v['win_ci'][1]:.2f}], "
                                                 f"median dCC {v['median_diff']:+.4f} [{v['diff_ci'][0]:+.4f}, {v['diff_ci'][1]:+.4f}]"
                                                 for k, v in row["paired"].items()), flush=True)
-    out = {"pdb_id": pdb_id, "n_groups": n_groups, "r_own": r_own, "n_sigma_clipped": int((~keep).sum()),
+    phis = np.array([p_[2] for p_ in tw_parts])
+    out = {"phi_at_B": {f"{b:.0f}": round(float(phis[:, i].mean()), 3) for i, b in enumerate(b_grid) if i % 10 == 0},
+           "pdb_id": pdb_id, "n_groups": n_groups, "r_own": r_own, "n_sigma_clipped": int((~keep).sum()),
            "sigma_a_mean_per_omit": np.round(sa_means, 4).tolist(), "residue_b_median": round(b_med, 2),
            "windows": rows, "seconds": round(time.time() - t0, 1)}
     (out_dir / f"{pdb_id}_composite_omit.json").write_text(json.dumps(out, indent=1) + "\n")
