@@ -276,28 +276,36 @@ def test_centrics_do_not_drive_the_tensor():
 
 
 # ------------------------------------------------------------------- 6. guard
-def test_guard_raises_when_both_anisotropy_carriers_are_free():
-    """Anisotropic Sigma_W plus an anisotropic scale is the one fatal combination.
+def test_guard_raises_when_scale_and_sigma_a_tensor_both_carry_anisotropy(monkeypatch):
+    """The model enters only as σ_A·k·|F_c|: k_anisotropic and the σ_A tensor are degenerate.
 
-    It fits well and means nothing, so it must raise rather than warn.
+    Σ_W is not part of that degeneracy, so an anisotropic Σ_W with a free k_anisotropic
+    (the default, model_anisotropy="scale") must pass.
     """
     from phridge.client.intensity.stats_report import AnisoScale
 
     engine = pytest.importorskip("phridge.client.intensity.engine")
-    probe = engine.IntensityFModel.__new__(engine.IntensityFModel)
-
+    monkeypatch.delenv("PHRIDGE_SIGMA_A_TENSOR", raising=False)
     live = AnisoScale(
         b_cart=(-4.0, -4.0, 8.0, 0.0, 0.0, 0.0),
         principal_b=(-4.0, -4.0, 8.0),
         anisotropy=12.0,
         n_refl=5000,
     )
-    probe._aniso_scale = live
-    probe._wilson_model = "anisotropic"
-    with pytest.raises(ValueError, match="both carry anisotropy"):
-        probe._assert_single_anisotropy_carrier()
+    for wilson in ("binned", "anisotropic", "isotropic"):
+        probe = engine.IntensityFModel.__new__(engine.IntensityFModel)
+        probe._aniso_scale = live
+        probe._wilson_model = wilson
+        probe._model_anisotropy = "scale"
+        probe._assert_single_anisotropy_carrier()      # Σ_W tensor + free scale: legitimate
+        probe._model_anisotropy = "sigma_a"
+        with pytest.raises(ValueError, match="degenerate"):
+            probe._assert_single_anisotropy_carrier()
 
-    # isotropic scale alongside the tensor is the sanctioned combination
+    # an isotropic scale alongside the σ_A tensor is the sanctioned sigma_a combination
+    probe = engine.IntensityFModel.__new__(engine.IntensityFModel)
+    probe._model_anisotropy = "sigma_a"
+    probe._wilson_model = "binned"
     probe._aniso_scale = AnisoScale(
         b_cart=(0.1, 0.1, 0.1, 0.0, 0.0, 0.0),
         principal_b=(0.1, 0.1, 0.1),
@@ -306,15 +314,13 @@ def test_guard_raises_when_both_anisotropy_carriers_are_free():
     )
     probe._assert_single_anisotropy_carrier()
 
-    # the binned model carries the anisotropy in its tensor too
-    probe._wilson_model = "binned"
-    probe._aniso_scale = live
-    with pytest.raises(ValueError, match="both carry anisotropy"):
-        probe._assert_single_anisotropy_carrier()
 
-    # and an isotropic Wilson model never constrains the scale
-    probe._wilson_model = "isotropic"
-    probe._assert_single_anisotropy_carrier()
+def test_engine_model_anisotropy_defaults_to_scale(monkeypatch):
+    engine = pytest.importorskip("phridge.client.intensity.engine")
+    monkeypatch.delenv("PHRIDGE_MODEL_ANISOTROPY", raising=False)
+    assert engine.IntensityFModel.__new__(engine.IntensityFModel).model_anisotropy == "scale"
+    monkeypatch.setenv("PHRIDGE_MODEL_ANISOTROPY", "sigma_a")
+    assert engine.IntensityFModel.__new__(engine.IntensityFModel).model_anisotropy == "sigma_a"
 
 
 def test_wilson_options_reject_unknown_keys_and_models():
@@ -361,8 +367,9 @@ def test_engine_wilson_model_defaults_to_binned(monkeypatch):
 
 
 def test_scaling_constraint_turns_off_both_b_cart_flags():
-    """anisotropic_scaling alone is not enough — minimization_b_cart also fits the tensor.
+    """With the σ_A tensor carrying the model anisotropy, both b_cart flags must go.
 
+    anisotropic_scaling alone is not enough — minimization_b_cart also fits the tensor.
     Both live in the real phenix.refine ``bulk_solvent_and_scale`` scope.
     """
     engine = pytest.importorskip("phridge.client.intensity.engine")
@@ -376,7 +383,8 @@ def test_scaling_constraint_turns_off_both_b_cart_flags():
             self.bulk_solvent_and_scale = _Scope()
 
     probe = engine.IntensityFModel.__new__(engine.IntensityFModel)
-    probe._wilson_model = "anisotropic"
+    probe._wilson_model = "binned"
+    probe._model_anisotropy = "sigma_a"
     buf = io.StringIO()
     params = probe._constrain_scaling_to_isotropic(_Params(), log=buf)
     assert params.bulk_solvent_and_scale.anisotropic_scaling is False
@@ -384,13 +392,14 @@ def test_scaling_constraint_turns_off_both_b_cart_flags():
     log = buf.getvalue()
     assert "anisotropic_scaling" in log and "minimization_b_cart" in log
 
-    # an isotropic Wilson model must leave the scaling parameters alone
-    probe._wilson_model = "isotropic"
+    # the default carrier is the scale: an anisotropic Σ_W leaves the scaling alone
+    probe._model_anisotropy = "scale"
     untouched = probe._constrain_scaling_to_isotropic(_Params())
     assert untouched.bulk_solvent_and_scale.anisotropic_scaling is True
+    assert untouched.bulk_solvent_and_scale.minimization_b_cart is True
 
     # and a params object with none of the flags must report that, not pretend success
-    probe._wilson_model = "anisotropic"
+    probe._model_anisotropy = "sigma_a"
     buf2 = io.StringIO()
     probe._constrain_scaling_to_isotropic(object(), log=buf2)
     assert "no known flag found" in buf2.getvalue()

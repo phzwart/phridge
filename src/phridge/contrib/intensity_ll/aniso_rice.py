@@ -1,20 +1,28 @@
-"""Laue-class modulation tensors for per-shell σ_A and β.
+"""Laue-class anisotropic B tensors for per-shell σ_A and β.
 
-The nuisance fit keeps one scalar σ_A and β per resolution shell. Residual
-*directional* model quality — after Σ_W has taken the data anisotropy — is a single
-pair of dimensionless 3×3 tensors:
+The nuisance fit keeps one scalar σ_A and β per resolution shell. When the model-side
+anisotropic scale is held isotropic, the directional attenuation of the true structure
+factors relative to F_calc has to be carried by σ_A instead, and it has the form of an
+anisotropic B: it grows with resolution along each direction. The modulation is therefore
 
-    σ_A(h) = σ_A_k · √(ŝᵀ M_A ŝ)
-    β(h)   = β_k   · (ŝᵀ M_β ŝ)
+    σ_A(h) = σ_A_k · exp(-¼ sᵀ ΔB_A s)
+    β(h)   = β_k   · exp(-½ sᵀ ΔB_β s)
 
-ŝ is the unit Cartesian reciprocal direction, so the tensors do not mix with
-resolution (the shells own that). ``M = I + A`` with ``A`` traceless and restricted
-to the Laue-allowed slots of a 2nd-rank symmetric tensor. Cubic crystals have no
-free slots. Free components are ``A_MAX · tanh(u)`` so ``M`` stays SPD.
+with s the Cartesian reciprocal vector (|s| = 1/d) and ΔB traceless (the shells own the
+isotropic part), restricted to the Laue-allowed slots of a symmetric 3×3, unbounded, and
+parameterized as ``B_SCALE · u`` for conditioning. Cubic crystals have no free slots. A
+sphericity prior ``λ ‖ΔB / B_SCALE‖_F²`` starts the fit at ΔB = 0.
 
-Σ_W remains the only carrier of *data* anisotropy. These tensors are model-quality
-anisotropy after normalization. A sphericity prior ``λ ‖A‖_F²`` starts the fit at
-``A = 0`` and charges any departure from a sphere.
+ΔB_A is degenerate with the model-side anisotropic scale ``k_anisotropic``: the model
+enters the Rice term only through σ_A · k · |F_c|. Exactly one of the two may be free; the
+engine chooses (``PHRIDGE_MODEL_ANISOTROPY``). Σ_W, the normalization, carries the data
+anisotropy in either case and is not degenerate with either of them, because it divides
+the observations as well as the model.
+
+The earlier form, σ_A_k · sqrt(ŝᵀ M ŝ) with M = I + A over unit directions and A bounded by
+tanh, is kept as helpers (``a_from_params``, ``quadratic_form``) but is no longer used by
+the fit: it is constant along each direction and so cannot follow a falloff that grows
+with resolution, and its bound saturated on strongly anisotropic data.
 """
 
 from __future__ import annotations
@@ -38,6 +46,12 @@ __all__ = [
     "ModulationTensor",
     "a_from_params",
     "a_from_params_torch",
+    "B_SCALE",
+    "attenuation",
+    "attenuation_torch",
+    "delta_b_from_params",
+    "delta_b_from_params_torch",
+    "describe_delta_b",
     "describe_modulation",
     "frobenius_sq",
     "laue_from_crystal",
@@ -48,6 +62,7 @@ __all__ = [
 ]
 
 A_MAX = 0.5
+B_SCALE = 10.0  # A^2 per unit of the ΔB parameters
 
 
 @dataclass(frozen=True)
@@ -265,7 +280,7 @@ def modulation_wanted(
     s_cart: Optional[np.ndarray],
     identifiability: Optional[float] = None,
 ) -> tuple[bool, Optional[str]]:
-    """Whether to put M_A / M_β on the LBFGS, and why not if not.
+    """Whether to put ΔB_A / ΔB_β on the LBFGS, and why not if not.
 
     Constrained β or monotone σ_A stay bit-identical: no extra parameters. Cubic has
     nothing to fit. Unidentifiable directions fall back rather than invent a tensor.
@@ -341,3 +356,70 @@ def s_hat_from_crystal(crystal: Any, hkl: Any) -> np.ndarray:
     """Unit reciprocal directions from a crystal + Miller indices."""
     uc = crystal.unit_cell if hasattr(crystal, "unit_cell") else crystal["unit_cell"]
     return unit_directions(reciprocal_cartesian(uc, hkl))
+
+
+def delta_b_from_params(u: Any, laue: LaueClass) -> np.ndarray:
+    """``ΔB = B_SCALE · u`` assembled into a traceless Laue-allowed 3×3 (Å², Cartesian)."""
+    raw = np.asarray(u, dtype=np.float64).ravel()
+    if laue.n_free == 0:
+        return np.zeros((3, 3), dtype=np.float64)
+    if raw.size != laue.n_free:
+        raise ValueError(f"expected {laue.n_free} parameters for {laue.name}, got {raw.size}")
+    return _fill_a(B_SCALE * raw, laue)
+
+
+def delta_b_from_params_torch(u: Any, laue: LaueClass) -> Any:
+    """Torch twin of :func:`delta_b_from_params`."""
+    import torch
+
+    if laue.n_free == 0:
+        return torch.zeros((3, 3), dtype=u.dtype, device=u.device)
+    # a_from_params_torch with the tanh replaced by a linear scale: reuse its assembly
+    # through atanh would be fragile, so rebuild with the same slot layout.
+    z = u.sum() * 0.0
+    v = B_SCALE * u
+
+    def _diag(x, y, zz) -> Any:
+        return torch.stack([torch.stack([x, z, z]), torch.stack([z, y, z]), torch.stack([z, z, zz])])
+
+    if laue.name == "4/mmm":
+        return _diag(v[0], v[0], -2.0 * v[0])
+    if laue.name == "mmm":
+        return _diag(v[0], v[1], -(v[0] + v[1]))
+    if laue.name == "2/m":
+        x, y, c = v[0], v[1], v[2]
+        return torch.stack([torch.stack([x, z, c]), torch.stack([z, y, z]), torch.stack([c, z, -(x + y)])])
+    x, y = v[0], v[1]
+    return torch.stack(
+        [torch.stack([x, v[2], v[3]]), torch.stack([v[2], y, v[4]]), torch.stack([v[3], v[4], -(x + y)])]
+    )
+
+
+def attenuation(s_cart: Any, delta_b: Any, power: float) -> np.ndarray:
+    """``exp(-power · sᵀ ΔB s)``: power ¼ for an amplitude (σ_A), ½ for a variance (β)."""
+    s = np.asarray(s_cart, dtype=np.float64)
+    q = np.einsum("ni,ij,nj->n", s, np.asarray(delta_b, dtype=np.float64), s)
+    return np.exp(np.clip(-float(power) * q, -30.0, 30.0))
+
+
+def attenuation_torch(s_cart: Any, delta_b: Any, power: float) -> Any:
+    import torch
+
+    q = (s_cart * (s_cart @ delta_b.T)).sum(dim=-1)
+    return torch.exp(torch.clamp(-float(power) * q, -30.0, 30.0))
+
+
+def describe_delta_b(delta_b: np.ndarray, *, unit_cell: Sequence[float], laue: LaueClass) -> dict[str, Any]:
+    """Eigen-form of a traceless ΔB (Å²): eigenvalues, their spread, principal directions."""
+    w = describe_wilson_tensor(
+        sigma_0=1.0, b_cart=np.asarray(delta_b, dtype=np.float64), unit_cell=unit_cell, model="anisotropic",
+        n_params=laue.n_free,
+    )
+    return {
+        "delta_b_cart": [float(x) for x in w.b_cart],
+        "eigenvalues": [float(x) for x in w.eigenvalues],
+        "direction_cosines": [[float(x) for x in row] for row in w.direction_cosines],
+        "delta_b_aniso": float(w.delta_b_aniso),
+        "n_params": int(laue.n_free),
+        "laue": str(laue.name),
+    }

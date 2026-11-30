@@ -1,0 +1,102 @@
+{
+ "pdb_id": "2g38",
+ "variant": "b",
+ "arm": "scale",
+ "r_work": 0.3291,
+ "r_free": 0.3636,
+ "k_abs": 0.0227,
+ "wilson_model": null,
+ "sigma_a_tensor": false,
+ "laue": "mmm",
+ "tensor_fallback": "disabled",
+ "nll": {
+  "work": 5.377752302358137,
+  "free": 5.402101440276169
+ },
+ "dB_A": null,
+ "dB_beta": null,
+ "aniso_scale": "AnisoScale(b_cart=(10.133250018387162, 115.88148577766319, -16.074834291413417, -9.920899002443532e-14, 1.820118492568526e-13, 1.7784771349386267e-13), principal_b=(-16.074834291413403, 10.133250018387162, 115.88148577766316), b_iso_equiv=36.646633834878976, anisotropy=131.95632006907655, log_scale_offset=-3.170734983255037e-17, log_rms_residual=1.1554739270394248e-14, n_refl=18506, source='k_anisotropic')",
+ "wilson": {},
+ "sigma_a_shell_mean": [
+  0.947,
+  0.953,
+  0.937,
+  0.93,
+  0.923,
+  0.862,
+  0.839,
+  0.91,
+  0.855,
+  0.785
+ ],
+ "sigma_a_within_shell_sd": [
+  0.0047,
+  0.0087,
+  0.0144,
+  0.0084,
+  0.0167,
+  0.0142,
+  0.0136,
+  0.0103,
+  0.0212,
+  0.013
+ ],
+ "heights": {
+  "tweedie": {
+   "ion": {
+    "n": 2,
+    "truth": 2.048,
+    "bias": -0.625,
+    "rmse": 0.727
+   },
+   "water": {
+    "n": 72,
+    "truth": 1.069,
+    "bias": -0.832,
+    "rmse": 0.845
+   }
+  },
+  "stein_snr": {
+   "ion": {
+    "n": 2,
+    "truth": 2.048,
+    "bias": 2.029,
+    "rmse": 2.625
+   },
+   "water": {
+    "n": 72,
+    "truth": 1.069,
+    "bias": -0.386,
+    "rmse": 0.518
+   }
+  },
+  "stein_resolution": {
+   "ion": {
+    "n": 2,
+    "truth": 2.048,
+    "bias": 2.262,
+    "rmse": 2.837
+   },
+   "water": {
+    "n": 72,
+    "truth": 1.069,
+    "bias": -0.27,
+    "rmse": 0.391
+   }
+  },
+  "stein_screen": {
+   "ion": {
+    "n": 2,
+    "truth": 2.048,
+    "bias": 1.761,
+    "rmse": 2.894
+   },
+   "water": {
+    "n": 72,
+    "truth": 1.069,
+    "bias": 0.181,
+    "rmse": 0.757
+   }
+  }
+ }
+}

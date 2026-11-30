@@ -863,8 +863,8 @@ def ml_i_nuisance_fit(
          ``σ_A²k²`` enters the slope), so ``fit_scale`` must be off; the op
          raises rather than reporting an arbitrary split.
 
-         On the free+free path a pair of Laue-class tensors ``M_A``, ``M_β``
-         modulates the shell scalars by direction (``ŝᵀ M ŝ``), with a
+         On the free+free path a pair of Laue-class anisotropic B tensors ``ΔB_A``, ``ΔB_β``
+         modulates the shell scalars as exp(-¼ sᵀΔB_A s) and exp(-½ sᵀΔB_β s), with a
          sphericity prior. Constrained+monotone does not grow those parameters.
 
     The returned ``β`` array is in absolute units, ``Σ_W β_shell`` — the
@@ -1386,7 +1386,7 @@ def ml_i_nuisance_fit(
         def _beta_tune_from_params():
             return 1.0 - _sa_tune_from_params() ** 2
 
-    # Laue-class M_A / M_β: only on the free+free binned path. Constrained+monotone
+    # Laue-class ΔB_A / ΔB_β: only on the free+free binned path. Constrained+monotone
     # does not grow these parameters (bit-identical). Cubic / unidentifiable → skip.
     crystal = None
     try:
@@ -1412,29 +1412,29 @@ def ml_i_nuisance_fit(
     )
     u_m_a = None
     u_m_b = None
-    s_hat_tune_t: Optional[Any] = None
+    s_tune_t: Optional[Any] = None
     s_hat_np: Optional[np.ndarray] = None
     if do_rice_tensor and s_cart_np is not None and laue.n_free > 0:
+        # Anisotropic-B modulation: exp(-1/4 s^T dB_A s) on sigma_A and exp(-1/2 s^T dB_b s)
+        # on beta, with s the Cartesian reciprocal vector, so the effect grows with
+        # resolution along each direction as an anisotropic attenuation does.
         s_hat_np = _ar.unit_directions(s_cart_np)
-        s_hat_tune_t = torch.as_tensor(s_hat_np[tune], dtype=dtype, device=dev)
+        s_tune_t = torch.as_tensor(np.asarray(s_cart_np)[tune], dtype=dtype, device=dev)
         u_m_a = torch.zeros(laue.n_free, dtype=dtype, device=dev, requires_grad=True)
         u_m_b = torch.zeros(laue.n_free, dtype=dtype, device=dev, requires_grad=True)
         sa_params = list(sa_params) + [u_m_a, u_m_b]
         _sa_shell = _sa_tune_from_params
         _beta_shell = _beta_tune_from_params
 
-        def _quad_from(u_m: Any) -> Any:
-            a = _ar.a_from_params_torch(u_m, laue)
-            m = torch.eye(3, dtype=dtype, device=dev) + a
-            q = _ar.quadratic_form_torch(s_hat_tune_t, m)
-            return torch.clamp(q, 1e-6, 1e6)
+        def _att_from(u_m: Any, power: float) -> Any:
+            return _ar.attenuation_torch(s_tune_t, _ar.delta_b_from_params_torch(u_m, laue), power)
 
         def _sa_tune_from_params():
-            return torch.clamp(_sa_shell() * torch.sqrt(_quad_from(u_m_a)), 1e-4, 0.9999)
+            return torch.clamp(_sa_shell() * _att_from(u_m_a, 0.25), 1e-4, 0.9999)
 
         def _beta_tune_from_params():
             return torch.clamp(
-                _beta_shell() * _quad_from(u_m_b),
+                _beta_shell() * _att_from(u_m_b, 0.5),
                 _fb.BETA_LO,
                 _fb.BETA_LO + _fb.BETA_SPAN,
             )
@@ -1583,8 +1583,8 @@ def ml_i_nuisance_fit(
             pen = term if pen is None else pen + term
         if do_rice_tensor and lam_sph > 0.0 and u_m_a is not None and u_m_b is not None:
             term = lam_sph * (
-                _ar.frobenius_sq(_ar.a_from_params_torch(u_m_a, laue))
-                + _ar.frobenius_sq(_ar.a_from_params_torch(u_m_b, laue))
+                _ar.frobenius_sq(_ar.delta_b_from_params_torch(u_m_a, laue) / _ar.B_SCALE)
+                + _ar.frobenius_sq(_ar.delta_b_from_params_torch(u_m_b, laue) / _ar.B_SCALE)
             )
             pen = term if pen is None else pen + term
         if do_spatial and u_spatial is not None and spatial_opts.lambda_u > 0.0:
@@ -1981,12 +1981,10 @@ def ml_i_nuisance_fit(
     # target and the maps see σ_A(h), β(h), not just σ_A_k, β_k.
     if do_rice_tensor and u_m_a is not None and u_m_b is not None and s_hat_np is not None:
         with torch.no_grad():
-            a_np = _ar.a_from_params(_np(u_m_a), laue)
-            b_np = _ar.a_from_params(_np(u_m_b), laue)
-        q_a = np.clip(_ar.quadratic_form(s_hat_np, np.eye(3) + a_np), 1e-6, 1e6)
-        q_b = np.clip(_ar.quadratic_form(s_hat_np, np.eye(3) + b_np), 1e-6, 1e6)
-        sigma_a_full = np.clip(sigma_a_full * np.sqrt(q_a), 1e-4, 0.9999)
-        beta_norm_full = np.clip(beta_norm_full * q_b, _fb.BETA_MIN, _fb.BETA_MAX)
+            db_a = _ar.delta_b_from_params(_np(u_m_a), laue)
+            db_b = _ar.delta_b_from_params(_np(u_m_b), laue)
+        sigma_a_full = np.clip(sigma_a_full * _ar.attenuation(s_cart_np, db_a, 0.25), 1e-4, 0.9999)
+        beta_norm_full = np.clip(beta_norm_full * _ar.attenuation(s_cart_np, db_b, 0.5), _fb.BETA_MIN, _fb.BETA_MAX)
         beta_full = sigma_w_full * beta_norm_full
 
     if mode == "bins" and sa_bin_values is not None and sa_bin_centers is not None:
@@ -2017,14 +2015,10 @@ def ml_i_nuisance_fit(
     if do_rice_tensor and u_m_a is not None and u_m_b is not None:
         n_rice_params = 2 * int(laue.n_free)
         with torch.no_grad():
-            a_rep = _ar.a_from_params(_np(u_m_a), laue)
-            b_rep = _ar.a_from_params(_np(u_m_b), laue)
-        sigma_a_params["M_A"] = _ar.describe_modulation(
-            a_rep, unit_cell=uc_for_report, laue=laue
-        ).as_json()
-        sigma_a_params["M_beta"] = _ar.describe_modulation(
-            b_rep, unit_cell=uc_for_report, laue=laue
-        ).as_json()
+            a_rep = _ar.delta_b_from_params(_np(u_m_a), laue)
+            b_rep = _ar.delta_b_from_params(_np(u_m_b), laue)
+        sigma_a_params["dB_A"] = _ar.describe_delta_b(a_rep, unit_cell=uc_for_report, laue=laue)
+        sigma_a_params["dB_beta"] = _ar.describe_delta_b(b_rep, unit_cell=uc_for_report, laue=laue)
         sigma_a_params["tensor_identifiability"] = float(ident_rice)
         sigma_a_params["n_tensor_params"] = n_rice_params
     else:

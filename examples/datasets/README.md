@@ -782,3 +782,19 @@ The serial screen's client is isotropic throughout. Here the same stripped model
 | engine, default | Σ_W tensor (ΔB 82 Å²) plus M_A, M_β | 0.42–0.93, directional sd 0.05–0.10 | 5.539 / 5.540 | +0.12 / 0.49 |
 
 Carrying the anisotropy either way removes most of the Stein water error, to about the level the Bayes-damped map reached on the isotropic fit (0.50). On this entry the default (Σ_W carries the anisotropy) loses 0.028 nats per free reflection to the model-side scale. Its M_A and M_β both sit at the bound (eigenvalue 0.50 along b*), so the tensor range limits the fit. R against the default engine is not comparable (0.46), because its F_model carries no anisotropy. The two ions (n = 2) overshoot by about 2 e/Å³ in every arm.
+
+#### Anisotropy carriers, corrected
+
+The earlier engine default held `k_anisotropic` isotropic on the grounds that it is degenerate with an anisotropic Σ_W. It is not: Σ_W divides the observations as well as the model. The real degeneracy is `k_anisotropic` with a directional σ_A, because the model enters only as σ_A·k·|F_c|. The engine now keeps the Σ_W tensor for the data anisotropy and lets `PHRIDGE_MODEL_ANISOTROPY` choose the model-side carrier. The default `scale` frees `k_anisotropic`. `sigma_a` holds it isotropic and fits anisotropic-B tensors on σ_A and β, of the form exp(−¼ sᵀΔB_A s). These replace the earlier bounded √(ŝᵀMŝ) form. Results for variant b, with NLL per reflection (work / free):
+
+| entry · arm | Σ_W | model side | NLL work / free | σ_A spread within shell | Stein water bias/RMSE, resolution bins | Stein water bias/RMSE, SNR bins |
+|---|---|---|---|---|---|---|
+| 2G38 · old default | tensor | √(ŝᵀMŝ), saturated | 5.539 / 5.540 | 0.05–0.10 | +0.12 / 0.49 | – |
+| 2G38 · scalar Σ_W | scalar | k_anisotropic (ΔB 132 Å²) | 5.477 / 5.511 | ≤0.02 | −0.30 / 0.43 | −0.25 / 0.49 |
+| 2G38 · `scale` (new default) | tensor | k_anisotropic | **5.378 / 5.402** | ≤0.02 | −0.27 / 0.39 | −0.39 / 0.52 |
+| 2G38 · `sigma_a` | tensor | ΔB_A eigenvalues −51/−26/+77 Å² | 5.427 / 5.433 | 0.12–0.32 | −0.15 / 0.37 | −0.33 / 0.53 |
+| 9SIG · scalar Σ_W | scalar | k_anisotropic (ΔB ≈ 7 Å²) | 11.827 / 11.921 | ≤0.01 | −0.24 / 0.27 | −0.17 / 0.23 |
+| 9SIG · `scale` | tensor | k_anisotropic | 11.826 / 11.915 | ≤0.01 | −0.24 / 0.27 | −0.17 / 0.23 |
+| 9SIG · `sigma_a` | tensor | ΔB_A −4/−1/+5 Å² | 11.831 / 11.916 | 0.02–0.11 | −0.24 / 0.26 | −0.17 / 0.22 |
+
+On 2G38 the new default improves the free NLL by 0.14 nats per reflection over the old default. It also beats the B-form σ_A tensor by 0.03; the two should be equivalent, so the gap comes from the σ_A tensor sharing its shells with β. The ΔB_A tensor no longer saturates. 9SIG, which is nearly isotropic, is unchanged across arms, as it should be. Binning the Stein response on noise-to-prior ratio helped the 9SIG waters (0.27 → 0.23) but hurt the 2G38 waters (0.39 → 0.52) and the 9SIG iron (+0.16 → +0.68 e/Å³ bias). It is therefore opt-in (`stein_basis="snr"`), and resolution shells remain the default.

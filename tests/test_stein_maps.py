@@ -163,6 +163,15 @@ def test_map_set_carries_stein_coefficients():
     assert slope == pytest.approx(1.0, abs=0.1)
     assert len(ms.stats["stein_shells"]) == 5
     assert ms.stats["stein_shell_basis"] == "d_star_sq"
+    # the noise-to-prior basis is available on request
+    ms_s = intensity_map_coefficients(
+        IntensityLogLikelihood(), torch.as_tensor(fc), obs,
+        IntensityMapOptions(stein_shells=5, stein_basis="snr"), d_spacings=d,
+    )
+    assert ms_s.stats["stein_shell_basis"] == "noise_to_prior"
+    assert np.all(np.isfinite(ms_s.stein_response))
+    with pytest.raises(Exception):
+        IntensityMapOptions(stein_basis="direction")
 
 
 def _synthetic_obs(n=4000, sA=0.85, sW=100.0, seed=7, noise_spread=True):

@@ -714,12 +714,12 @@ def test_report_shows_beta_and_the_normalization_consistency_column():
                 "laue": "-1",
                 "lambda_sphericity": 1.0,
                 "n_tensor_params": 10,
-                "M_A": {"eigenvalues": [0.9, 1.0, 1.1], "delta_aniso": 0.2},
-                "M_beta": {"eigenvalues": [0.95, 1.0, 1.05], "delta_aniso": 0.1},
+                "dB_A": {"eigenvalues": [-4.0, 1.0, 3.0], "delta_b_aniso": 7.0},
+                "dB_beta": {"eigenvalues": [-1.0, 0.0, 1.0], "delta_b_aniso": 2.0},
             }
         )
     )
-    assert "M_A [-1]" in tensor_line and "M_β" in tensor_line and "λ_sph=1" in tensor_line
+    assert "ΔB_A [-1]" in tensor_line and "ΔB_β" in tensor_line and "λ_sph=1" in tensor_line
     assert format_shell_nuisance({}) == []
     assert format_shell_nuisance({"mode": "read", "k": 0.5}) == []
 

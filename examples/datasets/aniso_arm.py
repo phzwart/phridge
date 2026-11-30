@@ -4,9 +4,9 @@ The serial screen uses ``IntensityModel``, which is isotropic throughout (per-bi
 sigma_A, overall k plus bulk solvent). This script fits the same stripped model with the
 ``IntensityFModel`` engine in two settings and recomputes the omit heights on the screen's probes:
 
-``engine_iso``    PHRIDGE_WILSON_MODEL=isotropic, PHRIDGE_SIGMA_A_TENSOR=0
-``engine_aniso``  defaults: binned Sigma_W with a global anisotropic B tensor, and Laue-class
-                  tensors M_A, M_beta modulating the shell sigma_A and beta by direction.
+``iso_sigma_w``   scalar Sigma_W; the overall anisotropic scale k_anisotropic carries everything
+``scale``         default: Sigma_W tensor (data anisotropy) and k_anisotropic free (model side)
+``sigma_a``       Sigma_W tensor, k_anisotropic held isotropic, anisotropic-B tensors on sigma_A, beta
 
 Heights are bias/RMSE against the screen's Fcalc truth at the same probe atoms (e/A^3), for the
 Tweedie and Stein difference maps.
@@ -34,8 +34,9 @@ from examples.datasets.maxent_screen import _grid_map, _interp
 
 SCREEN = Path(__file__).resolve().parent / "data" / "serial_screen"
 ARMS = {
-    "engine_iso": {"PHRIDGE_WILSON_MODEL": "isotropic", "PHRIDGE_SIGMA_A_TENSOR": "0"},
-    "engine_aniso": {"PHRIDGE_WILSON_MODEL": "binned", "PHRIDGE_SIGMA_A_TENSOR": "1"},
+    "iso_sigma_w": {"PHRIDGE_WILSON_MODEL": "isotropic", "PHRIDGE_MODEL_ANISOTROPY": "scale"},
+    "scale": {"PHRIDGE_WILSON_MODEL": "binned", "PHRIDGE_MODEL_ANISOTROPY": "scale"},
+    "sigma_a": {"PHRIDGE_WILSON_MODEL": "binned", "PHRIDGE_MODEL_ANISOTROPY": "sigma_a"},
 }
 
 
@@ -69,14 +70,18 @@ def run_arm(pid: str, variant: str, arm: str) -> dict:
     eng.update_all_scales(params=bss.master_params.extract())
     p = dict(eng._sigma_a_params)
 
+    nll = eng.nll_point()
     fc = eng._likelihood_f_calc()
     kw = eng._common_eval_kwargs()
     kw["target"] = eng.target_spec
-    kw["maps"] = {"stein": True, "include_free": True}
     kw["d_spacings"] = np.asarray(i_obs.d_spacings().data(), np.float64)
-    raw = eng.bridge.call(MAPS_OP_NAME, f_calc=fc, **kw)
+    raws = {}
+    for basis in ("snr", "resolution"):
+        kw["maps"] = {"stein": True, "include_free": True, "stein_basis": basis}
+        raws[basis] = eng.bridge.call(MAPS_OP_NAME, f_calc=fc, **kw)
+    raw = raws["snr"]
 
-    def arr(key):
+    def arr(key, raw=raw):
         v = raw[key]
         return np.asarray(v.data() if hasattr(v, "data") and callable(v.data) else getattr(v, "data", v), np.complex128)
 
@@ -100,13 +105,15 @@ def run_arm(pid: str, variant: str, arm: str) -> dict:
     out = {"pdb_id": pid, "variant": variant, "arm": arm, "r_work": round(float(eng.r_work()), 4), "r_free": round(float(eng.r_free()), 4),
            "k_abs": round(k_abs, 4), "wilson_model": p.get("wilson_model"), "sigma_a_tensor": p.get("sigma_a_tensor"),
            "laue": p.get("laue"), "tensor_fallback": p.get("sigma_a_tensor_fallback"),
-           "M_A": p.get("M_A"), "M_beta": p.get("M_beta"),
+           "nll": {k: getattr(nll, k) for k in ("work", "free", "test") if hasattr(nll, k)},
+           "dB_A": p.get("dB_A"), "dB_beta": p.get("dB_beta"), "aniso_scale": str(eng.aniso_scale()),
            "wilson": {k: p[k] for k in p if "wilson" in k.lower() or "delta_b" in k.lower() or "b_cart" in k.lower()}}
     sa = np.asarray(kw["alpha"], np.float64)
     shells = np.searchsorted(np.quantile(1 / d**2, np.linspace(0, 1, 11)[1:-1]), 1 / d**2)
     out["sigma_a_shell_mean"] = [round(float(sa[shells == s].mean()), 3) for s in range(10)]
     out["sigma_a_within_shell_sd"] = [round(float(sa[shells == s].std()), 4) for s in range(10)]
-    hs = {"tweedie": heights(arr("difference")), "stein": heights(arr("stein_difference"))}
+    hs = {"tweedie": heights(arr("difference")), "stein_snr": heights(arr("stein_difference")),
+          "stein_resolution": heights(arr("stein_difference", raws["resolution"]))}
     hs["stein_screen"] = probes["h_stein"]
     out["heights"] = {}
     for name, h in hs.items():

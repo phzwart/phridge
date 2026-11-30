@@ -816,22 +816,22 @@ def format_shell_nuisance(
         out.append(f"    NOTE: β not fitted — {p['beta_fallback']}")
     if p.get("sigma_a_tensor_fallback"):
         out.append(f"    NOTE: σ_A/β tensor — {p['sigma_a_tensor_fallback']}")
-    m_a, m_b = p.get("M_A"), p.get("M_beta")
+    m_a, m_b = p.get("dB_A"), p.get("dB_beta")
     if isinstance(m_a, dict) or isinstance(m_b, dict):
         def _eig(block: Any) -> str:
             if not isinstance(block, dict):
                 return "."
             ev = block.get("eigenvalues") or []
-            dlt = block.get("delta_aniso")
+            dlt = block.get("delta_b_aniso")
             if not ev:
                 return "."
-            evs = "/".join(f"{float(x):.3f}" for x in ev)
-            extra = f"  Δ={float(dlt):.3f}" if dlt is not None else ""
+            evs = "/".join(f"{float(x):.2f}" for x in ev)
+            extra = f"  ΔB={float(dlt):.2f} Å²" if dlt is not None else ""
             return f"{evs}{extra}"
 
         out.append(
-            f"    M_A [{p.get('laue', '?')}]: {_eig(m_a)}"
-            f"   M_β: {_eig(m_b)}"
+            f"    ΔB_A [{p.get('laue', '?')}]: {_eig(m_a)}"
+            f"   ΔB_β: {_eig(m_b)}"
             f"   λ_sph={float(p.get('lambda_sphericity', 0.0)):.3g}"
             f"   n={int(p.get('n_tensor_params', 0))}"
         )

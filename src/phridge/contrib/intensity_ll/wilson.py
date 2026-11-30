@@ -28,29 +28,32 @@ tensor -- see :func:`tensor_identifiability` -- it is dropped and the fit says s
 ``sigma_wilson_params["wilson_fallback"]`` rather than reporting an unconstrained one.
 
 
-Why exactly one anisotropy carrier is free
-------------------------------------------
-An anisotropic ``Sigma_W`` and ``f_model``'s ``k_anisotropic`` are **degenerate**:
-both absorb the same directional falloff, and fitting both leaves a well-fitting
-pair of numbers that individually mean nothing. Exactly one of them may be free.
+Which anisotropy carriers are degenerate
+----------------------------------------
+Two different things are anisotropic. The *data* fall off with direction, and
+``Sigma_W`` is the normalization that has to describe that: ``sigma_Z``, the reported
+``data%``, the prior variance ``beta = Sigma_W (1 - sigma_A^2)`` and the posterior
+weights are only interpretable if it does. Separately, the true structure factors can be
+attenuated by direction *relative to F_calc* (disorder the atomic B factors do not
+describe); that is a property of the model.
 
-The settled decision is that **the normalization carries all data anisotropy and
-the model-side anisotropic scale is constrained to isotropic**. The reason is that
-``Sigma_W`` is the *prior*, and three downstream quantities are only interpretable
-if the prior actually describes the observations' directional falloff:
-
-* ``sigma_Z = sigma_I / (epsilon Sigma_W)`` and hence the reported ``data%``, which
-  is otherwise too high in weak directions and too low in strong ones;
-* the prior variance ``beta = Sigma_W (1 - sigma_A^2)``, mis-priced the same way,
-  which biases the per-reflection posterior weights and so the map coefficients
-  *directionally*;
-* the per-shell ``sigma_A(s)``, a scalar, which silently absorbs whatever is left
-  over as "model error".
-
-With the prior carrying it, ``k_anisotropic`` has nothing legitimate left to carry.
+``Sigma_W`` divides the observations as well as the model (Z_o = I/(eps Sigma_W),
+E_C = k|F_c|/sqrt(eps Sigma_W)), so it is not degenerate with ``f_model``'s
+``k_anisotropic``, which scales the model alone; ⟨I⟩ by direction pins the first, the
+correlation of F_c with I by direction pins the second. The model enters the Rice term
+only through sigma_A · k · |F_c|, so the real degeneracy is between ``k_anisotropic`` and
+a directional sigma_A. Exactly one of those two may be free, and the engine chooses
+(``PHRIDGE_MODEL_ANISOTROPY``): ``scale`` (default) keeps ``k_anisotropic`` free with a
+scalar sigma_A per shell; ``sigma_a`` holds ``k_anisotropic`` isotropic and fits an
+anisotropic-B modulation of sigma_A and beta (:mod:`phridge.contrib.intensity_ll.aniso_rice`).
 :func:`phridge.client.intensity.engine.IntensityFModel._assert_single_anisotropy_carrier`
-enforces this by measuring the anisotropy actually applied to ``F_calc`` and raising
-if both carriers are live -- a flag would only record the intent, not the outcome.
+raises if both of those are live, measuring the anisotropy actually applied to ``F_calc``.
+
+An earlier version of this module treated ``Sigma_W`` and ``k_anisotropic`` as the
+degenerate pair and held ``k_anisotropic`` isotropic. The directional attenuation of the
+model then had nowhere to go but sigma_A, and on strongly anisotropic data (2G38,
+Delta B about 80 A^2) the sigma_A tensor of that time saturated and the free likelihood
+fell short of the fit with ``k_anisotropic`` free.
 
 
 Parameterization

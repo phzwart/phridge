@@ -133,6 +133,7 @@ class IntensityMapMixin:
         stein: bool = True,
         stein_shells: int = 20,
         stein_draws: int = 4,
+        stein_basis: str = "resolution",
         gauss_markov: bool = True,
         gm_noise: str = "residual",
     ) -> Dict[str, Any]:
@@ -209,6 +210,7 @@ class IntensityMapMixin:
             stein=stein,
             stein_shells=stein_shells,
             stein_draws=stein_draws,
+            stein_basis=stein_basis,
             gauss_markov=gauss_markov and stein,
             gm_noise=gm_noise,
         )

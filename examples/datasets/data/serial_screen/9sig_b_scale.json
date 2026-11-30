@@ -1,0 +1,126 @@
+{
+ "pdb_id": "9sig",
+ "variant": "b",
+ "arm": "scale",
+ "r_work": 0.21,
+ "r_free": 0.2344,
+ "k_abs": 1.0691,
+ "wilson_model": null,
+ "sigma_a_tensor": false,
+ "laue": "mmm",
+ "tensor_fallback": "disabled",
+ "nll": {
+  "work": 11.826206133514262,
+  "free": 11.914735430247676
+ },
+ "dB_A": null,
+ "dB_beta": null,
+ "aniso_scale": "AnisoScale(b_cart=(-2.9064478539475136, -1.4497037299181488, 4.436437355782697, 0.2692014890591462, 0.1135820937953975, 0.30506458323171715), principal_b=(-2.9550641446770123, -1.419061942939564, 4.454411859533611), b_iso_equiv=0.02676192397234504, anisotropy=7.409476004210623, log_scale_offset=-0.001906641090223858, log_rms_residual=0.00967143263756193, n_refl=65886, source='k_anisotropic')",
+ "wilson": {},
+ "sigma_a_shell_mean": [
+  0.982,
+  0.968,
+  0.95,
+  0.932,
+  0.923,
+  0.927,
+  0.921,
+  0.907,
+  0.878,
+  0.861
+ ],
+ "sigma_a_within_shell_sd": [
+  0.0032,
+  0.0044,
+  0.0056,
+  0.0044,
+  0.0012,
+  0.0012,
+  0.0031,
+  0.0071,
+  0.0084,
+  0.0005
+ ],
+ "heights": {
+  "tweedie": {
+   "alt": {
+    "n": 20,
+    "truth": 0.539,
+    "bias": -0.352,
+    "rmse": 0.404
+   },
+   "ion": {
+    "n": 4,
+    "truth": 5.546,
+    "bias": -3.333,
+    "rmse": 3.336
+   },
+   "water": {
+    "n": 249,
+    "truth": 1.053,
+    "bias": -0.745,
+    "rmse": 0.758
+   }
+  },
+  "stein_snr": {
+   "alt": {
+    "n": 20,
+    "truth": 0.539,
+    "bias": -0.015,
+    "rmse": 0.138
+   },
+   "ion": {
+    "n": 4,
+    "truth": 5.546,
+    "bias": 0.677,
+    "rmse": 0.692
+   },
+   "water": {
+    "n": 249,
+    "truth": 1.053,
+    "bias": -0.174,
+    "rmse": 0.226
+   }
+  },
+  "stein_resolution": {
+   "alt": {
+    "n": 20,
+    "truth": 0.539,
+    "bias": -0.067,
+    "rmse": 0.129
+   },
+   "ion": {
+    "n": 4,
+    "truth": 5.546,
+    "bias": 0.164,
+    "rmse": 0.208
+   },
+   "water": {
+    "n": 249,
+    "truth": 1.053,
+    "bias": -0.241,
+    "rmse": 0.266
+   }
+  },
+  "stein_screen": {
+   "alt": {
+    "n": 20,
+    "truth": 0.539,
+    "bias": -0.095,
+    "rmse": 0.174
+   },
+   "ion": {
+    "n": 4,
+    "truth": 5.546,
+    "bias": -0.425,
+    "rmse": 0.434
+   },
+   "water": {
+    "n": 249,
+    "truth": 1.053,
+    "bias": -0.302,
+    "rmse": 0.317
+   }
+  }
+ }
+}

@@ -3849,7 +3849,7 @@ class IntensityFModel(
                 smooth_sigma_a=_env_float("PHRIDGE_SMOOTH_SIGMA_A", 1.0),
                 smooth_beta=_env_float("PHRIDGE_SMOOTH_BETA", 1.0),
                 beta_consistency_prior=_env_float("PHRIDGE_BETA_CONSISTENCY_PRIOR", 0.0),
-                sigma_a_tensor=_env_flag_enabled("PHRIDGE_SIGMA_A_TENSOR", "1"),
+                sigma_a_tensor=self.model_anisotropy == "sigma_a" and _env_flag_enabled("PHRIDGE_SIGMA_A_TENSOR", "1"),
                 sphericity=_env_float("PHRIDGE_SPHERICITY", 1.0),
                 **spatial_kw,
                 **self._spatial_sigma_a_v2_kwargs(),
@@ -4140,6 +4140,28 @@ class IntensityFModel(
         return value
 
     @property
+    def model_anisotropy(self) -> str:
+        """``"scale"`` (default) or ``"sigma_a"`` — what carries the model-side anisotropy.
+
+        Read from ``PHRIDGE_MODEL_ANISOTROPY``. The true structure factors can be attenuated
+        by direction relative to F_calc (anisotropic disorder that the atomic B factors do
+        not describe). The model enters the Rice term only through σ_A · k · |F_c|, so that
+        attenuation can be carried by the overall anisotropic scale ``k_anisotropic`` or by
+        an anisotropic-B modulation of σ_A, and the two are degenerate: exactly one is free.
+        ``"scale"`` keeps ``k_anisotropic`` free and fits no σ_A tensor; ``"sigma_a"`` holds
+        ``k_anisotropic`` isotropic and fits ΔB_A / ΔB_β. Σ_W carries the data anisotropy in
+        both cases; it divides the observations as well as the model and is degenerate with
+        neither.
+        """
+        cached = getattr(self, "_model_anisotropy", None)
+        if cached is not None:
+            return str(cached)
+        text = str(os.environ.get("PHRIDGE_MODEL_ANISOTROPY", "") or "").strip().lower()
+        value = "sigma_a" if text in ("sigma_a", "sigmaa", "tensor", "sigma_a_tensor") else "scale"
+        self._model_anisotropy = value
+        return value
+
+    @property
     def beta_mode(self) -> str:
         """``"free"`` (default) or ``"constrained"`` — how stage 2 treats β.
 
@@ -4205,9 +4227,16 @@ class IntensityFModel(
         :meth:`_assert_single_anisotropy_carrier` measures what was actually applied
         afterwards, which is what a flag cannot tell us.
         """
-        if not _wilson_carries_anisotropy(self.wilson_model):
-            return params
         out = log if log is not None else sys.stdout
+        if self.model_anisotropy != "sigma_a":
+            if _wilson_carries_anisotropy(self.wilson_model):
+                print(
+                    "[mli_quad] Σ_W carries the data anisotropy; the model-side attenuation is "
+                    "carried by the overall anisotropic scale (k_anisotropic free, no σ_A tensor). "
+                    "PHRIDGE_MODEL_ANISOTROPY=sigma_a moves it to an anisotropic-B tensor on σ_A.",
+                    file=out,
+                )
+            return params
         # The real phenix.refine scope is bulk_solvent_and_scale, which carries both
         # anisotropic_scaling and minimization_b_cart -- turning off only the first still
         # leaves the b_cart minimizer free to fit the tensor. Both have to go.
@@ -4233,9 +4262,9 @@ class IntensityFModel(
         if missing:
             note += f"; not present: {', '.join(missing)}"
         print(
-            "[mli_quad] Wilson Σ_W is anisotropic, so the overall anisotropic scale is "
-            "constrained to isotropic (the two are degenerate and the prior must carry "
-            f"the anisotropy). Scaling params: {note}. The anisotropy actually applied to "
+            "[mli_quad] σ_A carries the model-side anisotropy (ΔB_A), so the overall "
+            "anisotropic scale is constrained to isotropic (the two are degenerate: the model "
+            f"enters only as σ_A·k·|F_c|). Scaling params: {note}. The anisotropy actually applied to "
             "F_calc is verified after scaling, so a missing flag fails loudly rather than "
             "double-fitting.",
             file=out,
@@ -4243,14 +4272,15 @@ class IntensityFModel(
         return params
 
     def _assert_single_anisotropy_carrier(self, log: Any = None) -> None:
-        """Raise if Σ_W and ``k_anisotropic`` are both carrying anisotropy.
+        """Raise if ``k_anisotropic`` and the σ_A tensor are both carrying anisotropy.
 
+        The model enters the Rice term only through σ_A · k · |F_c|, so an anisotropic
+        ``k_anisotropic`` and an anisotropic-B modulation of σ_A are degenerate. Σ_W is not
+        part of this degeneracy: it normalizes the observations as well as the model.
         Measures the anisotropy actually applied to F_calc rather than trusting the flag
-        we set, because a flag records the intent and this records the outcome. Both
-        carriers live is the one error mode that produces a well-fitting, uninterpretable
-        pair of anisotropy parameters, so it raises instead of warning.
+        set, because a flag records the intent and this records the outcome.
         """
-        if not _wilson_carries_anisotropy(self.wilson_model):
+        if self.model_anisotropy != "sigma_a" or not _env_flag_enabled("PHRIDGE_SIGMA_A_TENSOR", "1"):
             return
         from phridge.contrib.intensity_ll.wilson import ANISO_NEGLIGIBLE_DELTA_B
 
@@ -4260,17 +4290,15 @@ class IntensityFModel(
         if applied.anisotropy <= ANISO_NEGLIGIBLE_DELTA_B:
             return
         raise ValueError(
-            "Wilson Σ_W and the overall scale both carry anisotropy: wilson_model="
-            f"'{self.wilson_model}' but the applied k_anisotropic still spans "
+            "The overall scale and the σ_A tensor both carry the model-side anisotropy: "
+            f"PHRIDGE_MODEL_ANISOTROPY=sigma_a but the applied k_anisotropic still spans "
             f"{applied.anisotropy:.3f} A**2 between principal values (limit "
-            f"{ANISO_NEGLIGIBLE_DELTA_B} A**2). These two are degenerate — fitting both "
-            "gives a good fit and two individually meaningless tensors.\n"
+            f"{ANISO_NEGLIGIBLE_DELTA_B} A**2). The model enters the likelihood only as "
+            "σ_A·k·|F_c|, so the two are degenerate.\n"
             "  Fix: set bulk_solvent_and_scale.anisotropic_scaling=False and "
             "bulk_solvent_and_scale.minimization_b_cart=False in the refinement "
             "parameters (phridge sets these automatically when it can reach the params "
-            "object; this error means it could not).\n"
-            "  Escape hatch: PHRIDGE_WILSON_MODEL=isotropic reverts to a scalar Σ_W, at "
-            "the cost of directionally biased data%, beta and map coefficients."
+            "object; this error means it could not), or use PHRIDGE_MODEL_ANISOTROPY=scale."
         )
 
     def _report_aniso_scale(self, log: Any = None) -> None:
@@ -4281,10 +4309,16 @@ class IntensityFModel(
         if aniso is None:
             return
         out = log if log is not None else sys.stdout
-        carried = _wilson_carries_anisotropy(self.wilson_model)
-        label = "F_calc scale, held isotropic" if carried else "global scaling"
+        held = self.model_anisotropy == "sigma_a"
+        label = "F_calc scale, held isotropic (σ_A tensor carries the model anisotropy)" if held else "global scaling"
         print(f"[mli_quad] {label}: {format_aniso_scale_summary(aniso)}", file=out)
-        if carried:
+        if held:
+            print(
+                "[mli_quad] note: F_model carries no anisotropy in this mode, so R factors are "
+                "not comparable with runs where it does; compare the NLL journal instead.",
+                file=out,
+            )
+        if _wilson_carries_anisotropy(self.wilson_model):
             # Zeros on the line above are the constraint, not a failed fit. Print the
             # tensor that does carry the anisotropy right beside it.
             p = getattr(self, "_sigma_wilson_params", None) or {}

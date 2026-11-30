@@ -81,7 +81,17 @@ class IntensityMapOptions(BaseModel):
     stein_shells: int = Field(
         default=20,
         ge=1,
-        description="Equal-count resolution shells for the Stein response (by d*^2; by sigma_A when no d is given).",
+        description="Equal-count bins for the Stein response (see stein_basis).",
+    )
+    stein_basis: Literal["resolution", "snr"] = Field(
+        default="resolution",
+        description=(
+            "What the Stein response is binned on. 'resolution' (default): d*^2 shells (sigma_A "
+            "when no d is given). 'snr': the noise-to-prior ratio sigma_Z / (1 - sigma_A^2) in "
+            "normalized units, so directions of different strength are not averaged together. "
+            "On 2G38 (strongly anisotropic) and 9SIG it did not improve omit heights consistently "
+            "(better for 9SIG waters, worse for 2G38 waters and the 9SIG iron), so it is opt-in."
+        ),
     )
     stein_draws: int = Field(
         default=4,
@@ -529,7 +539,12 @@ def intensity_map_coefficients(
         from phridge.contrib.intensity_ll.stein import equal_count_shells, stein_response
 
         okn = ok.cpu().numpy()
-        if d_spacings is not None:
+        if opts.stein_basis == "snr":
+            sa_np = sA_n.detach().cpu().numpy().astype(np.float64)
+            sz_np = sZ.detach().cpu().numpy().astype(np.float64)
+            key = np.log(np.maximum(sz_np, 1e-12) / np.maximum(1.0 - sa_np**2, 1e-6))
+            shell_basis = "noise_to_prior"
+        elif d_spacings is not None:
             d = np.asarray(d_spacings, dtype=np.float64)
             key, shell_basis = 1.0 / np.maximum(d, 1e-12) ** 2, "d_star_sq"
         else:

@@ -89,11 +89,10 @@ def _directional_problem(seed=0, n=4000, k_z=0.35):
     from phridge.contrib.intensity_ll.wilson import reciprocal_cartesian
 
     s_cart = reciprocal_cartesian(crystal.unit_cell, hkl)
-    s_hat = ar.unit_directions(s_cart)
-    a = np.diag([-0.5 * k_z, -0.5 * k_z, k_z])
-    quad = ar.quadratic_form(s_hat, np.eye(3) + a)
+    # planted anisotropic attenuation of sigma_A: dB = k_z * diag(-25, -25, 50) A^2
+    db = k_z * np.diag([-25.0, -25.0, 50.0])
     ss = np.sum(s_cart**2, axis=1)
-    sa = np.clip(0.82 * np.sqrt(quad), 0.15, 0.98)
+    sa = np.clip(0.82 * ar.attenuation(s_cart, db, 0.25), 0.15, 0.98)
     sw = 150.0 * np.exp(-8.0 * ss)
     fc = np.sqrt(sw) * (0.7 + 0.5 * rng.random(n))
     i_true = (sa * fc) ** 2
@@ -136,12 +135,12 @@ def _fit(p, **kw):
 def test_a_zero_reproduces_the_scalar_shell_nll():
     p = _directional_problem(seed=1, n=2500, k_z=0.0)
     off = _fit(p, sigma_a_tensor=False)
-    # A huge sphericity prior holds M at I; the shells can still move.
+    # A huge sphericity prior holds dB at 0; the shells can still move.
     on = _fit(p, sigma_a_tensor=True, sphericity=1e6)
     assert on["sigma_a_params"]["sigma_a_tensor"] is True
-    ev = on["sigma_a_params"]["M_A"]["eigenvalues"]
-    assert max(ev) - min(ev) < 0.05
-    # Same shells, same M ≈ I → the per-reflection σ_A cannot wander far.
+    ev = on["sigma_a_params"]["dB_A"]["eigenvalues"]
+    assert max(ev) - min(ev) < 0.5
+    # Same shells, dB ≈ 0 → the per-reflection σ_A cannot wander far.
     rms = float(np.sqrt(np.mean((np.asarray(on["sigma_a"]) - np.asarray(off["sigma_a"])) ** 2)))
     assert rms < 0.05
 
@@ -153,11 +152,12 @@ def test_recovers_a_planted_z_stretch():
     params = out["sigma_a_params"]
     assert params["sigma_a_tensor"] is True
     assert params["n_tensor_params"] == 10
-    ev = np.asarray(params["M_A"]["eigenvalues"], dtype=np.float64)
-    # Planted M eigenvalues are 0.8, 0.8, 1.4 — the largest should be along z
-    # (direction cosines vs a*, b*, c*; c* is the third axis).
-    assert ev[-1] > ev[0] + 0.05
-    cos = np.asarray(params["M_A"]["direction_cosines"], dtype=np.float64)
+    ev = np.asarray(params["dB_A"]["eigenvalues"], dtype=np.float64)
+    # Planted dB eigenvalues are -10, -10, +20 A^2 — the largest should be along z
+    # (direction cosines vs a*, b*, c*; c* is the third axis) and of the planted size.
+    assert ev[-1] > ev[0] + 15.0
+    assert 10.0 < ev[-1] < 30.0
+    cos = np.asarray(params["dB_A"]["direction_cosines"], dtype=np.float64)
     # Row of the largest eigenvalue: |cos| against a*, b*, c*.
     assert cos[-1, 2] > 0.6
 

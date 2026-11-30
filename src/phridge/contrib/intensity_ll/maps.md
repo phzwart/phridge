@@ -176,57 +176,30 @@ $$
 with solvent and scales of the **full** refined model held fixed (no per-window
 mask recompute).
 
-### Anisotropic Wilson normalization: exactly one anisotropy carrier is free
+### Anisotropic Wilson normalization and the model-side anisotropy
 
-$\Sigma_W$ is fitted as a tensor, $\Sigma_0\exp(-\tfrac12\,\mathbf{s}^{\mathsf T} B\,\mathbf{s})$
-with $\mathbf{s}=O^{-\mathsf T}\mathbf{h}$ the Cartesian reciprocal vector — **this is the
-default** (`PHRIDGE_WILSON_MODEL=anisotropic`), because real data are anisotropic and a
-scalar normalization is a modelling error rather than a conservative choice. The isotropic
-form $\Sigma_0\exp(-\tfrac12 B_W s^2)$ remains available on request. See
-[`wilson.py`](wilson.py) for the parameterization.
+$\Sigma_W$ is fitted with a direction dependence. The default form, `binned` (`PHRIDGE_WILSON_MODEL` unset or `binned`), keeps each resolution bin's mean intensity and adds one global traceless B tensor. The single smooth curve $\Sigma_0\exp(-\tfrac12\,\mathbf{s}^{\mathsf T} B\,\mathbf{s})$ (`anisotropic`) and the scalar form (`isotropic`) must be asked for. See [`wilson.py`](wilson.py) for the parameterization.
 
-The one automatic exception is identifiability: six components need reflection directions
-that span the sphere, so a set confined to a line, a plane or a narrow cone falls back to
-the scalar and records why in `sigma_wilson_params["wilson_fallback"]`, rather than
-reporting a tensor whose unconstrained directions are arbitrary.
+The one automatic exception is identifiability: six components need reflection directions that span the sphere. A set confined to a line, a plane or a narrow cone falls back to the scalar and records why in `sigma_wilson_params["wilson_fallback"]`.
 
-**Design decision.** An anisotropic $\Sigma_W$ and `f_model`'s `k_anisotropic` are
-*degenerate*: both absorb the same directional falloff, so fitting both yields a good
-fit and two individually meaningless tensors. Exactly one may be free, and it must be
-the normalization, because $\Sigma_W$ is the **prior** and three downstream quantities
-are only interpretable if the prior describes the observations' directional falloff:
+**Two anisotropies, one degeneracy.** $\Sigma_W$ describes how the *data* fall off by direction. It is the prior, and $\sigma_Z=\sigma_I/(\varepsilon\Sigma_W)$, `data%`, $\beta=\Sigma_W(1-\sigma_A^2)$ and the posterior weights are only interpretable if it does. The true structure factors can also be attenuated by direction relative to $F_{\mathrm{calc}}$, which is a property of the model. $\Sigma_W$ divides the observations as well as the model:
 
-1. $\sigma_Z=\sigma_I/(\varepsilon\Sigma_W)$ and hence the reported `data%`, otherwise
-   too high in weak directions and too low in strong ones;
-2. the prior variance $\beta=\Sigma_W(1-\sigma_A^2)$, mis-priced the same way, which
-   biases the per-reflection posterior weights and so the map coefficients
-   *directionally*;
-3. the per-shell $\sigma_A(s)$, a scalar, which otherwise absorbs the residual as
-   "model error".
+$$Z_o = I/(\varepsilon\Sigma_W)$$
 
-With the prior carrying it, `k_anisotropic` has nothing legitimate left to carry, so it
-is constrained to isotropic and the constraint is logged. Concretely, both
-`bulk_solvent_and_scale.anisotropic_scaling` and
-`bulk_solvent_and_scale.minimization_b_cart` are set to `False` — clearing only the first
-leaves the `b_cart` minimizer free to fit the tensor anyway. Because the default is now
-anisotropic, this happens on every run. The guard measures the anisotropy *actually
-applied* to $F_{\mathrm{calc}}$ after scaling and raises if both carriers are live — a
-flag records the intent, not the outcome, and across mmtbx versions setting one is
-best-effort.
+$$E_C = k|F_c|/\sqrt{\varepsilon\Sigma_W}$$
 
-**Centric normalization is already correct and needs no factor.** The Wilson mean is
-$\varepsilon\Sigma$ for both parities; only the variance differs (1 acentric, 2
-centric). The centric factor therefore belongs in the likelihood's centric branch and
-*not* in $Z=I/(\varepsilon\Sigma)$. Verified numerically: the stage-1 NLL minimizes at
-the true $\Sigma$ for pure-acentric and pure-centric sets alike, and the fitted tensor
-does not move when centrics are excluded (`test_centrics_do_not_drive_the_tensor`). Had
-the factor leaked into the normalization, a tensor fit would have absorbed the
-acentric/centric imbalance into $B$.
+It is therefore not degenerate with `k_anisotropic`, which scales the model alone. The model enters the Rice term only through $\sigma_A k |F_c|$, so the degenerate pair is `k_anisotropic` and a directional $\sigma_A$. Exactly one of them is free (`PHRIDGE_MODEL_ANISOTROPY`):
 
-**Gauge.** $\Sigma_0$ and $\mathrm{tr}\,B$ are partially degenerate, so reporting fixes
-the convention: the eigen-decomposition, with $B_{\mathrm{iso}}=\mathrm{tr}B/3$ and the
-comparable anisotropy $\Delta B=\lambda_{\max}-\lambda_{\min}$ separated. Raw $B$
-components are basis-dependent and are not the primary output.
+* `scale` (default): `k_anisotropic` free, scalar $\sigma_A$ and $\beta$ per shell;
+* `sigma_a`: `k_anisotropic` held isotropic (both `bulk_solvent_and_scale.anisotropic_scaling` and `minimization_b_cart` set to `False`) and an anisotropic-B modulation of $\sigma_A$ and $\beta$ fitted ([`aniso_rice.py`](aniso_rice.py)):
+
+$$\sigma_A(h) = \sigma_{A,k}\exp(-\tfrac14\,\mathbf{s}^{\mathsf T}\Delta B_A\,\mathbf{s})$$
+
+$$\beta(h) = \beta_k\exp(-\tfrac12\,\mathbf{s}^{\mathsf T}\Delta B_\beta\,\mathbf{s})$$
+
+$\Delta B$ is traceless, Laue-restricted and unbounded. The guard measures the anisotropy *actually applied* to $F_{\mathrm{calc}}$ after scaling and raises if `k_anisotropic` and the $\sigma_A$ tensor are both live.
+
+An earlier version treated $\Sigma_W$ and `k_anisotropic` as the degenerate pair and held the scale isotropic. The model-side attenuation then fell on a $\sigma_A$ modulation of the form $\sqrt{\hat s^{\mathsf T} M \hat s}$ over unit directions, bounded by tanh. That form is constant along each direction, cannot follow a falloff that grows with resolution, and saturated on 2G38.
 
 ### Free $\beta$: the intercept is a parameter, not a constraint
 
