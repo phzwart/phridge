@@ -589,3 +589,23 @@ proportion to |F_model|): |F_model| explains 92% of their difference from the su
 8.8 Å and 37–50% at 2.6–3 Å. Read as: the residual against σ_A·F keeps a share of the model
 wherever the crystals agree with it better than the Gaussian error model assumes; the
 controls carry the same term, so subtracting their coefficients cancels it whatever σ_A is.
+
+Follow-up checks (medians over the 12 hits, background sd / ligand z):
+
+| Variant | Background sd | z |
+|---|---|---|
+| hit minus controls' mean coefficients | 0.033 | 3.55 |
+| likelihood, D = 0.5 | 0.044 | 2.83 |
+| … with a per-shell \|F_model\| term projected out | 0.043 | 2.85 |
+| … Stein response per (shell × σ(I)) cell instead of per shell | 0.045 | 2.77 |
+| … raw (unprojected) ground state in the model | 0.046 | 2.40 |
+| … minus the matched null (controls' mean residual, leave-one-out basis) | 0.032 | 3.51 |
+
+Ten controls run through the same augmented model, each with a basis built without it,
+have a common mean residual of rms 70–141 per shell against a noise expectation of 5–7:
+the augmented model leaves the same systematic residual in every crystal (for the
+subtraction route the controls' mean residual is at the noise level, 3.4–4.4). Subtracting
+it from the hits' likelihood event coefficients recovers the subtraction route's
+background and contrast. The residual is mostly shaped like the model at low resolution:
+D = σ_A moves from 0.94 to 0.98 once the ground state is in the model, which shifts the
+D·F term along the model phase.

@@ -93,7 +93,8 @@ def _target(m, fmod: np.ndarray) -> tuple[float, float, np.ndarray]:
 
 
 def likelihood_fit(d: str, B: dict, r: int, n_rounds: int = 3, atom_shell_scale: bool = False,
-                   fixed_d: Optional[float] = None, power_match: bool = False) -> dict:
+                   fixed_d: Optional[float] = None, power_match: bool = False,
+                   sz_bins: int = 0, mtz_dir: Path = HIT_DIR) -> dict:
     """Ground state and r components as partial structure factors, fitted in the likelihood.
 
     F = F_atoms + k_total * D_s * (G_0 + sum_j a_j G_j), with G_0 the control ground state and
@@ -108,7 +109,7 @@ def likelihood_fit(d: str, B: dict, r: int, n_rounds: int = 3, atom_shell_scale:
 
     from phridge.client.intensity.cli import from_files
 
-    m = from_files(str(REF), str(HIT_DIR / d / f"{d}_original.mtz"), target="intensity", device="cpu",
+    m = from_files(str(REF), str(mtz_dir / d / f"{d}_original.mtz"), target="intensity", device="cpu",
                    use_bulk_solvent=True, d_min=2.5)
     m.estimate_sigma_a()
     io = m.i_obs
@@ -172,6 +173,29 @@ def likelihood_fit(d: str, B: dict, r: int, n_rounds: int = 3, atom_shell_scale:
     tw, tf, _ = _target(m, np.asarray(m.f_model.data()))
     resd = m.compute_all_map_coefficients(gauss_markov=False)
     stein = np.asarray(resd["stein_difference"].data(), np.complex128)
+    if sz_bins:
+        # Stein response per (resolution shell x sigma(I) quantile) cell instead of per shell:
+        # a reflection's response depends on its own signal-to-noise against the prior
+        import torch
+
+        from phridge.contrib.intensity_ll.stein import stein_response
+
+        Fm = np.asarray(m.f_model.data(), np.complex128)
+        ph_m = Fm / np.maximum(np.abs(Fm), 1e-300)
+        eps = np.asarray(io.epsilons().data().as_double(), np.float64)
+        sc = np.sqrt(eps * np.asarray(m.mean_i_per_refl, np.float64))
+        c = np.real(np.asarray(resd["difference"].data(), np.complex128) * np.conj(ph_m)) / sc
+        sZ = np.asarray(io.sigmas(), np.float64) / sc**2
+        Ec = np.abs(Fm) / sc
+        sh10 = equal_count_shells(1 / d_sp**2, 10)
+        cell = np.zeros(n, np.int64)
+        for k in range(10):
+            q = sh10 == k
+            cell[q] = k * sz_bins + equal_count_shells(sZ[q], sz_bins)
+        T = lambda a, dt=torch.float64: torch.as_tensor(a, dtype=dt)  # noqa: E731
+        R = stein_response(T(Ec), T(np.asarray(m.sigma_a_per_refl, np.float64)), T(sZ),
+                           T(np.asarray(io.centric_flags().data(), bool), torch.bool), cell, None).response.numpy()
+        stein = (c / np.maximum(R, 1e-3)) * sc * ph_m
     out_c = np.zeros(B["keys"].size, complex)
     out_c[ci[have]] = stein[have]
     return {"coef_common": out_c, "a": p[:r].round(3).tolist(), "D_shell": p[r:r + 10].round(3).tolist(),
