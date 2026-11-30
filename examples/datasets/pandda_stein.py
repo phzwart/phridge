@@ -46,8 +46,12 @@ from examples.datasets.mac1_series import REF, WORK
 OUT = Path(__file__).resolve().parent / "data" / "pandda_stein"
 
 
+D_MIN = 2.5
+
+
 def _gridding(cs, d_min: float = 2.5):
-    return maptbx.crystal_gridding(cs.unit_cell(), d_min=d_min, resolution_factor=1 / 3,
+    """d_min/3 sampling, but no finer than PanDDA's default 0.5 A grid (memory at high resolution)."""
+    return maptbx.crystal_gridding(cs.unit_cell(), d_min=d_min, resolution_factor=max(1 / 3, 0.5 / d_min),
                                    space_group_info=cs.space_group_info())
 
 
@@ -56,7 +60,7 @@ def _map_from(indices, coeffs: np.ndarray, cs, g) -> np.ndarray:
 
     ms = miller.set(cs, flex.miller_index([tuple(int(v) for v in r) for r in indices]), anomalous_flag=False)
     a = ms.array(data=flex.complex_double(np.ascontiguousarray(coeffs)))
-    a = a.resolution_filter(d_min=2.5)
+    a = a.resolution_filter(d_min=D_MIN)
     f = a.fft_map(crystal_gridding=g)
     f.apply_volume_scaling()
     return f.real_map_unpadded().as_numpy_array().astype(np.float32)
@@ -75,21 +79,39 @@ def stein_map(npz: Path, cs, g, key: str = "stein_full") -> np.ndarray:
 
 def _blobs(z: np.ndarray, mask: np.ndarray, voxel_vol: float, cut: float = 2.5, peak: float = 3.0,
            min_vol: float = 10.0) -> list[np.ndarray]:
+    """Connected blobs of z > cut (26-connectivity, periodic), kept if volume >= min_vol and peak >= peak."""
     from scipy import ndimage
 
     lab, n = ndimage.label((z > cut) & mask, structure=np.ones((3, 3, 3)))
-    # periodic wrap: merge labels touching across faces
-    for ax in range(3):
-        a = np.take(lab, 0, axis=ax)
-        b = np.take(lab, -1, axis=ax)
-        for u, v in set(zip(a[(a > 0) & (b > 0)].tolist(), b[(a > 0) & (b > 0)].tolist())):
-            if u != v:
-                lab[lab == v] = u
+    if n == 0:
+        return []
+    parent = np.arange(n + 1)
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for ax in range(3):                       # union labels touching across periodic faces
+        a_, b_ = np.take(lab, 0, axis=ax), np.take(lab, -1, axis=ax)
+        both = (a_ > 0) & (b_ > 0)
+        for u, v in set(zip(a_[both].tolist(), b_[both].tolist())):
+            ru, rv = find(u), find(v)
+            if ru != rv:
+                parent[rv] = ru
+    root = np.array([find(i) for i in range(n + 1)])
+    flat = root[lab.ravel()]
+    vox = np.flatnonzero(flat)
+    order = np.argsort(flat[vox], kind="stable")
+    vox = vox[order]
+    labs = flat[vox]
+    cuts = np.flatnonzero(np.diff(labs)) + 1
+    zf = z.ravel()
     out = []
-    for k in np.unique(lab[lab > 0]):
-        sel = lab == k
-        if sel.sum() * voxel_vol >= min_vol and z[sel].max() >= peak:
-            out.append(np.flatnonzero(sel.ravel()))
+    for grp in np.split(vox, cuts):
+        if grp.size * voxel_vol >= min_vol and zf[grp].max() >= peak:
+            out.append(grp)
     return out
 
 
@@ -110,13 +132,16 @@ def _one_minus_bdc(rho: np.ndarray, mu: np.ndarray, mask: np.ndarray, blob: np.n
     return round(1 - best_b, 2)
 
 
-def run(families: list[str]) -> dict:
+def run(families: list[str], d_min: float = 2.5, ctrl_work: Path = WORK, hit_work: Path = HIT_DIR / "coef",
+        out_name: str = "pandda_stein.json") -> dict:
     from phridge.contrib.intensity_ll.maxent import distance_to_sites, grid_cart
 
     OUT.mkdir(parents=True, exist_ok=True)
     ref = iotbx.pdb.input(file_name=str(REF))
     cs = ref.crystal_symmetry()
-    g = _gridding(cs)
+    global D_MIN
+    D_MIN = d_min
+    g = _gridding(cs, d_min)
     n_real = g.n_real()
     h = ref.construct_hierarchy()
     prot = np.asarray(h.select(h.atom_selection_cache().selection("protein")).atoms().extract_xyz())
@@ -139,18 +164,21 @@ def run(families: list[str]) -> dict:
     for fam in families:
         key = {"stein": "stein_full", "fw": "fw_full"}.get(fam)
         load = (lambda d, base: fwt_map(base / d / f"{d}_dimple_refined.mtz", cs, g)) if fam == "fwt" else \
-            (lambda d, base, key=key: stein_map((WORK if base == DMSO else HIT_DIR / "coef") / f"{d}.npz", cs, g, key))
-        G = np.stack([load(d, DMSO) for d in ctrl])                      # ground-state maps
+            (lambda d, base, key=key: stein_map((ctrl_work if base == DMSO else hit_work) / f"{d}.npz", cs, g, key))
+        # masked storage: only voxels inside the protein mask are kept per dataset
+        midx = np.flatnonzero(mask.ravel())
+        G = np.stack([load(d, DMSO).ravel()[midx] for d in ctrl]).astype(np.float32)
         mu0 = G.mean(0)
-        # scale every map to the ground-state mean over the mask
+
         def scaled(r):
-            k = float((r[mask] * mu0[mask]).sum() / (r[mask] ** 2).sum())
-            return r * k
+            k = float((r * mu0).sum() / (r**2).sum())
+            return (r * k).astype(np.float32)
+
         G = np.stack([scaled(r) for r in G])
-        S, S2 = G.sum(0), (G.astype(np.float64) ** 2).sum(0)
+        S, S2 = G.astype(np.float64).sum(0), (G.astype(np.float64) ** 2).sum(0)
         K = G.shape[0]
 
-        def stats(rho, exclude=None):
+        def stats(exclude=None):
             if exclude is not None:
                 s, s2, k = S - G[exclude], S2 - G[exclude].astype(np.float64) ** 2, K - 1
             else:
@@ -159,32 +187,36 @@ def run(families: list[str]) -> dict:
             var = np.maximum(s2 / k - mu**2, 0) * k / (k - 1)
             return mu, var
 
-        # dataset uncertainties of the ground-state maps (each against the others)
         su = []
         for i in range(K):
-            mu, _ = stats(G[i], exclude=i)
-            dlt = (G[i] - mu)[mask]
+            mu, _ = stats(exclude=i)
+            dlt = G[i] - mu
             su.append(1.4826 * np.median(np.abs(dlt - np.median(dlt))))
         su = np.array(su)
         su_mean2 = float(np.mean(su**2))
 
-        def zmap(rho, exclude=None):
-            mu, var = stats(rho, exclude)
-            dlt = (rho - mu)[mask]
+        def full(v: np.ndarray) -> np.ndarray:
+            out_ = np.zeros(mask.size, np.float32)
+            out_[midx] = v
+            return out_.reshape(mask.shape)
+
+        def zmap(rho_m, exclude=None):
+            mu, var = stats(exclude)
+            dlt = rho_m - mu
             sig_u = 1.4826 * np.median(np.abs(dlt - np.median(dlt)))
             sig_s = np.sqrt(np.maximum(var - su_mean2, 0))
-            z = np.zeros_like(rho, dtype=np.float32)
-            z[mask] = ((rho - mu)[mask] / np.sqrt(sig_s[mask] ** 2 + sig_u**2)).astype(np.float32)
-            return z, mu, sig_u
+            return full(dlt / np.sqrt(sig_s**2 + sig_u**2)), mu, sig_u
 
+        print(f"  {fam}: ground state built ({K} maps, {midx.size} masked voxels)", flush=True)
         res = {"controls": [], "hits": []}
         for i, d in enumerate(ctrl):
             z, _, _ = zmap(G[i], exclude=i)
             bl = _blobs(z, mask, voxel_vol)
             res["controls"].append({"id": d, "n_events": len(bl), "z_max": round(float(z[mask].max()), 2)})
         for d in hits:
-            rho = scaled(load(d, HIT_DIR))
-            z, mu, sig_u = zmap(rho)
+            rho_m = scaled(load(d, HIT_DIR).ravel()[midx])
+            z, mu_m, sig_u = zmap(rho_m)
+            rho, mu = full(rho_m), full(mu_m)
             bl = _blobs(z, mask, voxel_vol)
             lig_xrs, lig_xyz, _ = _ligand_xrs(d, cs)
             dl = distance_to_sites(lig_xyz, cs, n_real).ravel()
@@ -222,7 +254,8 @@ def run(families: list[str]) -> dict:
             print(f"   {h_['id']} found {h_['found']!s:<5} events {h_['n_events']:2d}  ligand z mean {h_['ligand_z_mean']:5.2f} "
                   f"max {h_['ligand_z_max']:5.2f}  1-BDC {h_.get('one_minus_bdc')} (deposit {h_['pandda_deposit_one_minus_bdc']})",
                   flush=True)
-    (OUT / "pandda_stein.json").write_text(json.dumps(out, indent=1) + "\n")
+    out["d_min"] = d_min
+    (OUT / out_name).write_text(json.dumps(out, indent=1) + "\n")
     return out
 
 
@@ -230,8 +263,14 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="PanDDA-style analysis: Stein maps vs 2mFo-DFc input")
     p.add_argument("--families", nargs="*", default=["fwt", "fw", "stein"],
                    help="fwt: Dimple-refined 2mFo-DFc; fw: French-Wilson 2mFo-DFc on the common model; stein")
+    p.add_argument("--d-min", type=float, default=2.5, dest="d_min")
     args = p.parse_args(argv)
-    run(args.families)
+    if args.d_min == 2.5:
+        run(args.families)
+    else:
+        tag = f"{args.d_min:g}"
+        run(args.families, args.d_min, WORK.parent / f"mac1_series_{tag}", HIT_DIR / f"coef_{tag}",
+            f"pandda_stein_{tag}.json")
     return 0
 
 

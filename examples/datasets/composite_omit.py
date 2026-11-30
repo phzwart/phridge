@@ -37,7 +37,7 @@ import numpy as np
 from examples.datasets.deposited_intensities import fetch
 from examples.datasets.maxent_screen import _grid_map
 from examples.datasets.stein_ligand_benchmark import NOT_H, _sel, french_wilson_maps
-from examples.datasets.weak_data_screen import SOLVENT, _cc, _local
+from examples.datasets.weak_data_screen import _cc, _local
 
 
 def _owner(prot_xyz: np.ndarray, group: np.ndarray, cs, n_real, r_own: float):
@@ -49,6 +49,27 @@ def _owner(prot_xyz: np.ndarray, group: np.ndarray, cs, n_real, r_own: float):
     d, idx = cKDTree(exp).query(grid_cart(cs, n_real), k=1, distance_upper_bound=50.0)
     own = np.where(d <= r_own, group[idx % len(prot_xyz)], -1)
     return own.reshape(n_real), d.reshape(n_real)
+
+
+def paired(row: dict, n_boot: int = 2000, seed: int = 0) -> dict:
+    """Per-residue paired comparison of Stein against each French–Wilson family: fraction of
+    residues where Stein's local correlation is higher, and the median difference, with
+    bootstrap 95% intervals over residues."""
+    rng = np.random.default_rng(seed)
+    st = row["stein"]["per_residue"]
+    out = {}
+    for other in ("fw", "fw_clip"):
+        o = row[other]["per_residue"]
+        keys = [k for k in st if st[k] is not None and o.get(k) is not None]
+        dlt = np.array([st[k] - o[k] for k in keys])
+        idx = rng.integers(0, dlt.size, (n_boot, dlt.size))
+        wins = (dlt[idx] > 0).mean(1)
+        meds = np.median(dlt[idx], 1)
+        out[other] = {"n_residues": int(dlt.size), "win_rate": round(float((dlt > 0).mean()), 3),
+                      "win_ci": [round(float(np.quantile(wins, q)), 3) for q in (0.025, 0.975)],
+                      "median_diff": round(float(np.median(dlt)), 4),
+                      "diff_ci": [round(float(np.quantile(meds, q)), 4) for q in (0.025, 0.975)]}
+    return out
 
 
 def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, float, str]], clip: float = 10.0,
@@ -65,9 +86,9 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
     pdb_inp = iotbx.pdb.input(file_name=str(pdb_path))
     h = pdb_inp.construct_hierarchy()
     cs = pdb_inp.crystal_symmetry()
-    expr = " or ".join(f"resname {r}" for r in SOLVENT)
-    stripped = out_dir / f"{pdb_id}_nosolvent.pdb"
-    hs = h.select(_sel(h, f"not ({expr}) and {NOT_H}"))
+    # omit everything that is not protein (waters, ions, ligands, additives) throughout
+    stripped = out_dir / f"{pdb_id}_protein.pdb"
+    hs = h.select(_sel(h, f"protein and {NOT_H}"))
     hs.write_pdb_file(str(stripped), crystal_symmetry=cs)
 
     m = from_files(str(stripped), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
@@ -114,7 +135,7 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
         print(f"  omit group {g + 1}/{n_groups}: {int((group == g).sum())} atoms, mean sigma_A {sa_means[-1]:.3f}, "
               f"{time.time() - t0:.0f}s", flush=True)
 
-    g_ = maptbx.crystal_gridding(cs.unit_cell(), d_min=float(d.min()), resolution_factor=1 / 3,
+    g_ = maptbx.crystal_gridding(cs.unit_cell(), d_min=float(d.min()), resolution_factor=min(0.5, max(1 / 3, 0.4 / float(d.min()))),
                                  space_group_info=cs.space_group_info())
     n_real = g_.n_real()
     own, dist = _owner(sites, group, cs, n_real, r_own)
@@ -141,10 +162,14 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
         truth = _grid_map(fc_true.select(sel_t), cs, n_real)
         row = {"window": label, "n_refl": int(((d >= lo) & (d <= hi)).sum())}
         for name, lst in coeffs.items():
-            maps = [_grid_map(arr(c, lo, hi), cs, n_real) for c in lst]
-            comp = np.mean(maps, axis=0)
-            for gi in range(n_groups):
-                comp[own == gi] = maps[gi][own == gi]
+            # built incrementally: mean of all omit maps outside the protein, owner's map inside
+            acc = np.zeros(tuple(n_real), np.float64)
+            comp = np.zeros(tuple(n_real), np.float64)
+            for gi, c in enumerate(lst):
+                mg = _grid_map(arr(c, lo, hi), cs, n_real)
+                acc += mg
+                comp[own == gi] = mg[own == gi]
+            comp[own < 0] = acc[own < 0] / len(lst)
             loc = _local(comp, cs, sites, 1.5)
             loc_t = _local(truth, cs, sites, 1.5)
             per_res = {}
@@ -159,12 +184,18 @@ def run(pdb_id: str, out_dir: Path, n_groups: int, windows: list[tuple[float, fl
                          "res_cc_median": round(float(np.nanmedian(list(per_res.values()))), 3),
                          "res_cc_low_b": round(float(np.nanmedian(lo_b)), 3),
                          "res_cc_high_b": round(float(np.nanmedian(hi_b)), 3),
-                         "res_cc_q10": round(float(np.nanquantile(list(per_res.values()), 0.1)), 3)}
+                         "res_cc_q10": round(float(np.nanquantile(list(per_res.values()), 0.1)), 3),
+                         "per_residue": {"/".join(str(x) for x in k): (round(v, 4) if np.isfinite(v) else None)
+                                         for k, v in per_res.items()}}
         rows.append(row)
         print(f"{pdb_id} {label:<16} " + "  ".join(
             f"{k}: cell {row[k]['cc_cell']:.3f} prot {row[k]['cc_protein']:.3f} res {row[k]['res_cc_median']:.3f} "
             f"(lowB {row[k]['res_cc_low_b']:.3f} highB {row[k]['res_cc_high_b']:.3f} q10 {row[k]['res_cc_q10']:.3f})"
             for k in coeffs), flush=True)
+        row["paired"] = paired(row)
+        print("    paired, Stein vs " + "; ".join(f"{k}: win {v['win_rate']:.2f} [{v['win_ci'][0]:.2f}, {v['win_ci'][1]:.2f}], "
+                                                f"median dCC {v['median_diff']:+.4f} [{v['diff_ci'][0]:+.4f}, {v['diff_ci'][1]:+.4f}]"
+                                                for k, v in row["paired"].items()), flush=True)
     out = {"pdb_id": pdb_id, "n_groups": n_groups, "r_own": r_own, "n_sigma_clipped": int((~keep).sum()),
            "sigma_a_mean_per_omit": np.round(sa_means, 4).tolist(), "residue_b_median": round(b_med, 2),
            "windows": rows, "seconds": round(time.time() - t0, 1)}
@@ -176,12 +207,17 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Composite omit maps: French–Wilson vs Stein")
     p.add_argument("ids", nargs="*", default=["9rrl"])
     p.add_argument("--groups", type=int, default=20)
+    p.add_argument("--windows", choices=["all", "series"], default="series",
+                   help="all: full data only; series: the 9rrl cutoff series")
     p.add_argument("--out", default=str(Path(__file__).resolve().parent / "data" / "composite_omit"))
     args = p.parse_args(argv)
-    windows = [(2.27, 999.0, "d >= 2.27"), (1.85, 999.0, "d >= 1.85"), (0.0, 999.0, "all"),
-               (0.0, 2.27, "band <= 2.27")]
+    windows = [(0.0, 999.0, "all")] if args.windows == "all" else \
+        [(2.27, 999.0, "d >= 2.27"), (1.85, 999.0, "d >= 1.85"), (0.0, 999.0, "all"), (0.0, 2.27, "band <= 2.27")]
     for pid in args.ids:
-        run(pid.lower(), Path(args.out), args.groups, windows)
+        try:
+            run(pid.lower(), Path(args.out) / f"g{args.groups}", args.groups, windows)
+        except Exception as e:  # keep the series going; report the failure
+            print(f"{pid}: failed: {type(e).__name__}: {e}", flush=True)
     return 0
 
 

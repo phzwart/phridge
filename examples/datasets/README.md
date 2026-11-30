@@ -673,3 +673,47 @@ z at the ligand is the same; Stein maps leave fewer extra blobs in the hit datas
 their 1−BDC values sit closer to the deposited PanDDA analysis (which used refined
 2mFo−DFc maps over many more datasets); the false-event difference on the controls is one
 event. PanDDA itself could not be installed here.
+
+### PanDDA-style analysis at full resolution (1.05 Å, 0.5 Å grid)
+
+| | Refined 2mFo−DFc (FWT) | FW 2mFo−DFc, common model | Stein, common model |
+|---|---|---|---|
+| hits found | 12/12 | 10/12 | 9/12 |
+| ligand z, median of per-hit means | 5.42 | 4.50 | 4.46 |
+| false blobs per control | 0.12 (1 of 34) | 0 | 0 |
+| mean \|1−BDC − deposited value\| | 0.008 | 0.013 | 0.032 |
+
+At atomic resolution per-dataset refinement wins: the common-model maps lose the weakest
+hits (1−BDC 0.05–0.09). Stein and French–Wilson on the common model are level. Event counts
+and z depend on the grid (on a 0.5 Å grid the 2.5 Å Stein run gives z 3.32 and 14 blobs per
+hit dataset instead of 2.92 and 10), so families are only compared on a common grid.
+
+## Composite omit maps on all entries (`composite_omit.py --windows all`)
+
+Everything that is not protein omitted throughout; protein omitted in 20 groups; full data.
+Correlation with Fcalc of the complete deposited model over the cell and over the protein
+region; per residue, the fraction where Stein's local correlation beats raw French–Wilson
+(bootstrap 95% interval) and the median difference.
+
+| Entry | Cell: FW / FW clip / Stein | Protein: FW / Stein | Stein wins | Median ΔCC |
+|---|---|---|---|---|
+| 9rrl | 0.591 / 0.720 / 0.772 | 0.662 / 0.815 | 1.00 [1.00, 1.00] | +0.130 |
+| 3r04 | 0.770 / 0.758 / 0.810 | 0.877 / 0.889 | 0.53 [0.47, 0.59] | +0.0002 |
+| 6ql8 | 0.811 / 0.810 / 0.834 | 0.881 / 0.888 | 0.58 [0.52, 0.65] | +0.0006 |
+| 1rqw | 0.817 / 0.808 / 0.839 | 0.908 / 0.911 | 0.42 [0.36, 0.49] | −0.0004 |
+| 4hew | 0.825 / 0.809 / 0.834 | 0.868 / 0.873 | 0.62 [0.56, 0.68] | +0.0009 |
+| 5eh5 | 0.813 / 0.796 / 0.821 | 0.851 / 0.853 | 0.35 [0.30, 0.41] | −0.0012 |
+| 6ekx | 0.797 / 0.792 / 0.805 | 0.850 / 0.847 | 0.07 [0.05, 0.10] | −0.0047 |
+| 1a6m | 0.806 / 0.763 / 0.812 | 0.824 / 0.827 | 0.56 [0.48, 0.64] | +0.0007 |
+| 5yrk | 0.828 / 0.784 / 0.830 | 0.866 / 0.866 | 0.45 [0.39, 0.51] | −0.0002 |
+| 3d92 | 0.856 / 0.824 / 0.858 | 0.884 / 0.884 | 0.34 [0.28, 0.40] | −0.0008 |
+| 3hs4 | 0.853 / 0.839 / 0.853 | 0.875 / 0.875 | 0.37 [0.31, 0.43] | −0.0010 |
+| 3ks3 | 0.857 / 0.823 / 0.854 | 0.881 / 0.878 | 0.24 [0.19, 0.29] | −0.0019 |
+| 5kxv | 0.886 / 0.858 / 0.888 | 0.910 / 0.911 | 0.62 [0.56, 0.67] | +0.0005 |
+| 4i8h | 0.869 / 0.797 / 0.872 | 0.897 / 0.897 | 0.28 [0.22, 0.34] | −0.0010 |
+
+Only 9rrl shows a large gain. On the other 13 entries the Stein composite correlates at
+least as well over the cell in 12 (by up to 0.04, largest where more non-protein density was
+omitted), the protein region is level, and per residue French–Wilson is ahead by about 0.001
+in seven entries and Stein in three. σ-clipping hurts French–Wilson on clean data, so raw
+French–Wilson is the baseline there.
