@@ -100,7 +100,7 @@ def test_incomplete_pair_matches_brute_force(alpha):
     rng = np.random.default_rng(int(alpha * 100))
     for snr, cen in [(0.5, False), (5.0, True), (30.0, False)]:
         y, C, W, Ec, sa, cc = _pair(rng, alpha, snr, cen, False)
-        L, c = twin.incomplete_pair_posterior(y[:1], np.sqrt(C[0, :1, 0]), W[None, 0], Ec[None], sa[None], cc[None])
+        L, c = twin.incomplete_pair_posterior(y[:1], np.sqrt(C[:1, 0]), W[None, 0], Ec[None], sa[None], cc[None])
         Lb, cb = twin.brute_force_pair(y[:1], C[:1, :1], W[:1], Ec, sa, cc, n=1500)
         assert abs(L[0] - Lb) < 2e-3
         assert np.abs(c[0] - cb).max() < 2e-3
