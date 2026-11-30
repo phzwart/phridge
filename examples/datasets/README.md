@@ -506,3 +506,36 @@ map coefficients refined from the same reference (3124 atoms, 582 waters, no alt
 Only the needed zip members are read over HTTP (438 MB on disk, gitignored).
 
     python -m examples.datasets.mac1_dmso
+
+## Ground state and perturbative series from the Mac1 DMSO controls (`mac1_series.py`)
+
+All 34 controls phased with the same model (the Dimple reference, waters included), no
+refinement, data cut at 2.5 Å (10,635 common reflections; σ_A 0.940–0.947 per crystal).
+The difference coefficients along the model phase are whitened per crystal and shell; scale,
+overall and anisotropic B, bulk-solvent (k_sol, B_sol) and cell-change (a, c) regressors are
+projected out per crystal; the centred matrix is decomposed.
+
+| Component | λ | Split-half cosine | Loadings track | Protein residues with most weight |
+|---|---|---|---|---|
+| 1 | 9.10 | 0.90 | σ_A −0.86, B_sol +0.76, c −0.69 | B97–105 loop, A157–158, B2 |
+| 2 | 4.14 | 0.77 | k_sol −0.63, σ_A +0.42 | A3, B130–133 loop, B98–104 |
+| 3 | 2.73 | 0.57 | k_total −0.67 | A3–4, B105, A169, B114 |
+| 4 | 1.77 | 0.38 | a +0.76 | B74, B40, A125, A161 |
+| 5 | 1.31 | 0.08 | – | diffuse |
+
+Marchenko–Pastur edge 1.11 (five components above it); split-half cosines for pure noise
+0.01–0.04, so four directions reproduce between independent halves of the crystals. A
+basis fitted without a crystal explains a median 23% of its whitened variance with one
+component and 37% with three (noise expectation 10⁻⁴). Weight is spread evenly over waters
+and protein (rms ratio 0.93–1.02). French–Wilson coefficients give the same spectrum at
+this resolution. The ground state has its largest features at model waters, mostly
+negative (−3 map rms): waters in the reference that the crystals do not share.
+
+The projection changes the spectrum little: each crystal's F_model already absorbs its own
+scale and bulk solvent, so the loadings' correlation with those fitted values reflects real
+crystal-to-crystal differences that also move the fits (component 1 with c, component 4 with
+a). Fixing scale, k_sol, B_sol and σ_A at common values would make the nuisance explicit
+in the coefficients, where the projection can remove it.
+
+    python -m examples.datasets.mac1_series extract      # 34 x ~5 s at 2.5 A
+    python -m examples.datasets.mac1_series analyse
