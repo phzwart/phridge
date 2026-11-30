@@ -43,6 +43,56 @@ from examples.datasets.stein_ligand_benchmark import NOT_H, _sel, french_wilson_
 SOLVENT = ["HOH", "NA", "CL", "PEG"]
 
 
+def _local(grid: np.ndarray, cs, centers: np.ndarray, r: float):
+    """Voxel values and distances within r of each centre (full-cell P1 grid, periodic)."""
+    uc = cs.unit_cell()
+    n = np.array(grid.shape)
+    O = np.array(uc.orthogonalization_matrix()).reshape(3, 3)
+    step = np.array(uc.parameters()[:3]) / n
+    k = np.ceil(r / step.min()).astype(int) + 1
+    off = np.stack(np.meshgrid(*[np.arange(-k, k + 1)] * 3, indexing="ij"), -1).reshape(-1, 3)
+    out = []
+    for c in centers:
+        f = np.array(uc.fractionalize(tuple(c)))
+        base = np.floor(f * n).astype(int)
+        idx = base + off
+        dfrac = idx / n - f
+        dist = np.linalg.norm(dfrac @ O.T, axis=1)
+        sel = dist <= r
+        ii = np.mod(idx[sel], n)
+        out.append((grid[ii[:, 0], ii[:, 1], ii[:, 2]], dist[sel]))
+    return out
+
+
+def _cc(a: np.ndarray, b: np.ndarray) -> float:
+    a, b = a - a.mean(), b - b.mean()
+    den = np.sqrt((a @ a) * (b @ b))
+    return float(a @ b / den) if den > 0 else float("nan")
+
+
+def _shapes(grid, truth, cs, centers, r=1.5, r_prof=2.5):
+    """Median local CC with the truth around each centre, and the mean radial profile."""
+    loc = _local(grid, cs, centers, r_prof)
+    loc_t = _local(truth, cs, centers, r_prof)
+    ccs = [_cc(v[d_ <= r], t[d_ <= r]) for (v, d_), (t, _) in zip(loc, loc_t)]
+    edges = np.arange(0, r_prof + 1e-9, 0.25)
+
+    def prof(L):
+        p = np.zeros(edges.size - 1)
+        for v, d_ in L:
+            b = np.digitize(d_, edges) - 1
+            p += np.array([v[b == i].mean() if (b == i).any() else 0 for i in range(edges.size - 1)])
+        p /= len(L)
+        return p / p[0] if p[0] != 0 else p
+
+    pm, pt = prof(loc), prof(loc_t)
+    half = lambda p: float(np.interp(0.5, p[::-1], (edges[:-1] + 0.125)[::-1])) if (p < 0.5).any() else float("nan")  # noqa: E731
+    return {"local_cc_median": round(float(np.nanmedian(ccs)), 3),
+            "local_cc_q25": round(float(np.nanquantile(ccs, 0.25)), 3),
+            "profile": np.round(pm, 3).tolist(), "half_radius": round(half(pm), 3),
+            "truth_half_radius": round(half(pt), 3), "profile_min": round(float(pm.min()), 3)}
+
+
 def _stats_band(v_probe, bg, fpr):
     thr = np.quantile(bg, 1 - fpr)
     return float(np.mean(v_probe > thr))
@@ -118,12 +168,34 @@ def run(pdb_id: str, out_dir: Path, cutoffs: list[float], band: float, clip: flo
                                   observation_type=None)
     n_clip = int((~keep).sum())
     fam = {"fw": fw_diff, "fw_clip": fwc_diff, "stein": res["stein_difference"]}
+    # full-map families for global correlation with the complete model
+    fwc_full_np = np.zeros(io.size(), complex)
+    _fwc_full, _, _ = french_wilson_maps(shim)
+    fwc_full_np[keep] = np.asarray(_fwc_full.data())
+    fam_full = {"fw": fw_full, "fw_clip": io.customized_copy(data=flex.complex_double(np.ascontiguousarray(fwc_full_np)),
+                                                             sigmas=None, observation_type=None),
+                "stein": res["stein_full"]}
+    full_xrs = pdb_inp.xray_structure_simple(crystal_symmetry=cs)
+    solv_xrs = iotbx.pdb.input(file_name=str(pdb_path)).xray_structure_simple(crystal_symmetry=cs).select(
+        h.atom_selection_cache().selection(expr))
+    fc_full = io.structure_factors_from_scatterers(full_xrs, algorithm="fft").f_calc()
+    fc_solv = io.structure_factors_from_scatterers(solv_xrs, algorithm="fft").f_calc()
     windows = [(c, 999.0, f"d >= {c:.2f}") for c in cutoffs] + [(float(d.min()), band, f"band {d.min():.2f}-{band:.2f}")]
     rows = []
     for lo, hi, label in windows:
         row = {"window": label, "n_refl": int(((d >= lo) & (d <= hi)).sum())}
+        t_full = _grid_map(cut(fc_full, lo, hi), cs, n_real)
+        t_solv = _grid_map(cut(fc_solv, lo, hi), cs, n_real)
+        shell_vox = dist_prot < 6.0
         for name, coeffs in fam.items():
             grid = _grid_map(cut(coeffs, lo, hi), cs, n_real)
+            gfull = _grid_map(cut(fam_full[name], lo, hi), cs, n_real)
+            corr = {"cc_full_vs_model_cell": round(_cc(gfull.ravel(), t_full.ravel()), 4),
+                    "cc_diff_vs_solvent_cell": round(_cc(grid.ravel(), t_solv.ravel()), 4),
+                    "cc_diff_vs_solvent_shell": round(_cc(grid[shell_vox], t_solv[shell_vox]), 4),
+                    "waters": _shapes(grid, t_solv, cs, waters)}
+            if len(other):
+                corr["ions_peg"] = _shapes(grid, t_solv, cs, other)
             bg = grid[bg_mask]
             mu, sd = float(np.median(bg)), float(bg.std())
             vw = _interp(grid, cs, waters)
@@ -134,11 +206,18 @@ def run(pdb_id: str, out_dir: Path, cutoffs: list[float], band: float, clip: flo
                 "z_median": round((float(np.median(vw)) - mu) / sd, 2),
                 "separation": round((float(np.quantile(vw, 0.1)) - float(np.quantile(bg, 0.999))) / sd, 2),
                 "other_rate_1pct": round(_stats_band(vo, bg, 0.01), 3) if len(vo) else None,
+                **corr,
             }
         rows.append(row)
         print(f"{pdb_id} {label:<18} n {row['n_refl']:6d}  " + "  ".join(
             f"{k}: {row[k]['water_rate_1pct']:.2f}/{row[k]['water_rate_0.1pct']:.2f} "
             f"z {row[k]['z_median']:5.2f} sep {row[k]['separation']:5.2f}"
+            for k in fam), flush=True)
+        print("    " + "  ".join(
+            f"{k}: CCfull {row[k]['cc_full_vs_model_cell']:.3f} CCdiff {row[k]['cc_diff_vs_solvent_cell']:.3f}/"
+            f"{row[k]['cc_diff_vs_solvent_shell']:.3f} localCC {row[k]['waters']['local_cc_median']:.2f} "
+            f"r1/2 {row[k]['waters']['half_radius']:.2f} (true {row[k]['waters']['truth_half_radius']:.2f}) "
+            f"min {row[k]['waters']['profile_min']:.2f}"
             for k in fam), flush=True)
 
     out = {"pdb_id": pdb_id, "n_refl": int(io.size()), "n_waters": int(len(waters)), "n_other": int(len(other)),

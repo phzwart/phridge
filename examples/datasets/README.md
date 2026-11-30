@@ -446,3 +446,23 @@ outlier step or threshold. Per shell, the two coefficient sets correlate equally
 omitted-solvent signal (0.05–0.57).
 
     python -m examples.datasets.weak_data_screen 9rrl
+
+### Map correlations and shapes (same run)
+
+Correlation of the difference map with the density of the omitted solvent (Fcalc of the
+deposited solvent atoms, same reflections), over the cell; median local correlation in a
+1.5 Å sphere around each omitted water; radius at which the mean water profile falls to
+half its centre value (truth 1.46 Å at full resolution); and correlation of the full map
+with the complete deposited model.
+
+| Data used | Diff CC: FW / FW clip / Stein | Local CC | r½ (Å) | Full CC: FW / FW clip / Stein |
+|---|---|---|---|---|
+| d ≥ 2.27 | 0.269 / 0.267 / 0.270 | 0.80 / 0.80 / 0.81 | 1.37 / 1.37 / 1.36 | 0.781 / 0.775 / 0.743 |
+| d ≥ 1.85 | 0.266 / 0.264 / 0.263 | 0.83 / 0.82 / 0.83 | 1.31 / 1.31 / 1.27 | 0.780 / 0.774 / 0.736 |
+| all (1.67) | 0.173 / 0.263 / 0.261 | 0.61 / 0.83 / 0.83 | 1.24 / 1.29 / 1.25 | 0.653 / 0.773 / 0.733 |
+| 1.67–2.27 only | 0.038 / 0.179 / 0.182 | 0.17 / 0.55 / 0.59 | 0.83 / 0.85 / 0.85 | 0.205 / 0.733 / 0.550 |
+
+Shapes and difference-map correlations of Stein and clipped French–Wilson agree. The full
+2mFo−DFc map correlates better with the deposited model because it is pulled toward the
+model, which here is also the reference; in the weak band, where m is small, that pull
+dominates (0.73 against 0.55).
