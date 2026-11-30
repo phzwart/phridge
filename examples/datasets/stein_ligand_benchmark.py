@@ -33,6 +33,12 @@ empty active site looks like in each map.
 
     python -m examples.datasets.stein_ligand_benchmark            # full screen
     python -m examples.datasets.stein_ligand_benchmark 3hs4 --waters removed
+    python -m examples.datasets.stein_ligand_benchmark --client engine   # IntensityFModel nuisance fit
+
+``--client model`` (default) is the isotropic ``IntensityModel`` (per-bin Sigma_W and sigma_A,
+overall k plus bulk solvent). ``--client engine`` fits the nuisances with ``IntensityFModel``:
+anisotropic Sigma_W, free beta, ``k_anisotropic`` free (``PHRIDGE_MODEL_ANISOTROPY=scale``),
+NLL bulk solvent; the maps come from the same ``ml_i_maps`` op.
 """
 
 from __future__ import annotations
@@ -146,7 +152,62 @@ def french_wilson_maps(model) -> tuple:
     return _arr(full), _arr(diff), int((~have).sum())
 
 
-def run(pdb_id: str, keep_waters: bool, out_dir: Path) -> dict:
+class _EngineModel:
+    """The attributes :func:`french_wilson_maps` reads, taken from a fitted IntensityFModel."""
+
+    def __init__(self, i_obs, f_model, sigma_a, sigma_w):
+        self.i_obs = i_obs
+        self.f_model = f_model
+        self.sigma_a_per_refl = sigma_a
+        self.mean_i_per_refl = sigma_w
+
+
+def _engine_results(stripped: Path, mtz_path: Path) -> tuple:
+    """Nuisance fit and map coefficients from the IntensityFModel engine."""
+    from cctbx.array_family import flex
+    from iotbx.reflection_file_reader import any_reflection_file
+    import mmtbx.bulk_solvent.bulk_solvent_and_scaling as bss
+
+    from phridge.client.intensity.engine import MAPS_OP_NAME, IntensityFModel
+
+    arrays = {a.info().label_string(): a for a in any_reflection_file(str(mtz_path)).as_miller_arrays()}
+    i_obs, free = arrays["IOBS,SIGIOBS"].common_sets(arrays["FreeR_flag"])
+    flags = free.customized_copy(data=free.data() == 1)
+    xrs = iotbx.pdb.input(file_name=str(stripped)).xray_structure_simple(crystal_symmetry=i_obs.crystal_symmetry())
+    eng = IntensityFModel(i_obs, xrs, flags, memory=True)
+    eng.update_all_scales(params=bss.master_params.extract(), log=null_out())
+    nll = eng.nll_point()
+    io = eng._i_obs
+    fc = eng._likelihood_f_calc()
+    kw = eng._common_eval_kwargs()
+    kw["target"] = eng.target_spec
+    kw["d_spacings"] = np.asarray(io.d_spacings().data(), np.float64)
+
+    def _np_of(v):
+        return np.asarray(v.data() if hasattr(v, "data") and callable(v.data) else getattr(v, "data", v))
+
+    def _arr(v, real=False):
+        d = _np_of(v)
+        data = flex.double(np.ascontiguousarray(d.real.astype(np.float64))) if real else flex.complex_double(np.ascontiguousarray(d.astype(np.complex128)))
+        return io.customized_copy(data=data, sigmas=None, observation_type=None)
+
+    out = []
+    for noise in ("measurement", "residual"):
+        kw["maps"] = {"stein": True, "include_free": True, "gm_noise": noise}
+        raw = eng.bridge.call(MAPS_OP_NAME, f_calc=fc, **kw)
+        res = {k: _arr(raw[k]) for k in ("model", "difference", "stein_full", "stein_difference", "gm_full", "gm_difference")}
+        res["template"] = _arr(raw["template"], real=True)
+        res["stats"] = dict(raw.get("stats") or {})
+        out.append(res)
+    fc_arr = fc if hasattr(fc, "indices") else _arr(fc)
+    shim = _EngineModel(io, fc_arr, np.asarray(kw["alpha"], np.float64), np.asarray(kw["beta"], np.float64))
+    info = {"nll_work": nll.work, "nll_free": nll.free, "aniso_scale_delta_b": float(getattr(eng.aniso_scale(), "anisotropy", float("nan"))),
+            "wilson": {k: v for k, v in dict(getattr(eng, "_sigma_wilson_params", {}) or {}).items() if k in ("wilson_model", "delta_b_aniso", "b_eigenvalues")},
+            "model_anisotropy": eng.model_anisotropy}
+    return out[0], out[1], shim, info
+
+
+def run(pdb_id: str, keep_waters: bool, out_dir: Path, client: str = "model") -> dict:
     from phridge.client.intensity.cli import from_files
 
     pdb_path, mtz_path = fetch(pdb_id)
@@ -155,10 +216,14 @@ def run(pdb_id: str, keep_waters: bool, out_dir: Path) -> dict:
     stripped = out_dir / f"{pdb_id}_{tag}.pdb"
     cs, prot, full_xrs = _strip(pdb_path, keep_waters, stripped)
 
-    m = from_files(str(stripped), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
-    m.estimate_sigma_a()
-    res = m.compute_all_map_coefficients(gm_noise="measurement")
-    res_r = m.compute_all_map_coefficients(gm_noise="residual")
+    info = None
+    if client == "engine":
+        res, res_r, m, info = _engine_results(stripped, mtz_path)
+    else:
+        m = from_files(str(stripped), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
+        m.estimate_sigma_a()
+        res = m.compute_all_map_coefficients(gm_noise="measurement")
+        res_r = m.compute_all_map_coefficients(gm_noise="residual")
     fw_full, fw_diff, n_fw_rejected = french_wilson_maps(m)
     tmpl = np.asarray(res["template"].data(), dtype=np.float64)
 
@@ -182,7 +247,7 @@ def run(pdb_id: str, keep_waters: bool, out_dir: Path) -> dict:
     fcalc = m.i_obs.structure_factors_from_scatterers(full_xrs, algorithm="fft").f_calc() if has_ligand else None
     fcalc_maps = {"plain": _map(fcalc), "template": _map(_t(fcalc))} if has_ligand else None
 
-    out: dict = {"pdb_id": pdb_id, "waters": tag, "n_fw_rejected": n_fw_rejected, "probes": []}
+    out: dict = {"pdb_id": pdb_id, "waters": tag, "client": client, "engine": info, "n_fw_rejected": n_fw_rejected, "probes": []}
     for label, source, resnames in PROBES[pdb_id]:
         probe = _probe_xyz(source, resnames)
         near = _near(prot, probe)
@@ -225,12 +290,15 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Ligand screen: Stein vs French–Wilson maps on deposited intensities")
     p.add_argument("ids", nargs="*", default=list(PROBES))
     p.add_argument("--waters", choices=["removed", "kept", "both"], default="both")
-    p.add_argument("--out", default=str(Path(__file__).resolve().parent / "data" / "stein_screen"))
+    p.add_argument("--out", default=None, help="default data/stein_screen (model) or data/stein_screen_engine")
+    p.add_argument("--client", choices=["model", "engine"], default="model")
     args = p.parse_args(argv)
+    if args.out is None:
+        args.out = str(Path(__file__).resolve().parent / "data" / ("stein_screen" if args.client == "model" else "stein_screen_engine"))
     modes = {"removed": [False], "kept": [True], "both": [False, True]}[args.waters]
     for pid in args.ids:
         for keep in modes:
-            _print(run(pid.lower(), keep, Path(args.out)))
+            _print(run(pid.lower(), keep, Path(args.out), client=args.client))
     return 0
 
 

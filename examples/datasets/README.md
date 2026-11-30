@@ -798,3 +798,19 @@ The earlier engine default held `k_anisotropic` isotropic on the grounds that it
 | 9SIG · `sigma_a` | tensor | ΔB_A −4/−1/+5 Å² | 11.831 / 11.916 | 0.02–0.11 | −0.24 / 0.26 | −0.17 / 0.22 |
 
 On 2G38 the new default improves the free NLL by 0.14 nats per reflection over the old default. It also beats the B-form σ_A tensor by 0.03, although the two are degenerate in the Rice term; the cause of that gap has not been established. The ΔB_A tensor no longer saturates. 9SIG, which is nearly isotropic, is unchanged across arms, as it should be. Binning the Stein response on noise-to-prior ratio helped the 9SIG waters (0.27 → 0.23) but hurt the 2G38 waters (0.39 → 0.52) and the 9SIG iron (+0.16 → +0.68 e/Å³ bias). It is therefore opt-in (`stein_basis="snr"`), and resolution shells remain the default.
+
+### Ligand screen redone with the engine nuisance fit
+
+`stein_ligand_benchmark.py --client engine` fits the nuisances with `IntensityFModel`: Σ_W tensor, free β, `k_anisotropic` free, and mmtbx bulk-solvent scaling followed by the NLL k_mask. The maps come from the same op, and `--client model` reproduces the table above exactly. Difference-map peak/rms (model client → engine):
+
+| Entry | Waters | FW mFo−DFc | Stein c/R | GM (residual) |
+|---|---|---|---|---|
+| 3hs4 | removed | 9.0 → 9.7 | 8.9 → 9.9 | 9.4 → 10.6 |
+| 3hs4 | kept | 11.1 → 13.8 | 11.1 → 13.9 | 11.7 → 13.9 |
+| 3d92 | removed | 6.2 → 6.7 | 6.3 → 6.6 | 5.8 → 6.3 |
+| 3d92 | kept | 9.6 → 11.9 | 9.7 → 11.8 | 8.5 → 10.4 |
+| 3ks3 (apo, both sites) | both | ≤1.5 either way | ≤1.5 either way | ≤1.2 either way |
+
+Recovery ratios (model → engine) fall: Stein full 1.07 → 0.95 and 1.11 → 0.95 on 3hs4, and 0.97 → 0.88 and 1.04 → 0.92 on 3d92. On 3d92 (waters removed) the Stein difference density at the CO₂ atoms is unchanged (0.166 in both). What moves is the protein density in the full map, the ratio's denominator, which rises 10%: the engine's σ_A is higher (0.96–0.98 against 0.93–0.97) and its overall scale differs by about 8%. The contrast gain is real, since the ligand peak stays put and the difference-map rms drops. The recovery change is a shift in the protein reference, not in the ligand.
+
+The gain is not anisotropy: the Σ_W tensor is 1–2 Å² and the scale anisotropy under 1 Å² on these entries. Ablations on the two waters-removed entries (β tied, NLL k_mask off, scalar Σ_W) leave the FW and Stein numbers unchanged to two decimals. That leaves the remaining difference between the clients, the mmtbx bulk-solvent and scale fit and the σ_A fit, as the source; the two have not been separated.
