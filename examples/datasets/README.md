@@ -609,3 +609,27 @@ it from the hits' likelihood event coefficients recovers the subtraction route's
 background and contrast. The residual is mostly shaped like the model at low resolution:
 D = σ_A moves from 0.94 to 0.98 once the ground state is in the model, which shifts the
 D·F term along the model phase.
+
+## PanDDA-style analysis on Stein maps (`pandda_stein.py`)
+
+A reimplementation of PanDDA's statistics (mean map, deconvolved structural spread, dataset
+uncertainty, z-maps, blobs of z > 2.5 with peak ≥ 3 and ≥ 10 Å³, 1−BDC by PanDDA's
+correlation rule), run twice with only the input maps changed: each dataset's own
+Dimple-refined 2mFo−DFc (FWT, the standard input) and Stein full maps against one common
+model with no per-dataset refinement. 2.5 Å; ground state = the 34 DMSO controls (each
+analysed leave-one-out for false events); test = the 12 hits. Blob counts are over the unit
+cell, so each event appears four times (P4₃).
+
+| | FWT (2mFo−DFc) | Stein |
+|---|---|---|
+| hits found | 12/12 | 12/12 |
+| ligand z, median of per-hit means | 3.10 | 2.92 |
+| blobs per hit dataset, median | 20 | 10 |
+| hit datasets with only the ligand event (4 blobs) | 2 | 4 |
+| false blobs per control | 0.35 (3 of 34 controls) | 0.12 (1 of 34) |
+| mean \|1−BDC − deposited PanDDA value\| | 0.022 | 0.008 |
+
+Stein maps find every hit with half the extra blobs and a third of the false ones on the
+controls, at slightly lower z at the ligand, and their 1−BDC values sit closer to the
+deposited PanDDA analysis (which used refined 2mFo−DFc maps over many more datasets).
+PanDDA itself could not be installed here.
