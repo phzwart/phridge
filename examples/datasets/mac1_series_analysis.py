@@ -260,3 +260,49 @@ def _print(o: dict) -> None:
         print(f"  component {c['component']} (lambda {c['eigenvalue']}): water/protein rms {c['water_vs_protein_rms']}; "
               f"loadings vs {c['loading_correlations']}")
         print(f"      protein residues: {c['top_protein_residues']}")
+
+
+# ---------------------------------------------------------------- basis for new crystals
+def hkl_keys(hkl: np.ndarray) -> np.ndarray:
+    h = np.asarray(hkl, np.int64)
+    return (h[:, 0] + 512) * 1_048_576 + (h[:, 1] + 512) * 1024 + (h[:, 2] + 512)
+
+
+def build_basis(ids: list[str], coef: str = "stein_diff") -> dict:
+    """Ground state, whitening and series basis from the controls, for fitting new crystals.
+
+    Same steps as ``analyse``: in-phase difference coefficients on the model scale, per-crystal
+    nuisance projection (scale, B, anisotropy, bulk solvent, cell), whitening per crystal and
+    shell, weighted ground state, SVD of the centred whitened matrix.
+    """
+    from phridge.contrib.intensity_ll.stein import equal_count_shells
+
+    data, order, common = _load(ids)
+    K, N = len(ids), common.size
+    hkl = data[0]["hkl"][order[0]].astype(np.float64)
+    d = data[0]["d"][order[0]]
+    shell = equal_count_shells(1 / d**2, N_SHELLS)
+    cs = iotbx.pdb.input(file_name=str(REF)).crystal_symmetry()
+    ref_k = ids.index("UCSF-P0110") if "UCSF-P0110" in ids else 0
+    fm = data[ref_k]["f_model"][order[ref_k]]
+    ph_ref = fm / np.maximum(np.abs(fm), 1e-300)
+    ksol = float(np.median([z["k_sol"] for z in data]))
+    bsol = float(np.median([z["b_sol"] for z in data]))
+    EXT = _extended_regressors(hkl, cs, ph_ref, ksol, bsol)
+    R = np.empty((K, N))
+    for k, (z, o) in enumerate(zip(data, order)):
+        f = z["f_model"][o]
+        ph = f / np.maximum(np.abs(f), 1e-300)
+        kt = float(z["k_total"])
+        x = np.real(z[coef][o] * np.conj(ph)) / kt
+        a = z["sigma_a"][o] * np.abs(f) / kt
+        R[k] = _project_out(x, np.concatenate([_nuisance(hkl, a, cs), EXT], 1))
+    dev = R - R.mean(0)
+    sig = np.array([[np.sqrt(np.mean(dev[k, shell == s_] ** 2)) for s_ in range(N_SHELLS)] for k in range(K)])
+    Wt = 1 / sig[:, shell] ** 2
+    ground = (R * Wt).sum(0) / Wt.sum(0)
+    Y = (R - ground) / sig[:, shell]
+    ybar = Y.mean(0)
+    _, sv, Vt = np.linalg.svd(Y - ybar, full_matrices=False)
+    return {"keys": common, "hkl": hkl, "d": d, "shell": shell, "cs": cs, "ph_ref": ph_ref, "EXT": EXT,
+            "ground": ground, "ybar": ybar, "Vt": Vt, "lam": sv**2 / N, "sig_ctrl": sig.mean(0)}

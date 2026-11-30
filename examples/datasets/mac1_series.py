@@ -53,7 +53,7 @@ REF = DMSO_DIR / "UCSF-P0110" / "UCSF-P0110_phenix_refined_dimple-input.pdb"
 WORK = Path(__file__).resolve().parent / "data" / "mac1_series"
 
 
-def extract(ids: list[str], d_min: float | None, work: Path = WORK) -> None:
+def extract(ids: list[str], d_min: float | None, work: Path = WORK, mtz_dir: Path = DMSO_DIR) -> None:
     from phridge.client.intensity.cli import from_files
 
     work.mkdir(parents=True, exist_ok=True)
@@ -62,7 +62,7 @@ def extract(ids: list[str], d_min: float | None, work: Path = WORK) -> None:
         if dest.exists():
             continue
         t0 = time.time()
-        m = from_files(str(REF), str(DMSO_DIR / d / f"{d}_original.mtz"), target="intensity", device="cpu",
+        m = from_files(str(REF), str(mtz_dir / d / f"{d}_original.mtz"), target="intensity", device="cpu",
                        use_bulk_solvent=True, d_min=d_min)
         m.estimate_sigma_a()
         res = m.compute_all_map_coefficients(gauss_markov=False)

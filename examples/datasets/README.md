@@ -539,3 +539,31 @@ in the coefficients, where the projection can remove it.
 
     python -m examples.datasets.mac1_series extract      # 34 x ~5 s at 2.5 A
     python -m examples.datasets.mac1_series analyse
+
+### Fitting the control series to liganded crystals (`mac1_ligand_fit.py`)
+
+12 modelled hits drawn at random from the same deposit (bound-state occupancy 0.05–0.60,
+median 0.2), phased with the common model like the controls (no ligand, 2.5 Å). The
+control ground state and the first r components, fitted by least squares on each hit's own
+reflections, are removed; the basis never saw a hit. Medians over the 12 hits, at the
+ligand atoms (z and detection against solvent-shell background voxels away from all model
+and ligand atoms; recovery against an Fcalc map of the ligand at its refined occupancy,
+with the factor 2 of an in-phase difference coefficient):
+
+| Map | Stein: recovery / z / detect@1% | FW: recovery / z / detect@1% |
+|---|---|---|
+| difference | 0.82 / 1.48 / 0.20 | 0.39 / 1.54 / 0.24 |
+| − ground state | 0.45 / 3.75 / 0.72 | 0.22 / 4.07 / 0.73 |
+| − ground − 1 component | 0.43 / 3.97 / 0.75 | 0.21 / 4.33 / 0.77 |
+| − ground − 3 components | 0.42 / 4.28 / 0.79 | 0.21 / 4.72 / 0.81 |
+| − ground − 4 components | 0.42 / 4.30 / 0.80 | 0.21 / 4.74 / 0.81 |
+| − ground − 5 components | 0.42 / 4.30 / 0.80 | 0.21 / 4.76 / 0.80 |
+
+The ground state carries most of the gain (z 1.5 → 3.8), the series adds about 15% more and
+saturates at four components, the number that reproduce between halves of the controls.
+Stein heights are twice the French–Wilson ones throughout; French–Wilson contrast is about
+10% higher once the background is removed. Recovery drops from 0.82 to 0.45 when the ground
+state is removed because the apo crystals already have density at the ligand site (what the
+ligand displaces); the event map measures the change, not the ligand alone.
+
+    python -m examples.datasets.mac1_ligand_fit --n 12
