@@ -71,7 +71,105 @@ def _ligand_xrs(d: str, cs):
     return xrs, np.asarray(lig.atoms().extract_xyz()), names
 
 
-def run(n: int, ranks: list[int], seed: int = 0) -> dict:
+def _target(m, fmod: np.ndarray) -> tuple[float, float, np.ndarray]:
+    """Intensity target (work mean of -log L), free value, and d/dF_model, as the model computes it."""
+    import torch
+
+    from phridge.contrib.intensity_ll.target import IntensityLogLikelihood
+    from phridge.sfcalc.targets import Observations
+
+    io = m.i_obs
+    nu_np = None if m.nu is None else np.full(io.size(), m.nu, dtype=np.float64)
+    obs = Observations.from_numpy(
+        device=m.device, dtype=m.float_dtype, data=np.asarray(io.data(), np.float64),
+        sigmas=np.asarray(io.sigmas(), np.float64), epsilon=np.asarray(io.epsilons().data().as_double(), np.float64),
+        centric=np.asarray(io.centric_flags().data(), bool), alpha=np.asarray(m.sigma_a_per_refl, np.float64),
+        beta=np.asarray(m.mean_i_per_refl, np.float64), r_free=np.asarray(m.r_free_flags.data(), bool), nu=nu_np)
+    tgt = IntensityLogLikelihood(**({} if m.nu is None else {"nu": float(m.nu)}))
+    ev = tgt.evaluate(torch.as_tensor(fmod, dtype=m.complex_dtype, device=m.torch_device), obs, compute_curvature=False)
+    vf = float(ev.value_test) if ev.value_test is not None else float("nan")
+    return float(ev.value), vf, np.asarray(ev.d_target_d_f_calc, np.complex128)
+
+
+def likelihood_fit(d: str, B: dict, r: int, n_rounds: int = 3, atom_shell_scale: bool = False) -> dict:
+    """Ground state and r components as partial structure factors, fitted in the likelihood.
+
+    F = F_atoms + k_total * D_s * (G_0 + sum_j a_j G_j), with G_0 the control ground state and
+    G_j the components (in-phase coefficients on the model scale times the reference phase),
+    D_s one weight per resolution shell (damps the basis where it is mostly noise) and a_j the
+    crystal's amounts. (a, D) maximise the intensity likelihood on the work set (L-BFGS-B,
+    D in [0, 1.5]), alternating with sigma_A refits; Stein coefficients are then taken
+    relative to the full F.
+    """
+    from cctbx.array_family import flex
+    from scipy.optimize import minimize
+
+    from phridge.client.intensity.cli import from_files
+
+    m = from_files(str(REF), str(HIT_DIR / d / f"{d}_original.mtz"), target="intensity", device="cpu",
+                   use_bulk_solvent=True, d_min=2.5)
+    m.estimate_sigma_a()
+    io = m.i_obs
+    n = io.size()
+    keys = hkl_keys(np.asarray(io.indices()))
+    pos = {k: i for i, k in enumerate(B["keys"])}
+    ci = np.array([pos.get(k, -1) for k in keys])
+    have = ci >= 0
+    cc = np.where(have, ci, 0)
+    sigc = B["sig_ctrl"][B["shell"]]
+    G = np.zeros((r + 1, n), complex)
+    G[0, have] = (B["ground"] * B["ph_ref"])[cc[have]]
+    for j in range(r):
+        G[j + 1, have] = (B["Vt"][j] * sigc * B["ph_ref"])[cc[have]]
+    from phridge.contrib.intensity_ll.stein import equal_count_shells
+
+    d_sp = np.asarray(io.d_spacings().data())
+    sh = equal_count_shells(1 / d_sp**2, 10)
+    F_atoms = np.asarray(m.f_model.data(), np.complex128)
+    kt = float(m.k_total)
+    sa0 = float(np.mean(m.sigma_a_per_refl))
+    t0_work, t0_free, _ = _target(m, F_atoms)
+    na = 10 if atom_shell_scale else 0
+    p = np.concatenate([np.zeros(r), np.ones(10), np.ones(na)])
+
+    def fmodel(p):
+        a, D = p[:r], p[r:r + 10]
+        Sa = p[r + 10:][sh] if na else 1.0
+        P = G[0] + (a[:, None] * G[1:]).sum(0) if r else G[0]
+        return Sa * F_atoms + kt * D[sh] * P, P
+
+    def fun(p):
+        F, P = fmodel(p)
+        v, _, g = _target(m, F)
+        a, D = p[:r], p[r:r + 10]
+        ga = np.array([np.sum(np.real(g * np.conj(kt * D[sh] * G[j + 1]))) for j in range(r)])
+        gD = np.bincount(sh, np.real(g * np.conj(kt * P)), 10)
+        gS = np.bincount(sh, np.real(g * np.conj(F_atoms)), 10) if na else np.zeros(0)
+        return v, np.concatenate([ga, gD, gS])
+
+    hist = []
+    for _ in range(n_rounds):
+        res = minimize(fun, p, jac=True, method="L-BFGS-B",
+                       bounds=[(None, None)] * r + [(0.0, 1.5)] * 10 + [(0.5, 1.5)] * na,
+                       options={"maxiter": 200})
+        p = res.x
+        F, _ = fmodel(p)
+        m.f_model = io.customized_copy(data=flex.complex_double(np.ascontiguousarray(F)))
+        m.estimate_sigma_a()
+        hist.append(round(float(np.mean(m.sigma_a_per_refl)), 4))
+    tw, tf, _ = _target(m, np.asarray(m.f_model.data()))
+    resd = m.compute_all_map_coefficients(gauss_markov=False)
+    stein = np.asarray(resd["stein_difference"].data(), np.complex128)
+    out_c = np.zeros(B["keys"].size, complex)
+    out_c[ci[have]] = stein[have]
+    return {"coef_common": out_c, "a": p[:r].round(3).tolist(), "D_shell": p[r:r + 10].round(3).tolist(),
+            "atom_shell_scale": p[r + 10:].round(3).tolist(),
+            "sigma_a_atoms": round(sa0, 4), "sigma_a_rounds": hist,
+            "R_acentric_shells": [round(float(t["R_acentric"]), 3) for t in resd["stats"].get("stein_shells", [])],
+            "target_work": [round(t0_work, 5), round(tw, 5)], "target_free": [round(t0_free, 5), round(tf, 5)]}
+
+
+def run(n: int, ranks: list[int], seed: int = 0, lik_ranks: tuple[int, ...] = (0, 4)) -> dict:
     from cctbx.array_family import flex
 
     from phridge.contrib.intensity_ll.maxent import distance_to_sites
@@ -130,6 +228,16 @@ def run(n: int, ranks: list[int], seed: int = 0) -> dict:
                 e = np.zeros(N)
                 e[have] = y[have] - V.T @ coef_r
                 fams[f"{tag}-ground-series{r}"] = e * sigc
+        lik_info = {}
+        for r in lik_ranks:
+            for tag, kw in (("", {}), ("-atomD", {"atom_shell_scale": True})):
+                L = likelihood_fit(d, B, r, **kw)
+                xl = np.real(L["coef_common"] * np.conj(ph_ref)) / kt
+                fams[f"likelihood-r{r}{tag}"] = xl
+                xlp = np.zeros(N)
+                xlp[have] = _project_out(xl[have], U)
+                fams[f"likelihood-r{r}{tag}-proj"] = xlp
+                lik_info[f"{r}{tag}"] = {k: v for k, v in L.items() if k != "coef_common"}
         lig_xrs, lig_xyz, lig_names = _ligand_xrs(d, cs)
         truth = to_map(np.real(np.asarray(mset.structure_factors_from_scatterers(lig_xrs, algorithm="direct")
                                           .f_calc().data()) * np.conj(ph_ref)) * 2.0)
@@ -139,31 +247,35 @@ def run(n: int, ranks: list[int], seed: int = 0) -> dict:
         near = d_prot < 2.0
         row = {"id": d, "ligands": lig_names, "n_ligand_atoms": int(len(lig_xyz)),
                "occupancy": round(float(np.mean(lig_xrs.scatterers().extract_occupancies())), 2),
-               "n_common_present": int(have.sum()), "families": {}}
+               "n_common_present": int(have.sum()), "likelihood_fit": lik_info, "families": {}}
         for name, c in fams.items():
             mp = to_map(c)
             b = mp[bg]
             mu, sd = float(np.median(b)), float(b.std())
             v = _interp(mp, cs, lig_xyz)
-            row["families"][name] = {"recovery": round(float(np.mean(v)) / t_lig, 3),
+            row["families"][name] = {"bg_sd": round(sd, 4), "ligand_mean": round(float(np.mean(v)), 4),
+                                     "near_rms": round(float(np.sqrt(np.mean((mp[near] - mu) ** 2))), 4),"recovery": round(float(np.mean(v)) / t_lig, 3),
                                      "z": round((float(np.mean(v)) - mu) / sd, 2),
                                      "detect_1pct": round(float(np.mean(v > np.quantile(b, 0.99))), 3),
                                      "clutter": round(float(np.sqrt(np.mean((mp[near] - mu) ** 2))) / sd, 2)}
         rows.append(row)
         print(f"{d} {','.join(lig_names):<8} atoms {row['n_ligand_atoms']:3d} occ {row['occupancy']:.2f}  " + "  ".join(
             f"{k} z {v['z']:5.2f} det {v['detect_1pct']:.2f}" for k, v in row["families"].items()
-            if k in ("fw", "stein", "stein-ground", f"stein-ground-series{ranks[-2] if len(ranks) > 1 else ranks[0]}")),
-            flush=True)
+            if k in ("stein", "stein-ground", "stein-ground-series4") or k.startswith("likelihood")), flush=True)
+        for r_, info in lik_info.items():
+            print(f"    likelihood r={r_}: sigma_A {info['sigma_a_atoms']} -> {info['sigma_a_rounds']}, "
+                  f"work {info['target_work']}, free {info['target_free']}, a {info['a']}, D {info['D_shell']}",
+                  flush=True)
     summary = {}
     for name in rows[0]["families"]:
         vals = {m: np.median([r["families"][name][m] for r in rows]) for m in ("recovery", "z", "detect_1pct", "clutter")}
         summary[name] = {k: round(float(v), 3) for k, v in vals.items()}
     out = {"hits": rows, "summary_median": summary, "ranks": ranks,
            "control_eigenvalues": B["lam"][:8].round(3).tolist()}
-    (HIT_DIR / "ligand_fit.json").write_text(json.dumps(out, indent=1) + "\n")
+    (HIT_DIR / "ligand_fit_likelihood.json").write_text(json.dumps(out, indent=1) + "\n")
     print("median over hits:")
     for k, v in summary.items():
-        print(f"  {k:<24} recovery {v['recovery']:.2f}  z {v['z']:5.2f}  detect@1% {v['detect_1pct']:.2f}  clutter {v['clutter']:.2f}")
+        print(f"  {k:<26} recovery {v['recovery']:.2f}  z {v['z']:5.2f}  detect@1% {v['detect_1pct']:.2f}  clutter {v['clutter']:.2f}")
     return out
 
 
