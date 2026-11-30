@@ -72,6 +72,10 @@ ENTRIES: dict[str, Entry] = {
         # Anomalous intensities deposited as I(+)/I(-).
         Entry("6ekx", "aromatic peroxygenase", 1.13, "P 1 21 1", anomalous=True, note="heme Fe; full I(+)/I(-)"),
         Entry("5yrk", "PPL3-b lectin", 1.35, "P 21 21 21", anomalous=True, note="full I(+)/I(-)"),
+        # Point groups below the lattice symmetry (merohedral twinning possible), not refined as
+        # twinned: hosts for synthetic twinning tests.
+        Entry("6ql8", "protein + ligand J5N (synthetic twin host)", 1.80, "P 43", note="twin law k,h,-l"),
+        Entry("3r04", "protein + ligand UNQ (synthetic twin host)", 1.70, "P 65", note="twin law h,-h-k,-l"),
     ]
 }
 

@@ -735,3 +735,92 @@ absent for the control. Fixed $\sigma_A$ lets the model-error variance absorb wh
 should explain, and a one-level shell prejudice spreads density over the whole shell. The
 changes to try are a joint refit of $\sigma_A$ with $\rho$ and the local-B prejudice of
 Section 8.7.
+
+## 14. Twinned data: pair likelihood, Tweedie for both mates, 2×2 Stein (`twin.py`)
+
+For a merohedral twin with fraction $a$, a reflection $h$ and its twin mate $h'$ are observed
+together. In normalized units, with $J = (|E_h|^2, |E_{h'}|^2)$ and $w$ the ratio of
+$\epsilon\Sigma$ between the mates,
+
+$$
+y = W J + e, \quad e \sim N(0, C)
+$$
+
+$$
+W = \begin{pmatrix} 1-a & a w \\ a/w & 1-a \end{pmatrix}
+$$
+
+and each mate keeps its own $\sigma_A$ prior. The pair likelihood is a two-dimensional
+integral over $(J_1, J_2)$. In polar amplitude coordinates $A_1 = r\cos t$, $A_2 = r\sin t$,
+$u = r^2$:
+
+$$
+dJ_1\, dJ_2 = 2\sqrt{J_1 J_2}\, du\, dt
+$$
+
+The $\sqrt{J_1 J_2}$ factor cancels the centric $1/\sqrt{J}$ prior singularity, so the
+integrand is bounded on the quarter arc $t \in [0, \pi/2]$. At fixed $t$ the forward model is
+linear in $u$, so the likelihood in $u$ is an exact Gaussian; Gauss–Legendre nodes sit on
+its window. The $t$ window comes from a dense profile scan, and Gauss–Legendre nodes follow;
+weak data or $a \to 1/2$ open it to the whole arc. Against a dense brute-force trapezoid
+over 90 pairs ($a$ from 0 to 0.5, $I/\sigma$ 0.3–30, centric and acentric, diagonal and
+correlated $C$) the log-likelihood agrees to $2\times10^{-5}$ and the coefficients to
+$3\times10^{-6}$. Cost is under a millisecond per pair.
+
+The coefficient for each mate is the posterior mean of its model-phase component, the
+Fisher identity on the same nodes:
+
+$$
+c_j = E[m(J_j) \mid y] - \sigma_A E_{C,j}
+$$
+
+The Stein response is a matrix per shell, estimated by simulation from the same prior and
+noise model, and symmetrised because the mates are exchangeable:
+
+$$
+R_{jk} = E[c_j \, \mathrm{Re}\,\Delta_k] / v_k
+$$
+
+$$
+\hat c = R^{-1} c
+$$
+
+With $a = 0$ this is the single-crystal response. Its sum eigenvalue barely moves with $a$;
+its difference eigenvalue falls toward zero as $a \to 1/2$, which is the statement that the data
+stop separating the mates. An eigenvalue floor (0.05) keeps the inverse finite and is
+reported. Self-twinned reflections use the 1-D quadrature and a scalar response. $\sigma_A$ per
+shell maximises the pair likelihood on a logit grid.
+
+No detwinning step enters. Proportional detwinning, the model-partition rule behind
+twinned 2mFo−DFc maps, splits each observation by the model's share, so an omitted
+feature is partitioned as if absent.
+
+**Synthetic test** (`examples/datasets/twin_screen.py`). A host in a point group below its
+lattice symmetry (6ql8, P4₃, twin law $k,h,-l$), not refined as twinned, is twinned in index
+space. Each twinned observation also gets its own independent error, the size of a twinned
+measurement's error, because the transform of measured data alone is invertible and loses
+nothing. The ligand (40 atoms) is omitted and waters are kept. All twinned families share the
+$\sigma_A$ from the pair likelihood. Recovery is relative to an Fcalc map of the complete model.
+
+| $a$ | twin Stein full / diff | algebraic + FW | proportional + FW | naive FW | min $R_\text{diff}$ |
+|---|---|---|---|---|---|
+| 0 | 1.14 / 1.15 | 0.94 / 0.50 | 0.94 / 0.50 | 0.94 / 0.50 | 0.19 |
+| 0.1 | 1.13 / 1.15 | 0.94 / 0.50 | 0.82 / 0.44 | 0.85 / 0.46 | 0.17 |
+| 0.2 | 1.13 / 1.15 | 0.94 / 0.50 | 0.74 / 0.40 | 0.78 / 0.42 | 0.16 |
+| 0.3 | 1.13 / 1.14 | 0.93 / 0.49 | 0.67 / 0.36 | 0.72 / 0.39 | 0.13 |
+| 0.4 | 1.12 / 1.14 | 0.89 / 0.47 | 0.61 / 0.33 | 0.66 / 0.36 | 0.07 |
+| 0.45 | 1.13 / 1.14 | 0.83 / 0.44 | 0.58 / 0.31 | 0.63 / 0.34 | 0.04 |
+
+Untwinned data give 1.13 / 1.15 (Stein) and 0.96 / 0.51 (French–Wilson). The twinned Stein
+heights do not move with $a$. Proportional detwinning loses height in proportion to $a$, as
+model bias predicts. Algebraic detwinning holds height until noise amplification by
+$1/(1-2a)$ sets in. $\sigma_A$ from the pair likelihood stays at 0.93–0.96 per shell for every $a$
+(untwinned fit 0.94). Peak/rms of the difference maps at $a = 0.45$ is 6.4 (twin Stein),
+5.0 (algebraic), 6.4 (proportional) and 3.4 (naive). The correlation of the full map with
+the untwinned Stein map is highest for proportional detwinning at $a = 0.45$ (0.958 against
+0.915): a model-biased map correlates with the target through the model.
+
+Open points: real twinned entries, which need mates that are missing from the data (one
+observation, two unknowns; the quadrature handles it once the windows use only the
+available constraint); $\sigma_A$ fitted on all pairs rather than on a twin-consistent free
+set; bulk solvent and scale taken from the untwinned data in the synthetic test.
