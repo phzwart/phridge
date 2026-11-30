@@ -814,3 +814,17 @@ On 2G38 the new default improves the free NLL by 0.14 nats per reflection over t
 Recovery ratios (model → engine) fall: Stein full 1.07 → 0.95 and 1.11 → 0.95 on 3hs4, and 0.97 → 0.88 and 1.04 → 0.92 on 3d92. On 3d92 (waters removed) the Stein difference density at the CO₂ atoms is unchanged (0.166 in both). What moves is the protein density in the full map, the ratio's denominator, which rises 10%: the engine's σ_A is higher (0.96–0.98 against 0.93–0.97) and its overall scale differs by about 8%. The contrast gain is real, since the ligand peak stays put and the difference-map rms drops. The recovery change is a shift in the protein reference, not in the ligand.
 
 The gain is not anisotropy: the Σ_W tensor is 1–2 Å² and the scale anisotropy under 1 Å² on these entries. Ablations on the two waters-removed entries (β tied, NLL k_mask off, scalar Σ_W) leave the FW and Stein numbers unchanged to two decimals. That leaves the remaining difference between the clients, the mmtbx bulk-solvent and scale fit and the σ_A fit, as the source; the two have not been separated.
+
+### Composite omit with Tweedie, damped Newton and Tweedie/φ(B)
+
+These are per-residue median ΔCC against raw FW, with 95% bootstrap intervals (20 omit groups). 4i8h is still running.
+
+| Entry | Stein | Tweedie | Newton λ=0.25 | Newton λ=0.5 | Tweedie/φ(B) |
+|---|---|---|---|---|---|
+| 9rrl | +0.130 | +0.126 | +0.138 | +0.142 | **+0.143** [+0.130, +0.150] |
+| 3ks3 | −0.002 | −0.011 | −0.003 | −0.002 | −0.000 [−0.001, +0.000] |
+| 3d92 | −0.001 | −0.008 | −0.003 | −0.002 | +0.000 [−0.000, +0.000] |
+| 3hs4 | −0.001 | −0.012 | −0.002 | −0.002 | +0.001 [−0.000, +0.001] |
+| 5kxv | +0.001 | −0.005 | −0.001 | −0.001 | +0.001 [+0.000, +0.001] |
+
+Tweedie/φ(B) is the best family on every entry. On clean data it ties raw FW, and on 9rrl it is the largest gain. Uncalibrated Tweedie loses on clean data, which is the shrinkage the φ(B) calibration undoes.
