@@ -85,4 +85,7 @@ def engine_fit(model_path: Path, mtz_path: Path, maps: dict | None = None, extra
             "wilson_delta_b": w.get("delta_b_aniso"), "beta_mode": eng.beta_mode,
             "sigma_a_tensor": p.get("sigma_a_tensor")}
     shim = EngineModel(io, fc_arr, np.asarray(kw["alpha"], np.float64), np.asarray(kw["beta"], np.float64), info)
+    # free beta: the normalized prior variance of the true E about sigma_A E_C (None when tied)
+    br = kw.get("beta_residual")
+    shim.beta_norm = None if br is None else np.asarray(_np_of(br), np.float64).reshape(-1)
     return (shim, *outs)

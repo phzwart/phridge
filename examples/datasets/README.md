@@ -843,3 +843,21 @@ The engine fit has a Σ_W tensor, free β and `k_anisotropic` free. 6PRY has a m
 With the engine fit, the GM matched filter gains 0.09–0.10 Å over FW in variant b on both folds, and 0.10 / 0.04 Å in variant a. That sits at the 0.1 Å threshold of decision criterion 1b. The engine fit itself moves every family by 0.05–0.19 Å. Heights barely change. Stein still halves the FW bias, and the VRB chromophore comes back at −0.28/0.35 e/Å³ against a truth of 1.29. No family produces false peaks above the random-field threshold. Stein detects fewer omitted atoms than FW, and Tweedie/φ detects the most ligand atoms (0.86–0.90 against FW 0.79–0.83). Empirical-Bayes damping again keeps 82–98% of the height.
 
 Under free β the damped-Newton family as written (P = k σ_A²/((1 − σ_A²) ε Σ_W)) is not the Tweedie map at λ = 1. The built-in check shows this (gradient–Tweedie correlation 0.92–0.94), so the engine-client Newton rows are not used.
+
+### Damped Newton on the engine fit (all five entries)
+
+The Newton prior precision now uses the fitted β when β is free, P = (4|1)σ_A²/(β ε Σ_W). The built-in checks pass on every entry and variant: the gradient–Tweedie correlation is 1.000000, and Newton at λ = 1 matches Tweedie to 1e-15. Heights are bias/RMSE in e/Å³, variant b except where marked. "Newton λ̂" uses λ fitted on the other fold.
+
+| entry · class (truth) | FW | Stein | Tweedie/φ | Newton 0.25 | Newton 0.5 | Newton λ̂ | λ̂ |
+|---|---|---|---|---|---|---|---|
+| 7BHK ion, variant a (2.19) | −1.39/1.41 | −0.45/0.50 | −0.60/0.62 | −0.87/0.88 | −1.13/1.14 | **−0.34/0.41** | 0.05 |
+| 7BHK water (1.01) | −0.69/0.70 | −0.30/0.33 | −0.36/0.38 | −0.48/0.49 | −0.58/0.59 | −0.26/0.35 | 0.05 |
+| 6PRY ligand (1.29) | −0.86/0.90 | −0.28/0.35 | −0.30/0.35 | −0.59/0.62 | −0.73/0.77 | −0.27/0.36 | 0.05 |
+| 6PRY water (0.80) | −0.59/0.63 | −0.31/0.36 | −0.35/0.39 | −0.46/0.49 | −0.54/0.57 | −0.31/0.38 | 0.05 |
+| 9SIG Fe (5.55) | −3.13/3.13 | +0.16/0.19 | **+0.02/0.10** | −1.64/1.64 | −2.47/2.47 | −0.09/0.11 | 0.05 |
+| 9SIG water (1.05) | −0.71/0.73 | −0.24/0.27 | −0.30/0.32 | −0.50/0.51 | −0.62/0.63 | −0.27/0.29 | 0.05 |
+| 9RRL water (0.74) | −0.49/0.50 | **−0.16/0.19** | −0.25/0.26 | −0.35/0.35 | −0.43/0.43 | −0.18/0.21 | 0.05 |
+| 2G38 water (1.07) | −0.81/0.82 | **−0.27/0.39** | −0.37/0.48 | −0.66/0.69 | −0.75/0.77 | −0.53/0.63 | 0.05/0.1 |
+| alt conformers (all) | – | – | – | – | – | ≈ Stein | 0.1–0.15 |
+
+Fixed damping at λ = 0.25 or 0.5 always lands between FW and Stein. The cross-fitted λ goes to the bottom of the scan (0.05) for every class except alternate conformers. There Newton runs 1.06–1.31 times the Stein level and matches or beats Stein on ions and metals; on waters it ties or trails. Newton maps detect the same atoms as Stein and FW, with no false peaks, and their effective resolution equals FW's to within 0.02 Å.

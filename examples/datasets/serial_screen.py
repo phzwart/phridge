@@ -197,7 +197,10 @@ def run_variant(pid: str, variant: str, out_dir: Path, seed: int = 0, client: st
     g = np.real(grad * np.conj(ph))
     H = np.maximum(np.asarray(res["curvature"].data(), np.float64), 0.0)
     k_ = np.where(cen, 1.0, 2.0)
-    P_prior = np.where(cen, sa**2, 4 * sa**2) / ((1 - sa**2) * eps * sw)
+    # prior precision of the in-phase deviation: beta is 1 - sigma_A^2 when tied, fitted when free
+    beta_n = getattr(m, "beta_norm", None)
+    beta_n = (1 - sa**2) if beta_n is None else np.asarray(beta_n, np.float64)
+    P_prior = np.where(cen, sa**2, 4 * sa**2) / (beta_n * eps * sw)
     R_h = np.asarray(res["stein_response"].data(), np.float64)
     R_inf = np.where(cen, 1.0, 0.5)
 
