@@ -820,6 +820,21 @@ $1/(1-2a)$ sets in. $\sigma_A$ from the pair likelihood stays at 0.93–0.96 per
 the untwinned Stein map is highest for proportional detwinning at $a = 0.45$ (0.958 against
 0.915): a model-biased map correlates with the target through the model.
 
+The replicate on 3r04 (P6₅, twin law $h,-h-k,-l$, 26-atom ligand at partial height in
+the deposited data: untwinned Stein 0.86 / 0.87, French–Wilson 0.73 / 0.39) gives the same pattern:
+
+| $a$ | twin Stein full / diff | algebraic + FW | proportional + FW | naive FW | min $R_\text{diff}$ |
+|---|---|---|---|---|---|
+| 0 | 0.84 / 0.86 | 0.73 / 0.39 | 0.73 / 0.39 | 0.73 / 0.39 | 0.15 |
+| 0.1 | 0.84 / 0.86 | 0.73 / 0.39 | 0.63 / 0.34 | 0.67 / 0.35 | 0.15 |
+| 0.2 | 0.84 / 0.86 | 0.72 / 0.38 | 0.57 / 0.30 | 0.62 / 0.33 | 0.14 |
+| 0.3 | 0.84 / 0.86 | 0.72 / 0.38 | 0.51 / 0.27 | 0.58 / 0.31 | 0.11 |
+| 0.4 | 0.84 / 0.86 | 0.70 / 0.37 | 0.46 / 0.25 | 0.54 / 0.29 | 0.06 |
+| 0.45 | 0.84 / 0.85 | 0.68 / 0.36 | 0.43 / 0.23 | 0.52 / 0.28 | 0.03 |
+
+Difference-map peak/rms at $a = 0.45$: 6.3 (twin Stein), 6.0 (algebraic), 5.5
+(proportional), 3.3 (naive).
+
 Open points: real twinned entries, which need mates that are missing from the data (one
 observation, two unknowns; the quadrature handles it once the windows use only the
 available constraint); $\sigma_A$ fitted on all pairs rather than on a twin-consistent free

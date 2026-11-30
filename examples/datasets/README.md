@@ -401,3 +401,21 @@ variance still absorbs the deviations, the positive density spreads over the who
 and raises the background percentile, and 60 L-BFGS steps on ~3·10⁶ grid values may stop
 short. A shell-shaped prejudice with one level is the weakest part; the local-B field and
 the joint refit of σ_A as density is added are the obvious next changes.
+
+## Synthetic twinning (`twin_screen.py`)
+
+Hosts in point groups below their lattice symmetry, not refined as twinned (6ql8, P4₃;
+3r04, P6₅), are twinned in index space at fraction a, with an independent error on each
+twinned observation. The ligand is omitted, waters are kept, and σ_A comes from the pair
+likelihood for every family. Ligand recovery (full map, relative to an Fcalc map of the
+complete model), at a = 0 → 0.45:
+
+| Entry | twin Stein | algebraic + FW | proportional + FW | naive FW |
+|---|---|---|---|---|
+| 6ql8 | 1.14 → 1.13 | 0.94 → 0.83 | 0.94 → 0.58 | 0.94 → 0.63 |
+| 3r04 | 0.84 → 0.84 | 0.73 → 0.68 | 0.73 → 0.43 | 0.73 → 0.52 |
+
+Untwinned Stein: 1.13 (6ql8), 0.86 (3r04). Full tables and the response eigenvalues are
+in maps.md section 14. About 2.5 min (6ql8) and 5 min (3r04) per twin fraction on 2 CPUs.
+
+    python -m examples.datasets.twin_screen 6ql8 3r04
