@@ -419,3 +419,30 @@ Untwinned Stein: 1.13 (6ql8), 0.86 (3r04). Full tables and the response eigenval
 in maps.md section 14. About 2.5 min (6ql8) and 5 min (3r04) per twin fraction on 2 CPUs.
 
     python -m examples.datasets.twin_screen 6ql8 3r04
+
+## Weak data: 9rrl, EuXFEL lysozyme (`weak_data_screen.py`)
+
+Room-temperature SFX to 1.67 Å, 9.7% negative intensities; shell I/σ falls below 3 past
+2.27 Å and to 0.36 in the last shell. All solvent (waters, Na, Cl, PEG) omitted, no
+refinement. Water detection at 1% / 0.1% false-positive rate in the solvent shell, and the
+separation of the weakest-decile waters from the background 99.9th percentile (in sd), for
+coefficients truncated at each limit:
+
+| Data used | FW | FW, σ outliers removed | Stein |
+|---|---|---|---|
+| d ≥ 2.60 | 0.93 / 0.72, −0.37 | 0.93 / 0.72, −0.39 | 0.95 / 0.70, −0.30 |
+| d ≥ 2.27 | 0.95 / 0.90, −0.02 | 0.95 / 0.88, −0.07 | 0.97 / 0.90, 0.10 |
+| d ≥ 2.00 | 0.97 / 0.88, −0.02 | 0.95 / 0.88, −0.05 | 0.97 / 0.90, 0.31 |
+| d ≥ 1.85 | 0.97 / 0.90, 0.01 | 0.95 / 0.93, 0.11 | 0.97 / 0.90, 0.31 |
+| all (1.67) | 0.72 / 0.42, −1.46 | 0.97 / 0.93, 0.09 | 0.97 / 0.90, 0.36 |
+| 1.67–2.27 only | 0.00 / 0.00, −3.18 | 0.47 / 0.25, −2.18 | 0.50 / 0.25, −2.33 |
+
+The French–Wilson collapse with all data comes from 254 reflections at the detector edge
+whose σ is 10–500× the shell median: French–Wilson returns amplitudes of 200–1200 for them
+(expected about 2), while their posterior coefficients are near zero. Removing them (σ above
+10× the shell median) brings French–Wilson back level with Stein on detection, as in every
+other screen; Stein separates the weakest waters slightly better (0.1–0.3 sd) and needs no
+outlier step or threshold. Per shell, the two coefficient sets correlate equally with the
+omitted-solvent signal (0.05–0.57).
+
+    python -m examples.datasets.weak_data_screen 9rrl
