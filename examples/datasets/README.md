@@ -770,3 +770,15 @@ Decision rule (fixed before the results; FW mFo−DFc is the reference):
 | 3 holds on the audit fold | | | fold 1 only | yes | | **fail** |
 
 The scope is therefore the Acta Cryst theory-and-diagnostics paper. Intermediate results are in `data/serial_screen/` (JSON per entry and variant, plus per-atom heights in `*_probes.npz`).
+
+### Anisotropic arm on 2G38 (`aniso_arm.py`)
+
+The serial screen's client is isotropic throughout. Here the same stripped model (variant b) is refitted with the `IntensityFModel` engine, and the Stein heights are recomputed on the screen's probes. Water heights: 72 atoms, truth 1.07 e/Å³.
+
+| arm | anisotropy carried by | σ_A by shell | NLL/refl work / free | Stein water bias/RMSE |
+|---|---|---|---|---|
+| serial screen (`IntensityModel`) | nothing | 0.52–0.77 | – | +0.18 / 0.76 |
+| engine, isotropic Σ_W | model-side k_anisotropic (ΔB 132 Å²) | 0.81–0.97 | 5.477 / 5.511 | −0.30 / 0.43 |
+| engine, default | Σ_W tensor (ΔB 82 Å²) plus M_A, M_β | 0.42–0.93, directional sd 0.05–0.10 | 5.539 / 5.540 | +0.12 / 0.49 |
+
+Carrying the anisotropy either way removes most of the Stein water error, to about the level the Bayes-damped map reached on the isotropic fit (0.50). On this entry the default (Σ_W carries the anisotropy) loses 0.028 nats per free reflection to the model-side scale. Its M_A and M_β both sit at the bound (eigenvalue 0.50 along b*), so the tensor range limits the fit. R against the default engine is not comparable (0.46), because its F_model carries no anisotropy. The two ions (n = 2) overshoot by about 2 e/Å³ in every arm.

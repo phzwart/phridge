@@ -1,0 +1,83 @@
+{
+ "pdb_id": "2g38",
+ "variant": "b",
+ "arm": "engine_iso",
+ "r_work": 0.3291,
+ "r_free": 0.3636,
+ "k_abs": 0.0227,
+ "wilson_model": null,
+ "sigma_a_tensor": false,
+ "laue": "mmm",
+ "tensor_fallback": "disabled",
+ "M_A": null,
+ "M_beta": null,
+ "wilson": {},
+ "sigma_a_shell_mean": [
+  0.959,
+  0.971,
+  0.945,
+  0.938,
+  0.948,
+  0.902,
+  0.873,
+  0.93,
+  0.859,
+  0.809
+ ],
+ "sigma_a_within_shell_sd": [
+  0.0014,
+  0.0066,
+  0.0179,
+  0.0117,
+  0.0083,
+  0.0119,
+  0.0126,
+  0.0099,
+  0.0212,
+  0.0106
+ ],
+ "heights": {
+  "tweedie": {
+   "ion": {
+    "n": 2,
+    "truth": 2.048,
+    "bias": -0.638,
+    "rmse": 0.741
+   },
+   "water": {
+    "n": 72,
+    "truth": 1.069,
+    "bias": -0.829,
+    "rmse": 0.843
+   }
+  },
+  "stein": {
+   "ion": {
+    "n": 2,
+    "truth": 2.048,
+    "bias": 2.153,
+    "rmse": 2.715
+   },
+   "water": {
+    "n": 72,
+    "truth": 1.069,
+    "bias": -0.298,
+    "rmse": 0.426
+   }
+  },
+  "stein_screen": {
+   "ion": {
+    "n": 2,
+    "truth": 2.048,
+    "bias": 1.761,
+    "rmse": 2.894
+   },
+   "water": {
+    "n": 72,
+    "truth": 1.069,
+    "bias": 0.181,
+    "rmse": 0.757
+   }
+  }
+ }
+}
