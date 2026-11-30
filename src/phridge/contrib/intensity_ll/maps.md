@@ -835,7 +835,28 @@ the deposited data: untwinned Stein 0.86 / 0.87, French–Wilson 0.73 / 0.39) gi
 Difference-map peak/rms at $a = 0.45$: 6.3 (twin Stein), 6.0 (algebraic), 5.5
 (proportional), 3.3 (naive).
 
-Open points: real twinned entries, which need mates that are missing from the data (one
-observation, two unknowns; the quadrature handles it once the windows use only the
-available constraint); $\sigma_A$ fitted on all pairs rather than on a twin-consistent free
-set; bulk solvent and scale taken from the untwinned data in the synthetic test.
+**$\sigma_A$ on the free set.** The tables above use $\sigma_A$ fitted on all pairs. The default is
+now a twin-consistent free set (a pair is free if either mate is), 10 shells, interpolated
+in logit $\sigma_A$ over $d^{*2}$. On 6ql8 at $a = 0.3$ the free and all-pair fits agree (mean 0.936
+both) and the ligand recovery moves from 1.13 to 1.11. With flags inherited from an
+untwinned refinement the work mate of a free reflection was seen by the model, so this
+set is slightly optimistic; a refinement against twinned data would flag whole pairs.
+
+**Incomplete pairs.** When the mate is unmeasured there is one observation and two
+unknowns:
+
+$$
+y_1 = (1-a) J_1 + a w J_2 + e_1
+$$
+
+The unmeasured mate's intensity is a nuisance integrated over its own $\sigma_A$ prior (its
+$F_C$ comes from the model at any index), so the likelihood is the same two-dimensional
+integral with a 1×2 forward model. At fixed angle the likelihood is still Gaussian in $u$;
+the angular profile is flat, so the window is the whole arc and the prior sets the split.
+Against brute force the log-likelihood agrees to $3\times10^{-5}$. The same integral gives a
+coefficient for the unmeasured mate (prior plus the mixture), and the Stein response for
+incomplete pairs is a separate class per shell.
+
+Open points: real twinned entries (needs $F_C$ at unmeasured mates and the incomplete
+class wired into the response); bulk solvent and scale taken from the untwinned data in
+the synthetic test.

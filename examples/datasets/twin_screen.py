@@ -7,9 +7,12 @@ refined as twinned, is twinned in index space at fraction alpha:
 
 with the measured errors propagated (correlated between mates, and modelled as such).
 The ligand is omitted from the model; waters are kept. Bulk solvent and overall scale
-come from the untwinned data (twinning leaves the Wilson scale unchanged); sigma_A per
-shell is fitted against the twinned pair likelihood, and every twinned family uses that
-same sigma_A, so only the coefficients differ.
+come from the untwinned data (twinning leaves the Wilson scale unchanged). sigma_A is
+fitted against the twinned pair likelihood on the twin-consistent free set (a pair is
+free if either mate is), in 10 shells, as a curve in logit sigma_A over d*^2; every twinned
+family uses that same sigma_A, so only the coefficients differ. The all-pairs fit, which
+the work-set refinement of the deposited model biases upward, is reported alongside
+(``--sigma-a all`` uses it for the maps).
 
 Maps:
 
@@ -74,7 +77,8 @@ def _cc(a, b) -> float:
     return float(x @ y / np.sqrt((x @ x) * (y @ y)))
 
 
-def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_draws: int = 4) -> dict:
+def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_draws: int = 4,
+        sigma_a_mode: str = "free", n_free_shells: int = 10) -> dict:
     from cctbx.array_family import flex
 
     from phridge.client.intensity.cli import from_files
@@ -105,7 +109,9 @@ def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_d
     Ec = np.abs(fmod) / np.sqrt(scale)
     cen = np.asarray(io.centric_flags().data(), bool)
     d = np.asarray(io.d_spacings().data(), np.float64)
-    shell = equal_count_shells(1 / d**2, n_shells)
+    s2 = 1 / d**2
+    shell = equal_count_shells(s2, n_shells)
+    r_free = np.asarray(m.r_free_flags.data(), bool)
     Z, sZ = I / scale, sI / scale
     mate = twin.twin_mates(io, host["law"])
 
@@ -147,13 +153,27 @@ def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_d
     for alpha in alphas:
         t0 = time.time()
         td = twin.simulate_twinned(Z, sZ, scale, mate, alpha)
-        sa_sh = twin.fit_sigma_a(td, Ec, cen, shell, n_shells, q_fit)
-        tc = twin.twin_map_coefficients(td, Ec, cen, shell, n_shells, n_draws=n_draws, sigma_a_shell=sa_sh)
-        sa = sa_sh[shell]
+        sa_all_sh = twin.fit_sigma_a(td, Ec, cen, shell, n_shells, q_fit)
+        pm, smask = twin.twin_free_masks(td, r_free)
+        fsel = np.zeros(n, bool)
+        fsel[td.i[pm]] = fsel[td.j[pm]] = True
+        fsel[td.single[smask]] = True
+        fshell = np.full(n, -1)
+        fshell[fsel] = equal_count_shells(s2[fsel], n_free_shells)
+        fshell[td.j[pm]] = fshell[td.i[pm]]                       # mates share the shell of the first member
+        sa_free_sh = twin.fit_sigma_a(td, Ec, cen, np.maximum(fshell, 0), n_free_shells, q_fit, pair_mask=pm,
+                                      single_mask=smask)
+        sa_free = twin.sigma_a_curve(sa_free_sh, fshell[fsel], s2[fsel], s2)
+        sa = sa_free if sigma_a_mode == "free" else sa_all_sh[shell]
+        tc = twin.twin_map_coefficients(td, Ec, cen, shell, n_shells, n_draws=n_draws, sigma_a_refl=sa)
         have = np.isfinite(tc.stein)
         full = np.where(have, (sa * Ec + tc.stein), 0.0) * np.sqrt(scale) * ph
         diff = np.where(have, tc.stein, 0.0) * np.sqrt(scale) * ph
-        row = {"alpha": alpha, "stats": tc.stats, "sigma_a_untwinned_mean": round(float(np.mean(sa_ref)), 4),
+        row = {"alpha": alpha, "stats": tc.stats, "sigma_a_mode": sigma_a_mode,
+               "sigma_a_free_shells": sa_free_sh.round(4).tolist(), "sigma_a_all_shells": sa_all_sh.round(4).tolist(),
+               "n_free_pairs": int(pm.sum()), "n_free_single": int(smask.sum()),
+               "sigma_a_mean": {"free": round(float(sa_free.mean()), 4), "all": round(float(sa_all_sh[shell].mean()), 4),
+                                "untwinned_plugin": round(float(np.mean(sa_ref)), 4)},
                "twin_stein": readout(arr(full, have), arr(diff, have))}
         if alpha < 0.5:
             row["algebraic_fw"] = readout(*fw_from(*twin.algebraic_detwin(td, n), sa))
@@ -169,8 +189,9 @@ def run(pdb_id: str, alphas: list[float], out_dir: Path, n_shells: int = 20, n_d
             f"{k} full {row[k]['full_recovery']:.2f} diff {row[k]['diff_recovery']:.2f} p/rms {row[k]['peak_rms']:.1f} "
             f"cc {row[k]['cc_untwinned_stein']:.3f}"
             for k in ("twin_stein", "algebraic_fw", "proportional_fw", "naive_fw") if k in row)
-            + f"  R_diff(min) {min(tc.stats['R_diff']):.3f}  {row['seconds']}s", flush=True)
-        (out_dir / f"{pdb_id}_twin_screen.json").write_text(json.dumps(out, indent=2) + "\n")
+            + f"  R_diff(min) {min(tc.stats['R_diff']):.3f}  sA free/all {row['sigma_a_mean']['free']:.3f}/"
+            f"{row['sigma_a_mean']['all']:.3f}  {row['seconds']}s", flush=True)
+        (out_dir / f"{pdb_id}_twin_screen_{sigma_a_mode}.json").write_text(json.dumps(out, indent=2) + "\n")
     return out
 
 
@@ -179,10 +200,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("ids", nargs="*", default=["6ql8"])
     p.add_argument("--alphas", nargs="*", type=float, default=DEFAULT_ALPHAS)
     p.add_argument("--draws", type=int, default=4)
+    p.add_argument("--sigma-a", choices=["free", "all"], default="free", dest="sigma_a")
     p.add_argument("--out", default=str(Path(__file__).resolve().parent / "data" / "twin_screen"))
     args = p.parse_args(argv)
     for pid in args.ids:
-        run(pid.lower(), args.alphas, Path(args.out), n_draws=args.draws)
+        run(pid.lower(), args.alphas, Path(args.out), n_draws=args.draws, sigma_a_mode=args.sigma_a)
     return 0
 
 

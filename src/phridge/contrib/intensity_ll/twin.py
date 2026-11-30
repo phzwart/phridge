@@ -102,9 +102,9 @@ def _windowed_nodes(lo: np.ndarray, hi: np.ndarray, n: int) -> tuple[np.ndarray,
 
 
 def _pair_batch(y, C, W, Ec, sA, cen, q: TwinQuadrature):
-    N = y.shape[0]
+    N, m_obs = y.shape
     # ridge: twinning simulated from measured data at alpha = 1/2 gives a rank-one C
-    C = C + 1e-6 * np.trace(C, axis1=1, axis2=2)[:, None, None] * np.eye(2)
+    C = C + 1e-6 * np.trace(C, axis1=1, axis2=2)[:, None, None] * np.eye(m_obs)
     Ci = np.linalg.inv(C)                                        # (N,2,2)
     logdet = np.log(np.linalg.det(C))
     u_cap = 2.0 * (sA[:, 0] * Ec[:, 0] + sA[:, 1] * Ec[:, 1]) ** 2 + 60.0
@@ -141,7 +141,7 @@ def _pair_batch(y, C, W, Ec, sA, cen, q: TwinQuadrature):
     J2 = u * s2[:, :, None]
     yQy = np.einsum("ni,nij,nj->n", y, Ci, y)
     # Gaussian log-likelihood written through (P, b): -(1/2)(yQy - 2 u b + u^2 P)
-    ll = (-LOG2PI - 0.5 * logdet)[:, None, None] - 0.5 * (yQy[:, None, None] - 2 * u * b[:, :, None]
+    ll = (-0.5 * m_obs * LOG2PI - 0.5 * logdet)[:, None, None] - 0.5 * (yQy[:, None, None] - 2 * u * b[:, :, None]
                                                          + u**2 * P[:, :, None])
     e = lambda k: Ec[:, k, None, None]  # noqa: E731
     a = lambda k: sA[:, k, None, None]  # noqa: E731
@@ -175,6 +175,21 @@ def pair_posterior(y, C, W, Ec, sA, cen, q: Optional[TwinQuadrature] = None):
     return np.concatenate(out_l), np.concatenate(out_c)
 
 
+def incomplete_pair_posterior(y1, s1, w_row, Ec, sA, cen, q: Optional[TwinQuadrature] = None):
+    """Twin pair with one mate unmeasured: y1 = w_row . (J1, J2) + e, e ~ N(0, s1^2).
+
+    The unmeasured mate's intensity is a nuisance integrated over its own sigma_A prior
+    (its model Fc is always available), so the likelihood is the same two-dimensional
+    integral with a 1x2 forward model. Given the angle the likelihood is still Gaussian in
+    u; the angular profile is flat (any split fits), so the window is the whole arc and the
+    prior decides the split. Returns log L and coefficients for both mates; the second is
+    the prior-plus-mixture estimate of the unmeasured reflection.
+    """
+    y1, s1 = np.asarray(y1, np.float64), np.asarray(s1, np.float64)
+    W = np.asarray(w_row, np.float64)[:, None, :]
+    return pair_posterior(y1[:, None], (s1**2)[:, None, None], W, Ec, sA, cen, q)
+
+
 def single_posterior(y, s, Ec, sA, cen, q: Optional[TwinQuadrature] = None):
     """Untwinned (self-mate) log-likelihood and coefficient by 1-D quadrature in A = sqrt(J)."""
     q = q or TwinQuadrature()
@@ -198,16 +213,17 @@ def single_posterior(y, s, Ec, sA, cen, q: Optional[TwinQuadrature] = None):
 def brute_force_pair(y, C, W, Ec, sA, cen, n: int = 1500, j_max: Optional[float] = None):
     """Reference: dense product trapezoid over amplitudes (A1, A2) for one pair (slow)."""
     y, C, W, Ec, sA, cen = (np.asarray(x) for x in (y, C, W, Ec, sA, cen))
-    j_max = j_max or float(max(2 * (sA @ Ec) ** 2 + 60.0, 1.2 * (abs(y).max() + 10 * np.sqrt(C.diagonal().max()))))
+    j_max = j_max or float(max(2 * (sA @ Ec) ** 2 + 60.0,
+                               1.2 * (abs(y).max() + 10 * np.sqrt(C.diagonal().max())) / max(W.min(), 0.05)))
     a = np.linspace(0, np.sqrt(j_max), n)
     tw = np.full(n, a[1] - a[0])
     tw[[0, -1]] *= 0.5                                       # trapezoid; centric integrand is finite at A = 0
     A1, A2 = np.meshgrid(a, a, indexing="ij")
     J1, J2 = A1**2, A2**2
-    x = np.stack([W[0, 0] * J1 + W[0, 1] * J2, W[1, 0] * J1 + W[1, 1] * J2], -1) - y
-    C = C + 1e-6 * np.trace(C) * np.eye(2)
+    x = np.stack([W[r, 0] * J1 + W[r, 1] * J2 for r in range(W.shape[0])], -1) - y
+    C = C + 1e-6 * np.trace(C) * np.eye(C.shape[0])
     Ci = np.linalg.inv(C)
-    ll = -LOG2PI - 0.5 * np.log(np.linalg.det(C)) - 0.5 * np.einsum("...i,ij,...j->...", x, Ci, x)
+    ll = -0.5 * C.shape[0] * LOG2PI - 0.5 * np.log(np.linalg.det(C)) - 0.5 * np.einsum("...i,ij,...j->...", x, Ci, x)
     # p(J) dJ = p(J) 2 A dA  ->  log_g + log 2 per axis
     lp = _log_g(J1, Ec[0], sA[0], cen[0]) + _log_g(J2, Ec[1], sA[1], cen[1]) + 2 * np.log(2.0)
     with np.errstate(divide="ignore"):
@@ -300,21 +316,37 @@ def simulate_twinned(Z, sZ, scale, mate, alpha, independent_noise: bool = True, 
 
 
 # ---------------------------------------------------------------- sigma_A per shell
+def twin_free_masks(td: TwinData, r_free: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Twin-consistent free set: a pair is free if either mate carries a free flag.
+
+    A refinement against twinned data would flag whole pairs; flags inherited from an
+    untwinned refinement leave the work mate of a free reflection seen by the model, so
+    this set is free in one mate and slightly optimistic in the other.
+    """
+    r_free = np.asarray(r_free, bool)
+    return r_free[td.i] | r_free[td.j], r_free[td.single]
+
+
 def fit_sigma_a(td: TwinData, Ec, cen, shell, n_shells, q: Optional[TwinQuadrature] = None,
-                grid: Optional[np.ndarray] = None) -> np.ndarray:
+                grid: Optional[np.ndarray] = None, pair_mask: Optional[np.ndarray] = None,
+                single_mask: Optional[np.ndarray] = None) -> np.ndarray:
     """sigma_A per shell maximising the twinned (pair + single) likelihood on a logit grid.
 
     Mates share a shell (merohedral twins keep d), so each pair is assigned the shell of
-    its first member; a parabola in logit sigma_A refines the grid maximum.
+    its first member; a parabola in logit sigma_A refines the grid maximum. ``pair_mask``
+    and ``single_mask`` restrict the fit (e.g. to the free set from ``twin_free_masks``).
     """
     grid = np.asarray(grid if grid is not None else 1 / (1 + np.exp(-np.linspace(-1.0, 4.6, 23))))
     lg = np.log(grid / (1 - grid))
-    sh_p, sh_s = shell[td.i], shell[td.single]
-    E2, C2 = np.stack([Ec[td.i], Ec[td.j]], 1), np.stack([cen[td.i], cen[td.j]], 1)
+    pm = np.ones(td.i.size, bool) if pair_mask is None else np.asarray(pair_mask, bool)
+    sm = np.ones(td.single.size, bool) if single_mask is None else np.asarray(single_mask, bool)
+    ii, jj, ss = td.i[pm], td.j[pm], td.single[sm]
+    sh_p, sh_s = shell[ii], shell[ss]
+    E2, C2 = np.stack([Ec[ii], Ec[jj]], 1), np.stack([cen[ii], cen[jj]], 1)
     tot = np.zeros((n_shells, grid.size))
     for g, sa in enumerate(grid):
-        lp, _ = pair_posterior(td.y, td.C, td.W, E2, np.full_like(E2, sa), C2, q)
-        ls, _ = single_posterior(td.y_s, td.s_s, Ec[td.single], np.full(td.single.size, sa), cen[td.single], q)
+        lp, _ = pair_posterior(td.y[pm], td.C[pm], td.W[pm], E2, np.full_like(E2, sa), C2, q)
+        ls, _ = single_posterior(td.y_s[sm], td.s_s[sm], Ec[ss], np.full(ss.size, sa), cen[ss], q)
         tot[:, g] = np.bincount(sh_p, lp, n_shells) + np.bincount(sh_s, ls, n_shells)
     out = np.empty(n_shells)
     for s in range(n_shells):
@@ -328,6 +360,16 @@ def fit_sigma_a(td: TwinData, Ec, cen, shell, n_shells, q: Optional[TwinQuadratu
             x = lg[k]
         out[s] = 1 / (1 + np.exp(-x))
     return out
+
+
+def sigma_a_curve(sa_shell: np.ndarray, shell: np.ndarray, s2: np.ndarray, s2_eval: np.ndarray) -> np.ndarray:
+    """Per-shell sigma_A (shells over ``s2`` = d*^2) as a curve: linear in logit sigma_A
+    between shell centres, constant beyond the ends; evaluated at ``s2_eval``."""
+    centres = np.array([np.median(s2[shell == k]) for k in range(sa_shell.size)])
+    lg = np.log(sa_shell / (1 - sa_shell))
+    o = np.argsort(centres)
+    x = np.interp(s2_eval, centres[o], lg[o])
+    return 1 / (1 + np.exp(-x))
 
 
 # ---------------------------------------------------------------- Stein response (2x2 per shell)
@@ -403,11 +445,16 @@ class TwinCoefficients:
 
 def twin_map_coefficients(td: TwinData, Ec, cen, shell, n_shells, n_draws: int = 4, seed: int = 0,
                           floor: float = 0.05, q: Optional[TwinQuadrature] = None,
-                          sigma_a_shell: Optional[np.ndarray] = None) -> TwinCoefficients:
-    """sigma_A fit, Tweedie coefficients for both mates, 2x2 Stein correction."""
+                          sigma_a_shell: Optional[np.ndarray] = None,
+                          sigma_a_refl: Optional[np.ndarray] = None) -> TwinCoefficients:
+    """sigma_A fit (unless given per shell or per reflection), Tweedie for both mates, 2x2 Stein."""
     n = Ec.size
-    sa_sh = sigma_a_shell if sigma_a_shell is not None else fit_sigma_a(td, Ec, cen, shell, n_shells, q)
-    sA = sa_sh[shell]
+    if sigma_a_refl is not None:
+        sA = np.asarray(sigma_a_refl, np.float64)
+        sa_sh = np.array([sA[shell == k].mean() for k in range(n_shells)])
+    else:
+        sa_sh = sigma_a_shell if sigma_a_shell is not None else fit_sigma_a(td, Ec, cen, shell, n_shells, q)
+        sA = sa_sh[shell]
     E2 = np.stack([Ec[td.i], Ec[td.j]], 1)
     S2 = np.stack([sA[td.i], sA[td.j]], 1)
     C2 = np.stack([cen[td.i], cen[td.j]], 1)
