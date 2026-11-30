@@ -59,24 +59,26 @@ def extract(ids: list[str], d_min: float | None, work: Path = WORK, mtz_dir: Pat
     work.mkdir(parents=True, exist_ok=True)
     for d in ids:
         dest = work / f"{d}.npz"
-        if dest.exists():
+        if dest.exists() and "fw_full" in np.load(dest).files:
             continue
         t0 = time.time()
         m = from_files(str(REF), str(mtz_dir / d / f"{d}_original.mtz"), target="intensity", device="cpu",
                        use_bulk_solvent=True, d_min=d_min)
         m.estimate_sigma_a()
         res = m.compute_all_map_coefficients(gauss_markov=False)
-        _, fw_diff, _ = french_wilson_maps(m)
+        fw_full, fw_diff, _ = french_wilson_maps(m)
         io = m.i_obs
         mt = io.match_indices(fw_diff)
         fwd = np.zeros(io.size(), complex)
+        fwf = np.zeros(io.size(), complex)
         pr = np.asarray(mt.pairs())
         fwd[pr[:, 0]] = np.asarray(fw_diff.data())[pr[:, 1]]
+        fwf[pr[:, 0]] = np.asarray(fw_full.data())[pr[:, 1]]
         np.savez_compressed(
             dest, hkl=np.asarray(io.indices(), dtype=np.int32), d=np.asarray(io.d_spacings().data()),
             centric=np.asarray(io.centric_flags().data(), bool),
             stein_diff=np.asarray(res["stein_difference"].data()), stein_full=np.asarray(res["stein_full"].data()),
-            fw_diff=fwd, f_model=np.asarray(m.f_model.data()), sigma_a=np.asarray(m.sigma_a_per_refl),
+            fw_diff=fwd, fw_full=fwf, f_model=np.asarray(m.f_model.data()), sigma_a=np.asarray(m.sigma_a_per_refl),
             k_total=m.k_total, k_sol=m.k_sol, b_sol=m.b_sol, cell=np.asarray(io.unit_cell().parameters()))
         print(f"{d}: {io.size()} reflections, mean sigma_A {np.mean(m.sigma_a_per_refl):.3f}, "
               f"k_sol {m.k_sol:.2f} B_sol {m.b_sol:.0f}, {time.time() - t0:.0f}s", flush=True)

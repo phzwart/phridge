@@ -3,6 +3,7 @@
 The same statistics run on two map families at 2.5 A:
 
 * ``fwt``   each dataset's own Dimple-refined 2mFo-DFc (FWT/PHWT), the standard PanDDA input
+* ``fw``    French–Wilson 2mFo-DFc against the same common model, no per-dataset refinement
 * ``stein`` Stein full maps D F_model + c/R against one common model, no per-dataset refinement
 
 Ground state: the 34 DMSO controls. Per voxel in a protein mask (within 6 A of protein
@@ -67,9 +68,9 @@ def fwt_map(mtz: Path, cs, g) -> np.ndarray:
     return _map_from(np.asarray(a.indices()), np.asarray(a.data()), cs, g)
 
 
-def stein_map(npz: Path, cs, g) -> np.ndarray:
+def stein_map(npz: Path, cs, g, key: str = "stein_full") -> np.ndarray:
     z = np.load(npz)
-    return _map_from(z["hkl"], z["stein_full"] / float(z["k_total"]), cs, g)
+    return _map_from(z["hkl"], z[key] / float(z["k_total"]), cs, g)
 
 
 def _blobs(z: np.ndarray, mask: np.ndarray, voxel_vol: float, cut: float = 2.5, peak: float = 3.0,
@@ -136,8 +137,9 @@ def run(families: list[str]) -> dict:
     out: dict = {"n_ground": len(ctrl), "n_hits": len(hits), "families": {}}
     cart = grid_cart(cs, n_real)
     for fam in families:
+        key = {"stein": "stein_full", "fw": "fw_full"}.get(fam)
         load = (lambda d, base: fwt_map(base / d / f"{d}_dimple_refined.mtz", cs, g)) if fam == "fwt" else \
-            (lambda d, base: stein_map((WORK if base == DMSO else HIT_DIR / "coef") / f"{d}.npz", cs, g))
+            (lambda d, base, key=key: stein_map((WORK if base == DMSO else HIT_DIR / "coef") / f"{d}.npz", cs, g, key))
         G = np.stack([load(d, DMSO) for d in ctrl])                      # ground-state maps
         mu0 = G.mean(0)
         # scale every map to the ground-state mean over the mask
@@ -226,7 +228,8 @@ def run(families: list[str]) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="PanDDA-style analysis: Stein maps vs 2mFo-DFc input")
-    p.add_argument("--families", nargs="*", default=["fwt", "stein"])
+    p.add_argument("--families", nargs="*", default=["fwt", "fw", "stein"],
+                   help="fwt: Dimple-refined 2mFo-DFc; fw: French-Wilson 2mFo-DFc on the common model; stein")
     args = p.parse_args(argv)
     run(args.families)
     return 0
