@@ -8,7 +8,7 @@ intensity targets on real data rather than on synthetic sets.
 Files are fetched from RCSB on demand and are not committed. Each entry is
 written to ``examples/datasets/data/<id>/`` as
 
-* ``<id>.pdb``      deposited model
+* ``<id>.pdb``      deposited model (``<id>.cif`` for mmCIF-only entries)
 * ``<id>-sf.cif``   deposited reflections
 * ``<id>.mtz``      ``IOBS/SIGIOBS`` (mean), optional ``I(+)/SIGI(+)/I(-)/SIGI(-)``,
                     and ``FreeR_flag`` (1 = test set)
@@ -33,8 +33,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import urllib.error
 import urllib.request
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
@@ -51,6 +52,11 @@ class Entry:
     anomalous: bool = False
     deposited_free: bool = True
     note: str = ""
+    # Deposited twin annotation (_pdbx_reflns_twin): law in cctbx hkl notation and the
+    # fraction of the twin-related domain. None for untwinned entries.
+    twin_law: Optional[str] = None
+    twin_fraction: Optional[float] = None
+    r_free_deposited: Optional[float] = None
 
 
 # Verified 2026-11-28 against the RCSB sf-cif files: intensity columns are
@@ -81,6 +87,42 @@ ENTRIES: dict[str, Entry] = {
     ]
 }
 
+# Deposited as twinned (_pdbx_reflns_twin populated) with measured intensities.
+# Found 2026-11-29 by scanning 6,000 random 8xxx/9xxx entries with structure
+# factors: 26 carried a twin annotation, 12 of those deposited intensities; the
+# 9meq peptide framework (b = 9.8 A) is left out. Laws and fractions as deposited.
+TWINNED: dict[str, Entry] = {
+    e.pdb_id: e
+    for e in [
+        # Perfect or near-perfect twins.
+        Entry("8jcs", "procerain-B (cysteine protease)", 1.25, "P 1 21 1", anomalous=True,
+              twin_law="h,-k,-l", twin_fraction=0.50, r_free_deposited=0.214, note="pseudo-merohedral, beta 90.02"),
+        Entry("9y12", "N-acetyltransferase domain protein (Bacteroides)", 2.41, "P 31", anomalous=True,
+              twin_law="k,h,-l", twin_fraction=0.50, r_free_deposited=0.224, note="I(+)/I(-) only"),
+        Entry("9oer", "HalA halogenase, Fe(II)/Cl intermediate", 1.72, "R 3 :H",
+              twin_law="h,-h-k,-l", twin_fraction=0.46, r_free_deposited=0.201, note="mmCIF-only model"),
+        # Intermediate fractions.
+        Entry("9h4r", "antibody IE-3 VH/VL + ZP-N1", 1.53, "P 21 21 21",
+              twin_law="k,h,-l", twin_fraction=0.30, r_free_deposited=0.233, note="pseudo-merohedral, a~b~c"),
+        Entry("8ak5", "human Sirt6 + ADP-ribose + fragment", 2.12, "P 63",
+              twin_law="-k,-h,-l", twin_fraction=0.298, r_free_deposited=0.222),
+        Entry("8e2q", "TadA deaminase variant + ssDNA", 2.34, "P 31 2 1",
+              twin_law="-h,-k,l", twin_fraction=0.28, r_free_deposited=0.205),
+        Entry("9md7", "Hip1 + covalent inhibitor", 2.72, "P 31 2 1",
+              twin_law="-h,-k,l", twin_fraction=0.21, r_free_deposited=0.259, note="mmCIF-only model"),
+        Entry("8qkr", "PfRH5 + antibody", 3.23, "P 1", anomalous=True,
+              twin_law="-h,k-l,-l", twin_fraction=0.209, r_free_deposited=0.327, note="pseudo-merohedral triclinic; low resolution"),
+        # Small fractions.
+        Entry("9i80", "LecA + glycomimetic", 1.95, "P 41", anomalous=True,
+              twin_law="-k,-h,-l", twin_fraction=0.133, r_free_deposited=0.203, note="mmCIF-only model; raw images on Zenodo"),
+        Entry("8ayj", "D-amino acid aminotransferase", 1.75, "P 1 21 1", anomalous=True,
+              twin_law="-h,-k,l", twin_fraction=0.131, r_free_deposited=0.239),
+        Entry("9qi4", "human PMS2 N-terminal domain + AMP-PNP", 2.19, "P 21 21 21", anomalous=True,
+              twin_law="-k,-h,-l", twin_fraction=0.105, r_free_deposited=0.246),
+    ]
+}
+ENTRIES.update(TWINNED)
+
 
 def _download(url: str, dest: Path) -> Path:
     if dest.exists() and dest.stat().st_size > 0:
@@ -95,9 +137,14 @@ def _download(url: str, dest: Path) -> Path:
 
 
 def paths(pdb_id: str) -> tuple[Path, Path, Path]:
+    """Model, reflection and MTZ paths. The model is ``<id>.pdb``, or ``<id>.cif``
+    for mmCIF-only entries once fetched."""
     pdb_id = pdb_id.lower()
     d = DATA_DIR / pdb_id
-    return d / f"{pdb_id}.pdb", d / f"{pdb_id}-sf.cif", d / f"{pdb_id}.mtz"
+    model = d / f"{pdb_id}.pdb"
+    if not model.exists() and (d / f"{pdb_id}.cif").exists():
+        model = d / f"{pdb_id}.cif"
+    return model, d / f"{pdb_id}-sf.cif", d / f"{pdb_id}.mtz"
 
 
 def _free_flags(arrays, i_mean, seed: int):
@@ -198,7 +245,14 @@ def fetch(pdb_id: str, force: bool = False) -> tuple[Path, Path]:
     if force:
         for p in (pdb_path, cif_path, mtz_path):
             p.unlink(missing_ok=True)
-    _download(f"{RCSB}/{pdb_id}.pdb", pdb_path)
+    try:
+        _download(f"{RCSB}/{pdb_id}.pdb", pdb_path)
+    except urllib.error.HTTPError as err:
+        # Entries too large or with ligand codes too long for PDB format are
+        # distributed as mmCIF only; iotbx.pdb.input reads either.
+        if err.code != 404:
+            raise
+        pdb_path = _download(f"{RCSB}/{pdb_id}.cif", pdb_path.with_suffix(".cif"))
     _download(f"{RCSB}/{pdb_id}-sf.cif", cif_path)
     if not mtz_path.exists() or mtz_path.stat().st_size == 0:
         info = build_mtz(cif_path, mtz_path)
@@ -212,10 +266,12 @@ def check(pdb_id: str) -> dict:
     Uses mmtbx f_model with bulk solvent and anisotropic scaling; intensities
     are converted to amplitudes (French-Wilson) only for this check. Values
     close to the deposited R factors confirm the model/data pairing and the
-    free-set transfer.
+    free-set transfer. Twinned entries are checked with their deposited twin law
+    (twin fraction refined) and also without it.
     """
     import iotbx.pdb
     import mmtbx.f_model
+    import mmtbx.utils  # noqa: F401  (needed by f_model twin_law)
     from cctbx import french_wilson
     from iotbx.reflection_file_reader import any_reflection_file
     from libtbx.utils import null_out
@@ -228,28 +284,40 @@ def check(pdb_id: str) -> dict:
         crystal_symmetry=i_obs.crystal_symmetry())
     f_obs = french_wilson.french_wilson_scale(miller_array=i_obs, log=null_out())
     f_obs, free = f_obs.common_sets(free)
-    fmodel = mmtbx.f_model.manager(f_obs=f_obs, r_free_flags=free.customized_copy(data=free.data() == 1),
-                                   xray_structure=xrs)
+    flags = free.customized_copy(data=free.data() == 1)
+    fmodel = mmtbx.f_model.manager(f_obs=f_obs, r_free_flags=flags, xray_structure=xrs)
     fmodel.update_all_scales(log=null_out())
-    return {"r_work": round(fmodel.r_work(), 4), "r_free": round(fmodel.r_free(), 4)}
+    out = {"r_work": round(fmodel.r_work(), 4), "r_free": round(fmodel.r_free(), 4)}
+    entry = ENTRIES.get(pdb_id.lower())
+    if entry is not None and entry.twin_law:
+        tw = mmtbx.f_model.manager(f_obs=f_obs, r_free_flags=flags, xray_structure=xrs,
+                                   twin_law=entry.twin_law)
+        tw.update_all_scales(log=null_out())
+        out.update({"r_work_untwinned": out["r_work"], "r_free_untwinned": out["r_free"],
+                    "r_work": round(tw.r_work(), 4), "r_free": round(tw.r_free(), 4),
+                    "twin_fraction_refined": round(float(tw.twin_fraction), 3)})
+    return out
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("ids", nargs="*", help="PDB ids (default: none; see --all)")
     p.add_argument("--all", action="store_true", help="fetch every curated entry")
+    p.add_argument("--twinned", action="store_true", help="fetch the deposited-twinned entries")
     p.add_argument("--list", action="store_true", help="list curated entries and exit")
     p.add_argument("--force", action="store_true", help="re-download and rebuild")
     p.add_argument("--check", action="store_true", help="report R-work/R-free of the deposited model")
     args = p.parse_args(argv)
 
-    if args.list or not (args.ids or args.all):
+    if args.list or not (args.ids or args.all or args.twinned):
         for e in ENTRIES.values():
             flags = ("anom " if e.anomalous else "") + ("" if e.deposited_free else "no-free ")
-            print(f"{e.pdb_id}  {e.d_min:5.2f} A  {e.space_group:<11} {flags:<13} {e.protein}  {e.note}")
+            if e.twin_law:
+                flags += f"twin {e.twin_law} {e.twin_fraction:.2f} "
+            print(f"{e.pdb_id}  {e.d_min:5.2f} A  {e.space_group:<11} {flags:<28} {e.protein}  {e.note}")
         return 0
 
-    ids = list(ENTRIES) if args.all else [i.lower() for i in args.ids]
+    ids = list(ENTRIES) if args.all else list(TWINNED) if args.twinned else [i.lower() for i in args.ids]
     for pdb_id in ids:
         fetch(pdb_id, force=args.force)
         info = json.loads((paths(pdb_id)[2].parent / "summary.json").read_text())

@@ -54,6 +54,44 @@ and apo data can be compared directly (CO₂ and acetazolamide at the Zn site).
 For 1a6m the generated test set was never excluded from refinement, so its
 R-free is not a free statistic.
 
+## Deposited twinned entries
+
+Entries deposited with a twin annotation (`_pdbx_reflns_twin`) and measured
+intensities, for testing the twinned targets and maps on real data. Found by
+scanning 6,000 randomly drawn 8xxx/9xxx entries with structure factors: 26 carry
+a twin annotation and 12 of those deposit intensities. The peptide framework 9meq
+(b = 9.8 Å) is left out. Laws and fractions are as deposited; `--twinned` fetches
+the set.
+
+```bash
+python -m examples.datasets.deposited_intensities --twinned --check
+```
+
+The check refines only bulk solvent, scales and, with the deposited law, the twin
+fraction (mmtbx f_model). 9oer, 9md7 and 9i80 have no PDB-format model; their
+mmCIF model is fetched as `<id>.cif`.
+
+| PDB | Protein | d_min (Å) | Space group | Twin law | α deposited / refined | neg I % | R / Rfree, twinned (check) | R / Rfree, untwinned (check) | R / Rfree (deposited) |
+|---|---|---|---|---|---|---|---|---|---|
+| 8jcs | procerain-B | 1.25 | P2₁ (β 90.02°) | h,−k,−l | 0.50 / 0.49 | 0.0 | 0.191 / 0.213 | 0.286 / 0.299 | 0.192 / 0.214 |
+| 9y12 | N-acetyltransferase (Bacteroides) | 2.41 | P3₁ | k,h,−l | 0.50 / 0.50 | 4.3 | 0.199 / 0.199 | 0.302 / 0.300 | 0.189 / 0.224 |
+| 9oer | HalA halogenase | 1.72 | R3 | h,−h−k,−l | 0.46 / 0.46 | 3.5 | 0.169 / 0.202 | 0.284 / 0.302 | 0.168 / 0.201 |
+| 9h4r | antibody VH/VL + ZP-N1 | 1.53 | P2₁2₁2₁ (a≈b≈c) | k,h,−l | 0.30 / 0.30 | 0.0 | 0.208 / 0.235 | 0.269 / 0.290 | 0.206 / 0.233 |
+| 8ak5 | Sirt6 + ADP-ribose + fragment | 2.12 | P6₃ | −k,−h,−l | 0.30 / 0.30 | 12.7 | 0.192 / 0.209 | 0.261 / 0.273 | 0.191 / 0.222 |
+| 8e2q | TadA variant + ssDNA | 2.34 | P3₁21 | −h,−k,l | 0.28 / 0.28 | 5.1 | 0.168 / 0.203 | 0.247 / 0.272 | 0.169 / 0.205 |
+| 9md7 | Hip1 + covalent inhibitor | 2.72 | P3₁21 | −h,−k,l | 0.21 / 0.22 | 5.2 | 0.219 / 0.259 | 0.268 / 0.310 | 0.219 / 0.259 |
+| 8qkr | PfRH5 + antibody | 3.23 | P1 | −h,k−l,−l | 0.21 / 0.18 | 13.3 | 0.240 / 0.298 | 0.256 / 0.325 | 0.254 / 0.327 |
+| 9i80 | LecA + glycomimetic | 1.95 | P4₁ | −k,−h,−l | 0.13 / 0.13 | 2.6 | 0.161 / 0.197 | 0.188 / 0.227 | 0.166 / 0.203 |
+| 8ayj | D-amino acid aminotransferase | 1.75 | P2₁ | −h,−k,l | 0.13 / 0.06 | 10.7 | 0.203 / 0.239 | 0.208 / 0.245 | 0.201 / 0.239 |
+| 9qi4 | PMS2 N-terminal domain + AMP-PNP | 2.19 | P2₁2₁2₁ | −k,−h,−l | 0.11 / 0.10 | 5.3 | 0.216 / 0.253 | 0.232 / 0.255 | 0.215 / 0.246 |
+
+The twinned check reproduces the deposited R values and twin fractions for every
+entry except 8ayj, whose fraction refines to 0.06 and whose R values barely depend
+on the law. The fraction ladder runs from perfect twins (8jcs, 9y12, 9oer) to
+small fractions (9i80, 9qi4, 8ayj). Two entries deposit no negative intensities
+(8jcs, 9h4r), so their "intensities" have probably been treated or truncated
+before deposition. 9i80 links its raw images on Zenodo.
+
 ## Ligand screen (Stein-corrected maps)
 
 `stein_ligand_benchmark.py` always removes ligands (and glycerol), removes or

@@ -892,5 +892,5 @@ difference-map peak/rms are 1.09 / 7.3 for twin Stein (joint inverse: 1.02 / 6.4
 0.89 / 7.0 for algebraic + FW (which cannot use incomplete pairs), 0.65 / 6.7 for
 proportional and 0.69 / 4.6 for naive.
 
-Open points: a real twinned entry (twin fraction then fitted with $\sigma_A$); bulk solvent and scale taken from the untwinned data in
+Open points: a real twinned entry (twin fraction then fitted with $\sigma_A$; eleven deposited twinned entries with intensities are now listed in `examples/datasets/README.md`); bulk solvent and scale taken from the untwinned data in
 the synthetic test.

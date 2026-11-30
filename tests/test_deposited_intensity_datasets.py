@@ -21,7 +21,8 @@ FETCHED = [pid for pid in ENTRIES if paths(pid)[2].exists()]
 def test_registry_is_consistent():
     for pid, e in ENTRIES.items():
         assert pid == e.pdb_id == pid.lower()
-        assert 0.5 < e.d_min < 3.0
+        assert 0.5 < e.d_min < 3.5
+        assert (e.twin_law is None) == (e.twin_fraction is None) == (e.r_free_deposited is None)
 
 
 @pytest.mark.skipif(not FETCHED, reason="no deposited-intensity datasets fetched")
@@ -51,5 +52,12 @@ def test_deposited_model_fits(pdb_id):
     from examples.datasets.deposited_intensities import check
 
     r = check(pdb_id)
-    assert r["r_work"] < 0.22
-    assert r["r_free"] < 0.25
+    e = ENTRIES[pdb_id]
+    if e.twin_law:
+        # Twinned entries: the deposited law must reproduce the deposited R-free and
+        # beat the untwinned fit of the same model.
+        assert r["r_free"] < e.r_free_deposited + 0.02
+        assert r["r_work"] < r["r_work_untwinned"]
+    else:
+        assert r["r_work"] < 0.22
+        assert r["r_free"] < 0.25
