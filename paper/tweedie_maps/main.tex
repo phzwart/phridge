@@ -142,6 +142,20 @@ and the posterior variance is
 \end{equation}
 The prior enters only through $f$, so the posterior mean follows from the observation, the noise variance and the slope of the log marginal density. The correction to $z$ is the noise variance times that slope: an observation in a region where the marginal density rises is moved towards higher density. For a vector or complex $\theta$ with noise covariance $s^2$ the derivative becomes a gradient. For noise from an exponential family the same structure holds with the natural parameter in place of $\theta$ \cite{Efron2011}.
 
+The formula matters for maps because of what it leaves out. The centroid of equation~(\ref{eq:centroid}) needs the prior and an amplitude written into its derivation. Equation~(\ref{eq:tweedie}) needs only the gradient of a log likelihood and a variance, and every likelihood refinement program already computes that gradient for its own target. Scaled by the variance of the model error, the gradient map of refinement becomes an estimate of the part of the structure the model lacks, whether the data are amplitudes, intensities or twinned pairs. Equation~(\ref{eq:tweedie2}) adds how certain that estimate is, reflection by reflection. A posterior mean is a cautious estimate, however: it pulls towards the model where the data are uninformative, so features in its synthesis appear below their full height. Measuring that pull is the subject of the next subsection.
+
+\subsubsection{Stein's lemma}
+\label{sec:stein-lemma}
+
+Correcting a cautious estimate needs a measure of how closely it follows the quantity it estimates, and Stein's lemma provides one \cite{Stein1981}. For a normal variable $x$ with mean zero and variance $s^2$ and a differentiable function $g$,
+\begin{equation}
+\mathbb{E}\bigl[g(x)\,x\bigr] = s^2\,\mathbb{E}\bigl[g'(x)\bigr].
+\label{eq:stein}
+\end{equation}
+Dividing by $s^2$ turns the left side into the slope of the regression of $g(x)$ on $x$. The lemma thus equates that slope with the average sensitivity of $g$ to its argument. An estimate that tracks $x$ one for one has slope one; an estimate that shrinks towards zero has a smaller slope, and dividing it by the slope restores, on average, the full size of what it estimates.
+
+In the map problem $x$ is the true deviation of a structure factor from the model and $g$ is the posterior mean of Section~\ref{sec:tweedie-formula}, evaluated on data generated from that deviation. Tweedie's formula gives the estimate; Stein's lemma gives the factor by which it falls short. For error-free amplitudes and a nearly correct model that factor is the one-half of equation~(\ref{eq:complex-plane}), and its inverse is the factor two of $2mF_o - DF_c$.
+
 \subsubsection{Step length for the $\sigma_A$ prior}
 \label{sec:tweedie}
 
@@ -167,7 +181,7 @@ Full-height features need the shrinkage of the posterior mean measured and undon
 \gamma = \frac{\mathbb{E}\bigl[c\,\mathrm{Re}\,\delta\bigr]}{a}
 \label{eq:stein-R}
 \end{equation}
-is the slope of the regression of $c\,e^{i\varphi_c}$ on the true normalized deviation $E - \mu$, with $\delta = (E - \mu)e^{-i\varphi_c}$ and the expectation over the prior and the noise at fixed model (Appendix~\ref{app:stein}). Stein's lemma \cite{Stein1981} reads $\gamma$ as the mean sensitivity of $c$ to the true deviation at fixed noise: $\gamma = \tfrac{1}{2}\,\mathbb{E}[\partial c/\partial\,\mathrm{Re}\,\delta]$ for acentric and $\mathbb{E}[\partial c/\partial \delta]$ for centric reflections. Dividing by $\gamma$ gives the coefficients
+is the slope of the regression of $c\,e^{i\varphi_c}$ on the true normalized deviation $E - \mu$, with $\delta = (E - \mu)e^{-i\varphi_c}$ and the expectation over the prior and the noise at fixed model (Appendix~\ref{app:stein}). By equation~(\ref{eq:stein}), applied at fixed measurement noise, $\gamma = \tfrac{1}{2}\,\mathbb{E}[\partial c/\partial\,\mathrm{Re}\,\delta]$ for acentric and $\mathbb{E}[\partial c/\partial \delta]$ for centric reflections: the mean sensitivity of $c$ to the true deviation. Dividing by $\gamma$ gives the coefficients
 \begin{equation}
 DF_c + \sqrt{\varepsilon\Sigma}\; \frac{c}{\gamma}\, e^{i\varphi_c}.
 \label{eq:stein-map}
