@@ -127,17 +127,32 @@ For centric reflections $\Delta F$ lies along the model phase, the two halves of
 
 The difference coefficient $(m|F_o| - D|F_c|)\,e^{i\varphi_c}$ is, up to a weight, the gradient of the amplitude likelihood with respect to the model \cite{PannuRead1996}, in line with the gradient reading of the difference synthesis \cite{Cochran1951,Agarwal1978}. Both ingredients of equation~(\ref{eq:read-acentric}), the centroid and the factor two, take an amplitude as input, although the experiment measures an intensity. The next two subsections obtain the first from the gradient of any likelihood target and replace the second by a correction valid at any $\sigma_A$.
 
-\subsubsection{Step length from Tweedie's formula}
+\subsubsection{Tweedie's formula}
+\label{sec:tweedie-formula}
+
+Estimating a quantity from a noisy observation of it is a recurring need, and Tweedie's formula meets it without an explicit prior \cite{Robbins1956,Efron2011}. Let an unknown $\theta$ be observed as $z = \theta + e$ with normal noise $e$ of known variance $s^2$, and let $\theta$ follow any prior distribution. With $f(z)$ the marginal density of $z$, the posterior mean is
+\begin{equation}
+\mathbb{E}[\theta \mid z] = z + s^2\,\frac{d \log f(z)}{dz},
+\label{eq:tweedie}
+\end{equation}
+and the posterior variance is
+\begin{equation}
+\mathrm{Var}[\theta \mid z] = s^2 + s^4\,\frac{d^2 \log f(z)}{dz^2}.
+\label{eq:tweedie2}
+\end{equation}
+The prior enters only through $f$, so the posterior mean follows from the observation, the noise variance and the slope of the log marginal density. The correction to $z$ is the noise variance times that slope: an observation in a region where the marginal density rises is moved towards higher density. For a vector or complex $\theta$ with noise covariance $s^2$ the derivative becomes a gradient. For noise from an exponential family the same structure holds with the natural parameter in place of $\theta$ \cite{Efron2011}.
+
+\subsubsection{Step length for the $\sigma_A$ prior}
 \label{sec:tweedie}
 
 A likelihood target reaches the model through the same distribution. The prior of equation~(\ref{eq:sigmaa-prior}) is kept with a general variance $a$, which Section~\ref{sec:aniso-theory} fits per shell; the pair $(\sigma_A, a)$ is the pair $(D, \sigma_\Delta^2)$ of \citeasnoun{Murshudov1997} in normalized units. The target supplies the likelihood of the observation given $|E|$: a normal or Student-$t$ density in intensity for single-crystal data, and a two-dimensional density for a twin pair (Section~\ref{sec:twin-theory}). Integrating over the prior gives the marginal likelihood $L$ of the observation given the model \cite{PannuRead1996,ReadMcCoy2016}.
 
-A normal density is symmetric in its argument and its mean, so the prior mean $\mu$ can play the role of the observation in Tweedie's formula \cite{Robbins1956,Efron2011}: the derivative of $\log L$ with respect to $\mu^{*}$ is the posterior mean of the deviation $E - \mu$ divided by the prior variance $a$. This is Fisher's identity for the score of a marginal likelihood \cite{Dempster1977}. For the targets considered here $L$ depends on the prior mean only through $|\mu|$, so the posterior mean of the deviation points along the model phase, and its size is
+Equation~(\ref{eq:tweedie}) applies with the roles of mean and variable exchanged. The normal density of equation~(\ref{eq:sigmaa-prior}) is symmetric in $E$ and $\mu$, so $\mu$ can be read as a noisy observation of $E$ with noise variance $a$, while the likelihood of the data plays the part of the prior on $E$. The marginal likelihood $L$, as a function of $\mu$, takes the place of $f$, and the derivative of $\log L$ with respect to $\mu^{*}$ is the posterior mean of the deviation $E - \mu$ divided by $a$. This is Fisher's identity for the score of a marginal likelihood \cite{Dempster1977}. For the targets considered here $L$ depends on the prior mean only through $|\mu|$, so the posterior mean of the deviation points along the model phase, and its size is
 \begin{equation}
 c = \frac{a}{2}\,\frac{\partial \log L}{\partial |\mu|}
 \label{eq:tweedie-step}
 \end{equation}
-for acentric reflections, with $a$ in place of $a/2$ for centric ones (Appendix~\ref{app:tweedie}). A likelihood that carries phase information, such as one with Hendrickson--Lattman coefficients or an anomalous pair, adds a component across the model phase, and the complex form of Appendix~\ref{app:tweedie} applies unchanged. For a prior that is a mixture of complex normal distributions, the prior variance of each component times the derivative with respect to its mean gives that component's posterior-weighted deviation, and the posterior mean is the posterior-weighted average of the component means plus the sum of these deviations; for exponential-family priors the general form of Tweedie's formula takes the place of equation~(\ref{eq:tweedie-step}) \cite{Efron2011}. The scale $a/2$ is the prior variance along the model phase and follows from the prior alone. The map
+for acentric reflections, with $a$ in place of $a/2$ for centric ones (Appendix~\ref{app:tweedie}). A likelihood that carries phase information, such as one with Hendrickson--Lattman coefficients or an anomalous pair, adds a component across the model phase, and the complex form of Appendix~\ref{app:tweedie} applies unchanged. For a prior that is a mixture of complex normal distributions, the prior variance of each component times the derivative with respect to its mean gives that component's posterior-weighted deviation, and the posterior mean is the posterior-weighted average of the component means plus the sum of these deviations; for exponential-family distributions the general form of Section~\ref{sec:tweedie-formula} takes the place of equation~(\ref{eq:tweedie-step}). The scale $a/2$ is the prior variance along the model phase and follows from the prior alone. The map
 \begin{equation}
 DF_c + \sqrt{\varepsilon\Sigma}\; c\, e^{i\varphi_c}
 \label{eq:post-mean-map}
@@ -164,7 +179,7 @@ For error-free amplitudes equation~(\ref{eq:stein-map}) is $DF_c + (m|F_o| - D|F
 \subsubsection{Pooling the response}
 \label{sec:pooling}
 
-The response depends on $E_C$, $\sigma_A$, $a$ and the measurement error, and a usable scale needs it pooled over cells of reflections that share them approximately. Cells are resolution shells by default, separate for acentric and centric reflections, and optionally subdivided by expected measurement error or by $E_C$. Within a cell the pooled response is the regression slope $\sum c\,\mathrm{Re}\,\delta / \sum a$. A simulation draws, for every reflection, a true structure factor from the prior and an observation from the noise model of the target, and evaluates $c$ with the same quadrature as the likelihood; this simulated value scales the maps. Two further estimates use measured reflections in place of simulated ones and audit it: the tower property gives $\sum c^2/\sum a$, and second-order Tweedie gives $\gamma$ from the mean curvature of $\log L$ \cite{Louis1982} (Appendix~\ref{app:stein}). Each equals $\gamma$ under the assumed prior and noise model. Their agreement is the information-matrix equality, so a gap between them that exceeds its bootstrap interval in a cell tests that model \cite{White1982}.
+The response depends on $E_C$, $\sigma_A$, $a$ and the measurement error, and a usable scale needs it pooled over cells of reflections that share them approximately. Cells are resolution shells by default, separate for acentric and centric reflections, and optionally subdivided by expected measurement error or by $E_C$. Within a cell the pooled response is the regression slope $\sum c\,\mathrm{Re}\,\delta / \sum a$. A simulation draws, for every reflection, a true structure factor from the prior and an observation from the noise model of the target, and evaluates $c$ with the same quadrature as the likelihood; this simulated value scales the maps. Two further estimates use measured reflections in place of simulated ones and audit it: the tower property gives $\sum c^2/\sum a$, and the second-order formula, equation~(\ref{eq:tweedie2}), gives $\gamma$ from the mean curvature of $\log L$ \cite{Louis1982} (Appendix~\ref{app:stein}). Each equals $\gamma$ under the assumed prior and noise model. Their agreement is the information-matrix equality, so a gap between them that exceeds its bootstrap interval in a cell tests that model \cite{White1982}.
 
 \subsubsection{Fisher scoring}
 \label{sec:newton}
