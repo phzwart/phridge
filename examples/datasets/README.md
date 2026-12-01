@@ -861,3 +861,15 @@ The Newton prior precision now uses the fitted β when β is free, P = (4|1)σ_A
 | alt conformers (all) | – | – | – | – | – | ≈ Stein | 0.1–0.15 |
 
 Fixed damping at λ = 0.25 or 0.5 always lands between FW and Stein. The cross-fitted λ goes to the bottom of the scan (0.05) for every class except alternate conformers. There Newton runs 1.06–1.31 times the Stein level and matches or beats Stein on ions and metals; on waters it ties or trails. Newton maps detect the same atoms as Stein and FW, with no false peaks, and their effective resolution equals FW's to within 0.02 Å.
+
+### 6PRY chromophore omit figure (`chromophore_omit_figure.py`)
+
+The chain B chromophore (VRB, 43 atoms) is omitted at 1.50 Å. The figure shows the engine fit, with sections through the chromophore plane on a shared e/Å³ scale and present model atoms drawn as sticks (`data/chromophore_figure/6pry_vrb_omit_context.png`). The top row is difference maps, the bottom row full maps. Mean density over the 43 chromophore atoms and over the 150 present protein atoms within 6 Å:
+
+| Full map | Present atoms | Omitted chromophore | Omitted / present |
+|---|---|---|---|
+| Truth (Fcalc of model + VRB) | 1.14 | 1.15 | 1.01 |
+| FW 2mFo−DFc | 1.12 | 0.91 | 0.82 |
+| Stein full | 1.14 | 1.17 | 1.03 |
+
+Difference maps at the chromophore atoms: truth 1.45, FW 0.50, Stein 1.19 e/Å³. The residual after least-squares rescaling of FW onto Stein (2.19 for difference maps, 1.19 for full maps) is featureless, with correlation 0.05 with the truth. Stein therefore removes the model bias of 2mFo−DFc on the omitted part while leaving the present atoms unchanged.
