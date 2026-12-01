@@ -1,0 +1,32 @@
+{
+ "k_abs": 0.872,
+ "fw_to_stein_scale": 2.186,
+ "mean_height_at_atoms": {
+  "truth": 1.445,
+  "fw": 0.504,
+  "stein": 1.185
+ },
+ "corr_with_truth_in_section": {
+  "fw": 0.94,
+  "stein": 0.934,
+  "scaled_diff": 0.051
+ },
+ "rmse_vs_truth_at_atoms": {
+  "fw": 0.965,
+  "stein": 0.317
+ },
+ "n_atoms": 43,
+ "d_min": 1.5,
+ "engine": {
+  "nll_work": 9.206447242955164,
+  "nll_free": 9.07919079820031,
+  "r_work": 0.22234929238576848,
+  "r_free": 0.245917436336058,
+  "model_anisotropy": "scale",
+  "wilson_model": "binned",
+  "aniso_scale_delta_b": 12.272555448463052,
+  "wilson_delta_b": 12.273546558457372,
+  "beta_mode": "free",
+  "sigma_a_tensor": false
+ }
+}
