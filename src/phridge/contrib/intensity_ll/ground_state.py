@@ -313,3 +313,81 @@ def fit_crystal_nuisance(I: np.ndarray, sI: np.ndarray, eps: np.ndarray, cen: np
     return {"k": float(np.exp(log_k.item())), "b_cart": B, "b_iso": float(np.trace(B) / 3), "b_aniso_spread": float(ev.max() - ev.min()),
             "k_sol": float(torch.sigmoid(lks)), "b_sol": float(10 + 140 * torch.sigmoid(lbs)), "sigma_a_shell": sa_sh, "D_shell": D,
             "G": G, "f_model": fmod, "nll_work_mean": final}
+
+
+# ------------------------------------------------------------------ random components (factor analysis)
+def crystal_residuals(Zo: np.ndarray, sZ: np.ndarray, obs: np.ndarray, z_shared: np.ndarray, rho: np.ndarray,
+                      cen: np.ndarray) -> np.ndarray:
+    """Per-crystal Tweedie residual about the shared ground state, along the model phase.
+
+    For crystal n the prior is E_n ~ CN(rho_n Z_hat, 1 - rho_n^2) with Z_hat the shared posterior
+    mean (in-phase, real); the residual is E[in-phase E_n | I_n] - rho_n Z_hat. NaN where unobserved.
+    """
+    from phridge.contrib.intensity_ll.twin import single_posterior
+
+    n, k = Zo.shape
+    X = np.full((n, k), np.nan)
+    sgn = np.where(z_shared < 0, -1.0, 1.0)
+    for j in range(k):
+        o = obs[:, j]
+        _, c = single_posterior(Zo[o, j], np.maximum(sZ[o, j], 1e-6), np.abs(z_shared[o]), rho[o, j], cen[o])
+        X[o, j] = c * sgn[o]
+    return X
+
+
+@dataclass
+class FactorFit:
+    loadings: np.ndarray          # (n_cryst, K)
+    psi: np.ndarray               # (n_cryst,) unique variances
+    loglik: float
+    history: list = field(default_factory=list)
+
+
+def factor_analysis_em(X: np.ndarray, K: int, n_iter: int = 200, tol: float = 1e-6, seed: int = 0) -> FactorFit:
+    """Gaussian factor analysis by EM: x_h = L f_h + e_h, f_h ~ N(0, I_K) random per reflection,
+    e_h ~ N(0, diag psi). X: (n_refl, n_cryst), complete rows, centred and whitened by the caller."""
+    n, p = X.shape
+    S = X.T @ X / n
+    rng = np.random.default_rng(seed)
+    psi = np.diag(S).copy()
+    if K == 0:
+        return FactorFit(np.zeros((p, 0)), psi, _fa_loglik(S, np.zeros((p, 0)), psi, n))
+    evals, evecs = np.linalg.eigh(S)
+    L = evecs[:, ::-1][:, :K] * np.sqrt(np.maximum(evals[::-1][:K] - np.median(evals), 1e-3))
+    L += 1e-3 * rng.standard_normal(L.shape)
+    hist = []
+    for _ in range(n_iter):
+        Pi = 1 / psi
+        M = np.eye(K) + (L.T * Pi) @ L
+        Minv = np.linalg.inv(M)
+        B = Minv @ (L.T * Pi)                 # E[f | x] = B x
+        Ef = X @ B.T                          # (n, K)
+        Eff = n * Minv + Ef.T @ Ef            # sum_h E[f f^T]
+        L = (X.T @ Ef) @ np.linalg.inv(Eff)
+        psi = np.maximum(np.diag(S - L @ (Ef.T @ X) / n), 1e-6)
+        ll = _fa_loglik(S, L, psi, n)
+        hist.append(ll)
+        if len(hist) > 1 and abs(hist[-1] - hist[-2]) < tol * abs(hist[-1]):
+            break
+    return FactorFit(L, psi, hist[-1], hist)
+
+
+def _fa_loglik(S: np.ndarray, L: np.ndarray, psi: np.ndarray, n: int) -> float:
+    C = L @ L.T + np.diag(psi)
+    sign, logdet = np.linalg.slogdet(C)
+    return float(-0.5 * n * (S.shape[0] * np.log(2 * np.pi) + logdet + np.trace(np.linalg.solve(C, S))))
+
+
+def fa_heldout_loglik(X: np.ndarray, fit: FactorFit) -> float:
+    """Gaussian log likelihood of held-out rows under N(0, L L^T + diag psi)."""
+    return _fa_loglik(X.T @ X / X.shape[0], fit.loadings, fit.psi, X.shape[0])
+
+
+def factor_scores(X: np.ndarray, fit: FactorFit) -> np.ndarray:
+    """E[f | x] per reflection (n_refl, K): the components in reflection space."""
+    K = fit.loadings.shape[1]
+    if K == 0:
+        return np.zeros((X.shape[0], 0))
+    Pi = 1 / fit.psi
+    M = np.eye(K) + (fit.loadings.T * Pi) @ fit.loadings
+    return X @ (np.linalg.solve(M, fit.loadings.T * Pi)).T

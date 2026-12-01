@@ -37,3 +37,15 @@ def test_em_recovers_sigma_g_and_rho():
     assert np.max(np.abs(fit["rho"][0] - rho)) < 0.08
     h = fit["loglik_history"]
     assert h[-1] >= h[0] - 1e-6
+
+
+def test_factor_analysis_crossfit_picks_planted_rank():
+    from phridge.contrib.intensity_ll.ground_state import factor_analysis_em, fa_heldout_loglik
+
+    rng = np.random.default_rng(3)
+    n, p, K = 4000, 20, 2
+    L = rng.standard_normal((p, K)) * 0.6
+    X = rng.standard_normal((n, K)) @ L.T + rng.standard_normal((n, p))
+    a, b = X[: n // 2], X[n // 2:]
+    held = [fa_heldout_loglik(b, factor_analysis_em(a, k)) + fa_heldout_loglik(a, factor_analysis_em(b, k)) for k in range(5)]
+    assert int(np.argmax(held)) == 2

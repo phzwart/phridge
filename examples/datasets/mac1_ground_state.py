@@ -73,11 +73,8 @@ def stage1(ids: list[str], d_min: float, n_shells: int) -> None:
               f"{time.time() - t0:.0f}s", flush=True)
 
 
-def stage2(ids: list[str], n_shells: int, min_frac: float, em_iterations: int) -> dict:
-    from cctbx import crystal
-    from cctbx.array_family import flex
-
-    from phridge.contrib.intensity_ll.ground_state import GroundStateOptions, fit_joint
+def build_matrix(ids: list[str], n_shells: int, min_frac: float) -> dict:
+    """Reflections x crystals matrices on the model's absolute scale, common Wilson normalisation."""
     from phridge.contrib.intensity_ll.stein import equal_count_shells
 
     data = {d: np.load(OUT / "stage1" / f"{d}.npz") for d in ids}
@@ -127,6 +124,23 @@ def stage2(ids: list[str], n_shells: int, min_frac: float, em_iterations: int) -
         full = full[keep]
         for s_ in range(n_shells):
             sa1[s_, j] = np.nanmean(full[shell == s_])
+    hkl = np.array(list(keys.keys()), np.int32)[keep]
+    return {"data": data, "keys": keys, "idx": idx, "keep": keep, "obs": obs, "cen": cen, "fmod": fmod, "dref": dref,
+            "eps": eps, "shell": shell, "Sig": Sig, "Zo": Zo, "sZ": sZ, "ec": ec, "phase": phase, "sa1": sa1, "hkl": hkl,
+            "n_refl_all": nr, "n_cryst": nc}
+
+
+def stage2(ids: list[str], n_shells: int, min_frac: float, em_iterations: int) -> dict:
+    from cctbx import crystal
+    from cctbx.array_family import flex
+
+    from phridge.contrib.intensity_ll.ground_state import GroundStateOptions, fit_joint
+    from phridge.contrib.intensity_ll.stein import equal_count_shells
+
+    M = build_matrix(ids, n_shells, min_frac)
+    data, keys, keep, obs, cen, fmod, dref, eps, shell, Sig, Zo, sZ, ec, phase, sa1 = (
+        M[k_] for k_ in ("data", "keys", "keep", "obs", "cen", "fmod", "dref", "eps", "shell", "Sig", "Zo", "sZ", "ec", "phase", "sa1"))
+    nc = M["n_cryst"]
     print(f"stage 2: {keep.sum()} reflections observed in >= {min_frac:.0%} of {nc} crystals "
           f"({obs.mean():.1%} of the matrix observed)", flush=True)
     t0 = time.time()
