@@ -1,0 +1,34 @@
+%------------------------------------------------------------------------------
+% Supporting information for "Tweedie maps"
+% Code, modules, options and file names belong here, not in main.tex.
+%------------------------------------------------------------------------------
+\documentclass{iucrjournals}
+\usepackage{amsmath,amssymb}
+\input{macros}
+
+\title{Supporting information: Tweedie maps: likelihood-based map coefficients for any target}
+\author[a]{Petrus H. Zwart\IUCrCemaillink{PHZwart@lbl.gov}}
+\affil[a]{Molecular Biophysics and Integrated Bioimaging Division, Lawrence Berkeley National Laboratory, 1 Cyclotron Road, Berkeley, CA 94720, USA}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\begin{document}
+\maketitle
+
+\section{Implementation}
+\label{si:impl}
+% phridge: Phenix/cctbx client and PyTorch worker over Redis; intensity-likelihood
+% quadrature; map operation and its options; map labels written to MTZ.
+
+\section{Simulation settings for the Stein response}
+\label{si:stein}
+% Shells, draws per reflection (acentric/centric), pooling, minimum response.
+
+\section{Benchmark scripts and data-set list}
+\label{si:bench}
+% Ligand/omit benchmark, twin screen, gradient check; PDB codes.
+
+% \bibliography{refs}  % enable once the SI cites something
+\end{document}

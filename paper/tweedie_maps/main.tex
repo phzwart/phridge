@@ -1,0 +1,203 @@
+%------------------------------------------------------------------------------
+% Tweedie maps: likelihood-based map coefficients for any target
+% Target journal: Acta Crystallographica Section D
+% Built on the IUCr Journals template (iucrjournals.cls, CC0).
+%
+% Theory and numbers referenced in the planning notes live in
+% src/phridge/contrib/intensity_ll/maps.md (branch twin-maps), sections 2-14.
+% Code, module and file names stay out of this file; they belong in si.tex.
+%------------------------------------------------------------------------------
+
+\documentclass{iucrjournals}
+
+% Extra packages (standard TeX Live only)
+\usepackage{amsmath,amssymb}
+\usepackage{bm}
+
+\input{macros}
+
+\title{Tweedie maps: likelihood-based map coefficients for any target}
+
+\author[a]{Petrus H. Zwart\IUCrCemaillink{PHZwart@lbl.gov}\IUCrOrcidlink{xxxx-xxxx-xxxx-xxxx}}%
+% \author[b]{Randy J. Read\IUCrEmaillink{}\IUCrOrcidlink{}}%  % co-authorship to be settled
+
+\affil[a]{Molecular Biophysics and Integrated Bioimaging Division, Lawrence Berkeley National Laboratory, 1 Cyclotron Road, Berkeley, CA 94720, USA}
+% \affil[b]{Cambridge Institute for Medical Research, University of Cambridge, Cambridge CB2 0XY, United Kingdom}
+
+\begin{document}
+\maketitle
+
+\begin{synopsis}
+Map coefficients are derived directly from the likelihood target through Tweedie's formula and scaled by Stein's lemma, so that features return at full height for intensity, weak, anisotropic and twinned data without an observed amplitude.
+\end{synopsis}
+
+\begin{abstract}
+% DRAFT -- numbers marked [..] still to be earned.
+Map coefficients turn a likelihood and a partial model into an image of what the model lacks. The coefficients of \citeasnoun{Read1986} require an observed amplitude per reflection, which intensity, twinned and other amplitude-free targets do not supply. Here the coefficients are derived from the target itself. Tweedie's formula gives the posterior mean of the deviation between true and model structure factor as the score of the marginal likelihood; Stein's lemma gives the fraction of that deviation the coefficient returns, and dividing by it brings features back at full height on average over the prior. For error-free amplitudes the construction reduces to $2mF_o-DF_c$. Omitted ligands return at 0.97--1.11 of their full height against 0.82--0.96 for French--Wilson-based maps on eleven deposited intensity sets, without refinement. For twinned data the heights do not move with twin fraction up to 0.45, where proportional detwinning loses height in proportion to the twin fraction. For weak room-temperature XFEL data [..] and anisotropic data [..].
+\end{abstract}
+
+\keywords{map coefficients; maximum likelihood; Tweedie's formula; Stein's lemma; twinning; intensity targets}
+
+%==============================================================================
+\section{Introduction}
+\label{sec:intro}
+% Open on the need/opportunity, not on what is usually done wrong.
+% Planning notes:
+%  - Need: a map from any likelihood target. Intensity targets (Read & McCoy 2016),
+%    twin targets and multi-observation targets never form |F_o|; the map
+%    coefficients still assume one (Read 1986; Main 1979).
+%  - Opportunity: the score of the marginal likelihood already carries the map
+%    (Agarwal 1978 gradient maps); Tweedie (Robbins 1956; Efron 2011) reads it as
+%    a posterior mean, Stein (1981) supplies the scale.
+%  - Bias defined in the prior-averaged sense (expectation over the sigma_A prior
+%    and the noise, conditional on the model).
+%  - Different coefficients serve different purposes: score map (direction of
+%    model change), calibrated Stein map (feature height), detection map (contrast).
+%  - Scope: single-crystal targets -- weak, anisotropic, twinned. Multi-crystal
+%    work is left for later.
+%  - Close with the outline of the paper.
+
+%==============================================================================
+\section{Theory}
+\label{sec:theory}
+% Cite rather than derive; derivations go to the appendices.
+
+\subsection{Map coefficients as posterior means}
+\label{sec:tweedie}
+% Fisher's identity (Louis 1982): the score of a log-marginal is the posterior
+% mean of the score of the log-prior. With the Rice/Woolfson sigma_A prior this
+% makes the score a posterior mean of the model-phase deviation (Tweedie).
+% One display for the coefficient c = <E m> - sigma_A E_C. Appendix A.
+
+\subsection{Recovering $2mF_o-DF_c$}
+\label{sec:limits}
+% Spike posterior at sqrt(Z_o): c reduces to m|F_o| - D|F_c|; French--Wilson is
+% the E_C = 0 member. Weak data: posterior collapses onto the prior and the
+% coefficient vanishes (noise is lost, signal is not gained).
+
+\subsection{Scale from Stein's lemma}
+\label{sec:stein}
+% Response R = E[c Re Delta]/a; limits 1/2 (acentric) and 1 (centric) recover
+% the factor of Main (1979) and Read (1986). R falls with noise and model error.
+% Coefficient c/R: features return at full height in the prior-averaged sense.
+% Data-based forms of R (score, curvature) and their disagreement as an
+% information-matrix test of the prior and noise model. Appendix B.
+
+\subsection{Twinned data}
+\label{sec:twin-theory}
+% Pair likelihood of a merohedral twin, each mate with its own sigma_A prior;
+% Tweedie coefficient per mate; 2x2 Stein response per shell, whose difference
+% eigenvalue falls to zero as the twin fraction approaches 1/2. No detwinning
+% step. Incomplete pairs: unmeasured mate integrated as a nuisance.
+% Quadrature in polar amplitude coordinates: Appendix C.
+
+\subsection{Anisotropy and non-Gaussian noise}
+\label{sec:aniso-theory}
+% Anisotropic sigma_A (isotropic term plus L1 penalty on the eigenvalue
+% structure of the tensor, fitted on free reflections). Student-t intensity
+% noise and the robust weight (nu + 1)/(nu + r^2).
+
+%==============================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Nuisance parameters and cross-fitting}
+\label{sec:nuisance}
+% sigma_A and nu fitted on the free set only; free set split into folds so a
+% held-out audit fold checks calibration (Chernozhukov et al. 2018); coefficients
+% integrated over the posterior of sigma_A and nu. Appendix D.
+
+\subsection{Data sets}
+\label{sec:data}
+% Deposited-intensity entries (carbonic anhydrase II ligand series, apo 3ks3
+% control); room-temperature XFEL lysozyme; anisotropic entries; synthetic twins
+% of 6ql8 and 3r04; deposited twinned entries with intensities.
+% Models taken as deposited, ligands removed, waters removed or kept;
+% no refinement of the protein model.
+
+\subsection{Reference maps and figures of merit}
+\label{sec:metrics}
+% Baselines: French--Wilson 2mFo-DFc / mFo-DFc; proportional, algebraic and
+% naive detwinning for twins. Recovery = omitted-feature height relative to an
+% Fcalc map of the complete model; peak/rms contrast of the difference map.
+
+%==============================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Agreement with $2mF_o-DF_c$ for strong data}
+\label{sec:res-strong}
+% Median relative deviation 6e-4 at I/sigma > 30; per-shell R from simulation
+% against score/curvature forms (curvature within 1-7% on eleven sets).
+
+\subsection{Omitted ligands on deposited intensities}
+\label{sec:res-omit}
+% Recovery 0.97-1.11 (Stein) vs 0.82-0.96 (French--Wilson); same peak/rms,
+% since a per-shell division rescales signal and noise alike.
+
+\subsection{Weak data}
+\label{sec:res-weak}
+% Room-temperature XFEL lysozyme (9.7% negative intensities to 1.67 A,
+% I/sigma < 3 past 2.27 A): Stein vs French--Wilson coefficients; peptide flip.
+
+\subsection{Anisotropic data}
+\label{sec:res-aniso}
+% To be earned.
+
+\subsection{Twinned data}
+\label{sec:res-twin}
+% Table: recovery vs twin fraction for 6ql8 and 3r04 (twin Stein, algebraic,
+% proportional, naive). Incomplete pairs. A deposited twinned entry.
+
+%==============================================================================
+\section{Discussion}
+\label{sec:discussion}
+% - In the limit the maps are 2mFo-DFc; they differ when the mean-intensity
+%   approximation fails (noise, twinning, anisotropy) and when model error
+%   approaches experimental error.
+% - Contrast: the Stein scale fixes height, not detection; clutter belongs in the
+%   weights for detection (Neyman--Pearson), a different estimand.
+% - Resolution cutoffs: the decision can move downstream of data processing.
+% - Outlook: multi-crystal and cryo-EM versions.
+
+%==============================================================================
+\appendix
+
+\section{Score of the marginal likelihood and Tweedie's formula}
+\label{app:tweedie}
+% Fisher identity on the Rice and Woolfson priors; acentric and centric forms;
+% the four coefficients (difference, model, gradient, Newton).
+
+\section{Stein response}
+\label{app:stein}
+% Stein's lemma for a complex Gaussian prior; reduction to the model-phase
+% component; limits; tower-property and second-order Tweedie forms;
+% per-shell Monte Carlo estimate; Gauss--Markov variant.
+
+\section{Twin-pair quadrature}
+\label{app:twin}
+% Polar amplitude coordinates, cancellation of the centric singularity,
+% Gaussian in u at fixed angle, Gauss--Legendre windows, accuracy vs brute force.
+
+\section{Cross-fitted nuisance posterior}
+\label{app:nuisance}
+% Grid posterior in (logit sigma_A, log nu); fold construction; integration
+% of coefficients over the posterior.
+
+%==============================================================================
+\begin{acknowledgements}
+% To be completed.
+\end{acknowledgements}
+
+\begin{funding}
+% To be completed.
+\end{funding}
+
+\ConflictsOfInterest{The author declares no conflicts of interest.}
+
+\DataAvailability{% Functionality, not module names.
+The software that computes the map coefficients, fits the nuisance parameters and runs the benchmarks is open source and available at \url{https://github.com/phzwart/phridge}. The deposited data used are available from the Protein Data Bank under the accession codes listed in Section~\ref{sec:data}.}
+
+\bibliography{refs}
+
+\end{document}
