@@ -80,21 +80,19 @@ F_c + \lambda\bigl(|F_o| - |F_c|\bigr)\,e^{i\varphi_c}.
 \end{equation}
 Fitting $\lambda$ from the second derivative of equation~(\ref{eq:lsq}) gives the Newton step. The target depends on $F_c$ only through $|F_c|$, so the gradient points along the model phase and the radial curvature is the constant $1/\sigma_{\mathbf h}^2$. The weight cancels between gradient and curvature, and the exact Newton step is $\lambda = 1$ for every reflection, whatever its error. It lands on the $F_o$ synthesis.
 
-Where that synthesis lands is a question in the complex plane \cite{Main1979,Read1986}. Write the true structure factor as $F = F_c + \Delta F$, with the model error $\Delta F$ normal in the complex plane. To first order in $|\Delta F|/|F_c|$ the amplitude picks up only the component of $\Delta F$ along the model phase, and
+The target alone cannot say where missing features appear in that synthesis. It treats the model as exact and holds no statement about where the true structure factor lies relative to $F_c$. That statement is a prior in the complex plane. Write $F = F_c + \Delta F$ and let the model error $\Delta F$ be normal in the complex plane, circular for acentric reflections and confined to the line of the allowed phases for centric ones \cite{Main1979,Read1986}. To first order in $|\Delta F|/|F_c|$ the amplitude picks up only the component of $\Delta F$ along the model phase, and
 \begin{equation}
 |F|\,e^{i\varphi_c} - F_c \approx \tfrac{1}{2}\Delta F + \tfrac{1}{2}\Delta F^{*} e^{2i\varphi_c}.
 \label{eq:complex-plane}
 \end{equation}
-The first term is the missing feature at half height. For acentric reflections the phase of $\Delta F$ is independent of $\varphi_c$, so the second term carries the phase $2\varphi_c - \varphi_{\Delta}$ and adds noise uncorrelated with the feature. For centric reflections both phases are restricted to the same line, the two terms coincide, and the feature returns at full height. Recovering the feature therefore requires $\lambda = 2$ for acentric and $\lambda = 1$ for centric reflections, which are $2F_o - F_c$ and the centric coefficients of \citeasnoun{Read1986}. The second term remains in the map as the price of the unknown phase.
+Averaged over the prior, the second term is uncorrelated with $\Delta F$ for acentric reflections, and the Newton step returns half of the missing feature; for centric reflections the two terms coincide and the feature returns in full. The factor two of $2F_o - F_c$ is therefore a property of the prior, and the curvature of the target does not supply it (Appendix~\ref{app:lsq}).
 
-The curvature tells the same story. Curvature along the phase direction is proportional to the residual $|F_c| - |F_o|$ and vanishes at convergence. A Newton step taken with the curvature averaged over the radial and phase directions, the diagonal Hessian in the complex variable $F_c$, has length $\lambda = 2|F_c|/(2|F_c| - |F_o|)$, which equals 2 at convergence (Appendix~\ref{app:lsq}). The factor two is a property of the projection onto the model phase, and the exact curvature of the target does not supply it.
-
-\citeasnoun{Read1986} obtained both scales from the distribution of the true structure factor given the model, characterised by $\sigma_A$. The model enters through its expected contribution $DF_c$, the observation through $m|F_o|$, and the acentric coefficient is
+With the prior made explicit, \citeasnoun{Read1986} obtained the coefficients by averaging over the distribution of the true structure factor given the model, characterised by $\sigma_A$. The model enters through its expected contribution $DF_c$, the observation through $m|F_o|$, and the acentric coefficient is
 \begin{equation}
 \bigl(2m|F_o| - D|F_c|\bigr)\,e^{i\varphi_c},
 \label{eq:read-acentric}
 \end{equation}
-with $m|F_o|\,e^{i\varphi_c}$ for centric reflections, $m = I_1(X)/I_0(X)$ and $\tanh(X/2)$ respectively, and $X = 2\sigma_A |E_o||E_c|/(1-\sigma_A^2)$. The construction below keeps this structure and replaces $|F_o|$ by the target.
+with $m|F_o|\,e^{i\varphi_c}$ for centric reflections, $m = I_1(X)/I_0(X)$ and $\tanh(X/2)$ respectively, and $X = 2\sigma_A |E_o||E_c|/(1-\sigma_A^2)$. The construction below keeps the prior and replaces $|F_o|$ by the target.
 
 \subsubsection{Step length from Tweedie's formula}
 \label{sec:tweedie}
@@ -230,6 +228,9 @@ Replacing the prior variance in equation~(\ref{eq:tweedie-step}) by the inverse 
 % (one quarter of the trace of the real Hessian); the step
 % -(d2Q/dF dF*)^{-1} dQ/dF* gives lambda = 2r/(2r - |F_o|).
 % Verified numerically against finite-difference Hessians.
+% Remark: curvature along the phase direction vanishes at convergence; the
+% phase-averaged curvature gives lambda = 2 there, which is the prior average
+% of the projection in disguise.
 % Complex-plane projection: F = F_c + dF, |F| ~ |F_c| + Re(dF e^{-i phi_c}),
 % so |F| e^{i phi_c} - F_c ~ Re(dF e^{-i phi_c}) e^{i phi_c}
 %   = (1/2) dF + (1/2) dF^* e^{2 i phi_c}.
