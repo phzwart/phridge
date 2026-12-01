@@ -78,12 +78,16 @@ whose synthesis is the weighted $F_o - F_c$ difference map \cite{Cochran1951,Aga
 F_c + \lambda\bigl(|F_o| - |F_c|\bigr)\,e^{i\varphi_c}.
 \label{eq:lsq-step}
 \end{equation}
-Fitting $\lambda$ from the second derivative of equation~(\ref{eq:lsq}) gives the Newton step. The target depends on $F_c$ only through $|F_c|$, so the gradient points along the model phase and the radial curvature is the constant $1/\sigma_{\mathbf h}^2$. The weight cancels between gradient and curvature, and the exact Newton step is $\lambda = 1$ for every reflection whatever its error: it lands on the $F_o$ synthesis, in which missing features appear at about half height for acentric reflections \cite{Main1979}. Curvature along the phase direction is proportional to the residual $|F_c| - |F_o|$ and vanishes at convergence. A Newton step taken with the curvature averaged over both directions, the diagonal Hessian in the complex variable $F_c$, has length
+Fitting $\lambda$ from the second derivative of equation~(\ref{eq:lsq}) gives the Newton step. The target depends on $F_c$ only through $|F_c|$, so the gradient points along the model phase and the radial curvature is the constant $1/\sigma_{\mathbf h}^2$. The weight cancels between gradient and curvature, and the exact Newton step is $\lambda = 1$ for every reflection, whatever its error. It lands on the $F_o$ synthesis.
+
+Where that synthesis lands is a question in the complex plane \cite{Main1979,Read1986}. Write the true structure factor as $F = F_c + \Delta F$, with the model error $\Delta F$ normal in the complex plane. To first order in $|\Delta F|/|F_c|$ the amplitude picks up only the component of $\Delta F$ along the model phase, and
 \begin{equation}
-\lambda = \frac{2|F_c|}{2|F_c| - |F_o|}
-\label{eq:lsq-wirtinger}
+|F|\,e^{i\varphi_c} - F_c \approx \tfrac{1}{2}\Delta F + \tfrac{1}{2}\Delta F^{*} e^{2i\varphi_c}.
+\label{eq:complex-plane}
 \end{equation}
-(Appendix~\ref{app:lsq}), again free of $\sigma_{\mathbf h}$, which equals 2 at convergence and gives $2F_o - F_c$. The factor two thus appears once the flat phase direction is averaged in. It is a statement about the unknown phase, and the exact curvature of the target does not supply it.
+The first term is the missing feature at half height. For acentric reflections the phase of $\Delta F$ is independent of $\varphi_c$, so the second term carries the phase $2\varphi_c - \varphi_{\Delta}$ and adds noise uncorrelated with the feature. For centric reflections both phases are restricted to the same line, the two terms coincide, and the feature returns at full height. Recovering the feature therefore requires $\lambda = 2$ for acentric and $\lambda = 1$ for centric reflections, which are $2F_o - F_c$ and the centric coefficients of \citeasnoun{Read1986}. The second term remains in the map as the price of the unknown phase.
+
+The curvature tells the same story. Curvature along the phase direction is proportional to the residual $|F_c| - |F_o|$ and vanishes at convergence. A Newton step taken with the curvature averaged over the radial and phase directions, the diagonal Hessian in the complex variable $F_c$, has length $\lambda = 2|F_c|/(2|F_c| - |F_o|)$, which equals 2 at convergence (Appendix~\ref{app:lsq}). The factor two is a property of the projection onto the model phase, and the exact curvature of the target does not supply it.
 
 \citeasnoun{Read1986} obtained both scales from the distribution of the true structure factor given the model, characterised by $\sigma_A$. The model enters through its expected contribution $DF_c$, the observation through $m|F_o|$, and the acentric coefficient is
 \begin{equation}
@@ -110,12 +114,12 @@ with $\sqrt{\varepsilon\Sigma}$ the scale from normalized to structure-factor un
 \subsubsection{Scale from Stein's lemma}
 \label{sec:stein-scale}
 
-The half height is a shrinkage of the posterior mean towards the model. Stein's lemma \cite{Stein1981} gives the fraction $R$ of a true deviation that $c$ returns, averaged over the $\sigma_A$ prior and the noise (Section~\ref{sec:stein}). Dividing by $R$ gives the coefficients
+The half height of equation~(\ref{eq:complex-plane}) is a shrinkage of the posterior mean towards the model. Stein's lemma \cite{Stein1981} gives the fraction $R$ of a true deviation that $c$ returns, averaged over the $\sigma_A$ prior and the noise (Section~\ref{sec:stein}). Dividing by $R$ gives the coefficients
 \begin{equation}
 DF_c + \sqrt{\varepsilon\Sigma}\; \frac{c}{R}\, e^{i\varphi_c},
 \label{eq:stein-map}
 \end{equation}
-in which features return at full height in this prior-averaged sense. For error-free amplitudes $R = 1/2$ for acentric and $R = 1$ for centric reflections, and equation~(\ref{eq:stein-map}) is equation~(\ref{eq:read-acentric}): the factor two of the least-squares picture is $1/R$. With noise or model error $R$ falls, and the scale follows the data.
+in which features return at full height in this prior-averaged sense. For error-free amplitudes $R = 1/2$ for acentric and $R = 1$ for centric reflections, the complex-plane factors of equation~(\ref{eq:complex-plane}), and equation~(\ref{eq:stein-map}) is equation~(\ref{eq:read-acentric}): the factor two of the least-squares picture is $1/R$. With noise or model error $R$ falls, and the scale follows the data.
 
 \subsubsection{The Newton step}
 \label{sec:newton}
@@ -226,6 +230,12 @@ Replacing the prior variance in equation~(\ref{eq:tweedie-step}) by the inverse 
 % (one quarter of the trace of the real Hessian); the step
 % -(d2Q/dF dF*)^{-1} dQ/dF* gives lambda = 2r/(2r - |F_o|).
 % Verified numerically against finite-difference Hessians.
+% Complex-plane projection: F = F_c + dF, |F| ~ |F_c| + Re(dF e^{-i phi_c}),
+% so |F| e^{i phi_c} - F_c ~ Re(dF e^{-i phi_c}) e^{i phi_c}
+%   = (1/2) dF + (1/2) dF^* e^{2 i phi_c}.
+% Acentric: dF circular complex normal, independent of phi_c -> second term has
+% random phase, zero correlation with dF; Stein response E[...]/E|dF|^2 = 1/2.
+% Centric: phases on one line, dF^* e^{2 i phi_c} = dF -> response 1.
 
 \section{Score of the marginal likelihood and Tweedie's formula}
 \label{app:tweedie}
