@@ -1,0 +1,159 @@
+{
+ "tag": "K3_free",
+ "stretches": {
+  "interior": {
+   "chain": "B",
+   "residues": [
+    111,
+    117
+   ],
+   "names": [
+    "SER111",
+    "ALA112",
+    "TYR113",
+    "GLU114",
+    "ASN115",
+    "PHE116",
+    "ASN117"
+   ],
+   "neighbours_within_10A_per_atom": 202.3,
+   "chain_B_burial_percentile": 91.0,
+   "maps": {
+    "common mean (full)": {
+     "mean_at_atoms": 2.69,
+     "rms_at_atoms": 2.76,
+     "max_abs_carved": 4.12
+    },
+    "common mean \u2212 model": {
+     "mean_at_atoms": 0.48,
+     "rms_at_atoms": 0.78,
+     "max_abs_carved": 3.64
+    },
+    "term 1": {
+     "mean_at_atoms": -0.17,
+     "rms_at_atoms": 0.67,
+     "max_abs_carved": 2.93
+    },
+    "term 2": {
+     "mean_at_atoms": -0.08,
+     "rms_at_atoms": 0.85,
+     "max_abs_carved": 3.24
+    },
+    "term 3": {
+     "mean_at_atoms": -0.33,
+     "rms_at_atoms": 0.99,
+     "max_abs_carved": 4.27
+    },
+    "variability": {
+     "mean_at_atoms": 0.81,
+     "rms_at_atoms": 0.87,
+     "max_abs_carved": 2.55
+    }
+   }
+  },
+  "edge": {
+   "chain": "B",
+   "residues": [
+    98,
+    106
+   ],
+   "names": [
+    "PRO98",
+    "ASN99",
+    "VAL100",
+    "ASN101",
+    "LYS102",
+    "GLY103",
+    "GLU104",
+    "ASP105",
+    "ILE106"
+   ],
+   "neighbours_within_10A_per_atom": 114.8,
+   "chain_B_burial_percentile": 24.0,
+   "maps": {
+    "common mean (full)": {
+     "mean_at_atoms": 2.02,
+     "rms_at_atoms": 2.11,
+     "max_abs_carved": 3.65
+    },
+    "common mean \u2212 model": {
+     "mean_at_atoms": -0.22,
+     "rms_at_atoms": 1.27,
+     "max_abs_carved": 4.26
+    },
+    "term 1": {
+     "mean_at_atoms": 1.26,
+     "rms_at_atoms": 1.56,
+     "max_abs_carved": 5.93
+    },
+    "term 2": {
+     "mean_at_atoms": -1.6,
+     "rms_at_atoms": 2.01,
+     "max_abs_carved": 4.66
+    },
+    "term 3": {
+     "mean_at_atoms": -0.35,
+     "rms_at_atoms": 1.02,
+     "max_abs_carved": 3.85
+    },
+    "variability": {
+     "mean_at_atoms": 1.64,
+     "rms_at_atoms": 1.81,
+     "max_abs_carved": 5.49
+    }
+   }
+  },
+  "edge, other chain": {
+   "chain": "A",
+   "residues": [
+    98,
+    106
+   ],
+   "names": [
+    "PRO98",
+    "ASN99",
+    "VAL100",
+    "ASN101",
+    "LYS102",
+    "GLY103",
+    "GLU104",
+    "ASP105",
+    "ILE106"
+   ],
+   "neighbours_within_10A_per_atom": 114.9,
+   "chain_B_burial_percentile": 24.0,
+   "maps": {
+    "common mean (full)": {
+     "mean_at_atoms": 2.13,
+     "rms_at_atoms": 2.21,
+     "max_abs_carved": 3.72
+    },
+    "common mean \u2212 model": {
+     "mean_at_atoms": 0.25,
+     "rms_at_atoms": 1.06,
+     "max_abs_carved": 4.36
+    },
+    "term 1": {
+     "mean_at_atoms": 0.31,
+     "rms_at_atoms": 1.13,
+     "max_abs_carved": 4.03
+    },
+    "term 2": {
+     "mean_at_atoms": -0.49,
+     "rms_at_atoms": 1.14,
+     "max_abs_carved": 3.63
+    },
+    "term 3": {
+     "mean_at_atoms": 0.09,
+     "rms_at_atoms": 0.77,
+     "max_abs_carved": 2.99
+    },
+    "variability": {
+     "mean_at_atoms": 1.08,
+     "rms_at_atoms": 1.19,
+     "max_abs_carved": 3.44
+    }
+   }
+  }
+ }
+}
