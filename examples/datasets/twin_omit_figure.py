@@ -246,12 +246,14 @@ def main(argv: list[str] | None = None) -> int:
         gm_h += w_b * mp_b
     maps["gm"] = gm_h
     maps["gm_full"] = (maps["stein_full"] - maps["stein"]) + gm_h      # sigma_A model term + GM difference
+    labels = {"stein": "Twin Stein c/R", "stein_full": "Twin Stein full", "gm": "Gauss–Markov matched filter (twin Stein, local B)"}
     uc = cs.unit_cell().parameters()
     np.savez_compressed(OUT / f"{pid}_{lig}{tag}_maps.npz", cell=np.array(uc), space_group=str(cs.space_group_info()),
                         n_real=np.array(n_real), ligand_xyz=xyz, ligand_names=np.array([a.name.strip() for a in drawn.atoms()]),
                         model_xyz=np.asarray(model.atoms().extract_xyz()),
                         model_res=np.array([f"{a.parent().resname.strip()}{a.parent().parent().resseq.strip()}" for a in model.atoms()]),
                         model_chain=np.array([a.parent().parent().parent().id for a in model.atoms()]),
+                        labels=json.dumps(labels),
                         **{k: v.astype(np.float32) for k, v in maps.items()})
     c0 = xyz.mean(axis=0)
     _, _, vt = np.linalg.svd(xyz - c0)

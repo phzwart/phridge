@@ -51,18 +51,28 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ligand", default="AR6")
     p.add_argument("--floor", default="0.25")
     p.add_argument("--tag", default="", help="suffix of a shaken/debiased run, e.g. _shake0.3_bresidue_s0")
+    p.add_argument("--dir", default=None, help="directory holding <pdb_id>_<ligand><tag>_maps.npz (default data/twin_figure)")
+    p.add_argument("--stem", default=None, help="file stem instead of <pdb_id>_<ligand><tag>")
     p.add_argument("--carve", type=float, default=2.5, help="isosurface zone around the ligand atoms (A)")
     p.add_argument("--full-sigma", type=float, default=1.5)
     args = p.parse_args(argv)
-    z = np.load(DIR / f"{args.pdb_id}_{args.ligand}{args.tag}_maps.npz")
+    import json as _json
+
+    d_ = Path(args.dir) if args.dir else DIR
+    stem = args.stem or f"{args.pdb_id}_{args.ligand}{args.tag}"
+    z = np.load(d_ / f"{stem}_maps.npz")
     cs = crystal.symmetry(unit_cell=tuple(z["cell"]), space_group_symbol=str(z["space_group"]))
     xyz = z["ligand_xyz"]
     mxyz, mres = z["model_xyz"], z["model_res"]
     fl = args.floor
-    diff_keys = [("truth", "Omit truth (Fcalc)"), ("ls", "Least squares Fo−Fc"), ("stein", "Twin Stein c/R"),
-                 ("gm", "Gauss–Markov matched filter (twin Stein, local B)")]
+    diff_keys = [("truth", "Omit truth (Fcalc)"), ("ls", "Least squares Fo−Fc"), ("stein", "Stein c/R"),
+                 ("gm", "Gauss–Markov matched filter (Stein, local B)")]
     full_keys = [("truth_full", "Truth (Fcalc model + ligand)"), ("ls_full", "Least squares 2Fo−Fc"),
-                 ("stein_full", "Twin Stein full"), ("gm_full", "σ_A model + Gauss–Markov difference")]
+                 ("stein_full", "Stein full"), ("gm_full", "σ_A model + Gauss–Markov difference")]
+    if "labels" in z.files:
+        over = _json.loads(str(z["labels"]))
+        diff_keys = [(k, over.get(k, t)) for k, t in diff_keys]
+        full_keys = [(k, over.get(k, t)) for k, t in full_keys]
     sig = {k: float(np.std(z[k])) for k, _ in diff_keys + full_keys}
 
     c0 = xyz.mean(axis=0)
@@ -126,9 +136,9 @@ def main(argv: list[str] | None = None) -> int:
         ax.set_ylim(-half, half)
         ax.set_xticks([])
         ax.set_yticks([])
-    fig.suptitle(f"{args.pdb_id.upper()} {args.ligand} omitted{(' — phasing model ' + args.tag.strip('_')) if args.tag else ''} (black sticks): σ-contoured sections on the ligand plane, "
+    fig.suptitle(f"{stem} omitted (black sticks): σ-contoured sections on the ligand plane, "
                  "±0.5 Å slab; grey = present model, green + = waters", fontsize=10)
-    fig.savefig(DIR / f"{args.pdb_id}_{args.ligand}{args.tag}_contours.png", dpi=140)
+    fig.savefig(d_ / f"{stem}_contours.png", dpi=140)
     plt.close(fig)
 
     # ---------------- 3D isosurfaces in a box around the ligand
@@ -196,9 +206,9 @@ def main(argv: list[str] | None = None) -> int:
             ax.view_init(elev=38, azim=-62)
             ax.set_axis_off()
             ax.set_title(f"{t}\n{lab}", fontsize=9)
-    fig.suptitle(f"{args.pdb_id.upper()} {args.ligand} omitted{(' — phasing model ' + args.tag.strip('_')) if args.tag else ''}: isosurfaces within {args.carve:g} Å of the ligand atoms "
+    fig.suptitle(f"{stem} omitted: isosurfaces within {args.carve:g} Å of the ligand atoms "
                  f"(same zone for every map); difference maps +3σ green / −3σ red, full maps {args.full_sigma:g}σ blue", fontsize=10)
-    fig.savefig(DIR / f"{args.pdb_id}_{args.ligand}{args.tag}_3d.png", dpi=130)
+    fig.savefig(d_ / f"{stem}_3d.png", dpi=130)
     return 0
 
 
