@@ -86,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("hit", nargs="?", default="UCSF-P1913")
     p.add_argument("--phasing", choices=["own", "median"], default="median")
     p.add_argument("--n-shells", type=int, default=20)
+    p.add_argument("--ccp4", action="store_true", help="also write the GM and FW maps as CCP4 files (whole cell)")
     args = p.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
     hd = HITS / args.hit
@@ -188,6 +189,16 @@ def main(argv: list[str] | None = None) -> int:
                "sigma_a_mean": round(float(np.mean(m.sigma_a_per_refl)), 3), "k_abs": round(k_abs, 4), "maps": stats}
     (OUT / f"{tag}_summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
+    if args.ccp4:
+        from iotbx import ccp4_map as _ccp4
+
+        for k, title in (("gm", "GM matched filter, Stein difference, local-B bank"), ("gm_full", "sigma_A model + GM difference"),
+                         ("ls", "French-Wilson mFo-DFc"), ("ls_full", "French-Wilson 2mFo-DFc")):
+            fl = flex.double(np.ascontiguousarray(maps[k].astype(np.float64)))
+            fl.reshape(flex.grid(tuple(int(x) for x in n_real)))
+            _ccp4.write_ccp4_map(file_name=str(OUT / f"{tag}_{k}.ccp4"), unit_cell=cs.unit_cell(),
+                                          space_group=cs.space_group(), map_data=fl,
+                                          labels=flex.std_string([f"{args.hit} {title} ({args.phasing} phasing)"]))
     labels = {"ls": "French–Wilson mFo−DFc", "ls_full": "French–Wilson 2mFo−DFc",
               "truth": f"Omit truth: Fcalc of {lig_name} at occ {lig_occ:.2f}", "truth_full": "Truth: Fcalc model + ligand"}
     np.savez_compressed(OUT / f"{tag}_maps.npz", cell=np.array(cs.unit_cell().parameters()), space_group=str(cs.space_group_info()),

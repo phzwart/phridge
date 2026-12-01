@@ -1,0 +1,35 @@
+{
+ "hit": "UCSF-P0598",
+ "phasing": "median",
+ "n_controls_in_median": 34,
+ "ligand": "LAB",
+ "ligand_occupancy": 0.26,
+ "n_ligand_atoms": 20,
+ "d_min": 1.05,
+ "sigma_a_mean": 0.834,
+ "k_abs": 0.2605,
+ "maps": {
+  "ls": {
+   "ligand_mean_z": 2.48,
+   "ligand_frac_above_3": 0.35,
+   "bg_blobs_above_3": 152,
+   "bg_blobs_below_-3": 8,
+   "height_at_ligand_e_A3": 0.259
+  },
+  "stein": {
+   "ligand_mean_z": 2.34,
+   "ligand_frac_above_3": 0.35,
+   "bg_blobs_above_3": 143,
+   "bg_blobs_below_-3": 4,
+   "height_at_ligand_e_A3": 0.589
+  },
+  "gm": {
+   "ligand_mean_z": 2.3,
+   "ligand_frac_above_3": 0.3,
+   "bg_blobs_above_3": 115,
+   "bg_blobs_below_-3": 0,
+   "height_at_ligand_e_A3": 0.571
+  },
+  "truth_height_at_ligand": 0.581
+ }
+}
