@@ -4,7 +4,10 @@
  "mean_height_at_atoms": {
   "truth": 1.445,
   "fw": 0.504,
-  "stein": 1.185
+  "stein": 1.185,
+  "truth_full": 1.148,
+  "fw_full": 0.911,
+  "stein_full": 1.167
  },
  "corr_with_truth_in_section": {
   "fw": 0.94,
@@ -16,12 +19,26 @@
   "stein": 0.317
  },
  "n_atoms": 43,
+ "present_atoms_within_6A": 150,
+ "mean_height_at_present_atoms": {
+  "truth": -0.036,
+  "fw": 0.017,
+  "stein": 0.042,
+  "truth_full": 1.135,
+  "fw_full": 1.117,
+  "stein_full": 1.137
+ },
+ "omitted_over_present_full_maps": {
+  "truth_full": 1.012,
+  "fw_full": 0.815,
+  "stein_full": 1.027
+ },
  "d_min": 1.5,
  "engine": {
-  "nll_work": 9.206447242955164,
-  "nll_free": 9.07919079820031,
-  "r_work": 0.22234929238576848,
-  "r_free": 0.245917436336058,
+  "nll_work": 9.206447241755804,
+  "nll_free": 9.079190805260714,
+  "r_work": 0.22234929292071742,
+  "r_free": 0.24591743514223682,
   "model_anisotropy": "scale",
   "wilson_model": "binned",
   "aniso_scale_delta_b": 12.272555448463052,

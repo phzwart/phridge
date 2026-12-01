@@ -50,7 +50,7 @@ def main() -> int:
     names = [a.name.strip() for a in vrb.atoms()]
 
     m, res = engine_fit(model_path, mtz_path, maps={"gauss_markov": False})
-    _, fw_diff, _ = french_wilson_maps(m)
+    fw_full, fw_diff, _ = french_wilson_maps(m)
     io = m.i_obs
     cs = io.crystal_symmetry()
     d = np.asarray(io.d_spacings().data(), np.float64)
@@ -75,7 +75,14 @@ def main() -> int:
         a = io.customized_copy(data=flex.complex_double(np.ascontiguousarray(c)), sigmas=None, observation_type=None)
         return _grid_map(a, cs, n_real)
 
-    maps = {"truth": grid(truth), "fw": grid(fwd) / k_abs, "stein": grid(stein) / k_abs}
+    fwf = np.zeros(n, complex)
+    prf = np.asarray(io.match_indices(fw_full).pairs())
+    fwf[prf[:, 0]] = np.asarray(fw_full.data())[prf[:, 1]]
+    stein_full = np.asarray(res["stein_full"].data(), np.complex128)
+    # full-map truth: Fcalc of the model plus the chromophore (what a perfect 2mFo-DFc would show)
+    truth_full = fc_model + truth
+    maps = {"truth": grid(truth), "fw": grid(fwd) / k_abs, "stein": grid(stein) / k_abs,
+            "truth_full": grid(truth_full), "fw_full": grid(fwf) / k_abs, "stein_full": grid(stein_full) / k_abs}
 
     # least-squares plane of the chromophore
     c0 = xyz.mean(axis=0)
@@ -100,32 +107,97 @@ def main() -> int:
     scale = float(np.dot(f, s_) / np.dot(f, f))
     sections["scaled_diff"] = sections["stein"] - scale * sections["fw"]
 
+    sections["scaled_diff_full"] = sections["stein_full"] - float(
+        np.dot(sections["fw_full"][near], sections["stein_full"][near]) / np.dot(sections["fw_full"][near], sections["fw_full"][near])
+    ) * sections["fw_full"]
+    # present (modelled) atoms within 1.2 A of the section plane and inside the panel
+    mh = iotbx.pdb.input(file_name=str(model_path)).construct_hierarchy()
+    ctx, ctx_res = [], []
+    for a in mh.atoms():
+        if a.element.strip() in ("H", "D"):
+            continue
+        v = np.asarray(a.xyz) - c0
+        if abs(v @ nrm) < 1.2 and abs(v @ e1) < half and abs(v @ e2) < half:
+            ag = a.parent()
+            ctx.append((v @ e1, v @ e2, a.name.strip(), ag.resname.strip(), ag.parent().resseq.strip(), ag.parent().parent().id,
+                        ag.resname.strip() == "HOH"))
+    ctx_xy = np.array([[c[0], c[1]] for c in ctx]) if ctx else np.zeros((0, 2))
     at = {k: _interp(mp, cs, xyz) for k, mp in maps.items()}
+    # present protein atoms within 6 A of the chromophore: density of what the model already has
+    from scipy.spatial import cKDTree as _T
+
+    pa = [a for a in mh.atoms() if a.element.strip() not in ("H", "D") and a.parent().resname.strip() != "HOH"]
+    pxyz = np.array([a.xyz for a in pa])
+    near_p = pxyz[_T(xyz).query(pxyz)[0] < 6.0]
+    at_present = {k: _interp(mp, cs, near_p) for k, mp in maps.items()}
     summary = {"k_abs": round(k_abs, 4), "fw_to_stein_scale": round(scale, 3),
                "mean_height_at_atoms": {k: round(float(v.mean()), 3) for k, v in at.items()},
                "corr_with_truth_in_section": {k: round(float(np.corrcoef(sections[k][near], sections["truth"][near])[0, 1]), 3)
                                                for k in ("fw", "stein", "scaled_diff")},
                "rmse_vs_truth_at_atoms": {k: round(float(np.sqrt(np.mean((at[k] - at["truth"]) ** 2))), 3) for k in ("fw", "stein")},
-               "n_atoms": len(xyz), "d_min": round(float(d.min()), 2), "engine": m.info}
+               "n_atoms": len(xyz),
+               "present_atoms_within_6A": int(len(near_p)),
+               "mean_height_at_present_atoms": {k: round(float(v.mean()), 3) for k, v in at_present.items()},
+               "omitted_over_present_full_maps": {k: round(float(at[k].mean() / at_present[k].mean()), 3)
+                                                  for k in ("truth_full", "fw_full", "stein_full")}, "d_min": round(float(d.min()), 2), "engine": m.info}
     (OUT / "6pry_vrb_summary.json").write_text(json.dumps(summary, indent=1, default=str) + "\n")
     print(json.dumps(summary, indent=1, default=str))
 
-    vmax = float(np.percentile(np.abs(np.concatenate([sections[k].ravel() for k in ("truth", "stein")])), 99.5))
-    titles = {"truth": "Omit truth: Fcalc of VRB", "fw": "FW mFo−DFc", "stein": "Stein c/R",
-              "scaled_diff": f"Stein − {scale:.2f}×FW"}
-    fig, axes = plt.subplots(1, 4, figsize=(17, 4.6), constrained_layout=True)
-    levels = np.linspace(-vmax, vmax, 25)
-    for ax, k in zip(axes, ("truth", "fw", "stein", "scaled_diff")):
-        im = ax.contourf(U, W, sections[k], levels=levels, cmap="RdBu_r", extend="both")
-        ax.contour(U, W, sections[k], levels=[0.3 * vmax, 0.6 * vmax], colors="k", linewidths=0.5)
-        ax.scatter(proj[:, 0], proj[:, 1], s=6, c="k")
-        ax.set_title(titles[k] + (f"\nmean at atoms {at[k].mean():.2f} e/Å³" if k in at else ""), fontsize=10)
+    def draw_context(ax, labels=False):
+        prot = [i for i, c in enumerate(ctx) if not c[6]]
+        wat = [i for i, c in enumerate(ctx) if c[6]]
+        if prot:
+            P = ctx_xy[prot]
+            for i in range(len(P)):
+                for j in range(i + 1, len(P)):
+                    if np.linalg.norm(P[i] - P[j]) < 1.75 and ctx[prot[i]][4] == ctx[prot[j]][4]:
+                        ax.plot(P[[i, j], 0], P[[i, j], 1], color="0.35", lw=1.2, zorder=3)
+            ax.scatter(P[:, 0], P[:, 1], s=7, c="0.35", zorder=4)
+        if wat:
+            ax.scatter(ctx_xy[wat, 0], ctx_xy[wat, 1], s=14, marker="+", c="tab:green", zorder=4)
+        for i in range(len(proj)):
+            for j in range(i + 1, len(proj)):
+                if np.linalg.norm(xyz[i] - xyz[j]) < 1.75:
+                    ax.plot(proj[[i, j], 0], proj[[i, j], 1], color="k", lw=0.6, ls=":", zorder=3)
+        if labels and prot:
+            seen = set()
+            for i in prot:
+                key = (ctx[i][5], ctx[i][4])
+                if key in seen or ctx[i][2] != "CA" and any(ctx[k][2] == "CA" and (ctx[k][5], ctx[k][4]) == key for k in prot):
+                    continue
+                seen.add(key)
+                ax.annotate(f"{ctx[i][3]}{ctx[i][4]}", ctx_xy[i], fontsize=6, color="0.2", zorder=5,
+                            xytext=(2, 2), textcoords="offset points")
+
+    def panel(ax, data, title, vmax):
+        levels = np.linspace(-vmax, vmax, 25)
+        im = ax.contourf(U, W, data, levels=levels, cmap="RdBu_r", extend="both")
+        ax.contour(U, W, data, levels=[0.3 * vmax, 0.6 * vmax], colors="k", linewidths=0.4)
+        ax.set_title(title, fontsize=9)
         ax.set_aspect("equal")
         ax.set_xticks([])
         ax.set_yticks([])
-    fig.colorbar(im, ax=axes, shrink=0.85, label="e/Å³ (section averaged ±0.5 Å)")
-    fig.suptitle(f"6PRY chain B chromophore (VRB, {len(xyz)} atoms), omit, {float(d.min()):.2f} Å, same colour scale", fontsize=11)
-    fig.savefig(OUT / "6pry_vrb_omit.png", dpi=150)
+        return im
+
+    vmax = float(np.percentile(np.abs(np.concatenate([sections[k].ravel() for k in ("truth", "stein")])), 99.5))
+    vfull = float(np.percentile(np.abs(np.concatenate([sections[k].ravel() for k in ("truth_full", "stein_full")])), 99.5))
+    fig, axes = plt.subplots(2, 4, figsize=(18, 9.4), constrained_layout=True)
+    top = [("truth", "Omit truth: Fcalc of VRB"), ("fw", "FW mFo−DFc"), ("stein", "Stein c/R"),
+           ("scaled_diff", f"Stein − {scale:.2f}×FW")]
+    for ax, (k, t) in zip(axes[0], top):
+        im0 = panel(ax, sections[k], t + (f"\nmean at VRB atoms {at[k].mean():.2f} e/Å³" if k in at else ""), vmax)
+        draw_context(ax, labels=(k == "truth"))
+    sfull = float(np.dot(sections["fw_full"][near], sections["stein_full"][near]) / np.dot(sections["fw_full"][near], sections["fw_full"][near]))
+    bottom = [("truth_full", "Truth: Fcalc of model + VRB"), ("fw_full", "FW 2mFo−DFc"), ("stein_full", "Stein full (D·Fmodel + c/R)"),
+              ("scaled_diff_full", f"Stein full − {sfull:.2f}×FW full")]
+    for ax, (k, t) in zip(axes[1], bottom):
+        im1 = panel(ax, sections[k], t + (f"\nmean at VRB atoms {at[k].mean():.2f} e/Å³" if k in at else ""), vfull)
+        draw_context(ax)
+    fig.colorbar(im0, ax=axes[0], shrink=0.85, label="difference map, e/Å³")
+    fig.colorbar(im1, ax=axes[1], shrink=0.85, label="full map, e/Å³")
+    fig.suptitle(f"6PRY chain B chromophore (VRB, dotted) omitted; present model atoms within ±1.2 Å of the plane "
+                 f"(grey sticks, green + waters); {float(d.min()):.2f} Å; section averaged ±0.5 Å", fontsize=10)
+    fig.savefig(OUT / "6pry_vrb_omit_context.png", dpi=140)
     return 0
 
 
