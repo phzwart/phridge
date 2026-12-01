@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--chain", default="A", help="ligand copy drawn in the figure")
     p.add_argument("--n-shells", type=int, default=20)
     p.add_argument("--n-free-shells", type=int, default=10)
+    p.add_argument("--floors", type=float, nargs="*", default=[0.25],
+                   help="extra Stein response floors (the default 0.05 is always computed); saved for the views script")
     args = p.parse_args(argv)
     pid, lig = args.pdb_id.lower(), args.ligand
     entry = ENTRIES[pid]
@@ -152,6 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     sa_sh = twin.fit_sigma_a(td, Ec, cen_ext, np.maximum(fshell, 0), args.n_free_shells, q_fit, masks=(pm, kmask, smask))
     sa = twin.sigma_a_curve(sa_sh, fshell[fsel], s2_ext[fsel], s2_ext)
     tc = twin.twin_map_coefficients(td, Ec, cen_ext, shell, args.n_shells, sigma_a_refl=sa)
+    extra = {f: twin.twin_map_coefficients(td, Ec, cen_ext, shell, args.n_shells, sigma_a_refl=sa, floor=f) for f in args.floors}
     have = np.isfinite(tc.stein) & td.observed
     stein_diff = np.where(have, tc.stein, 0.0) * np.sqrt(scale) * ph_ext
     stein_full = np.where(have, sa * Ec + tc.stein, 0.0) * np.sqrt(scale) * ph_ext
@@ -186,6 +189,17 @@ def main(argv: list[str] | None = None) -> int:
     maps = {"truth": grid(fc_lig), "ls": grid(ls_diff) / k_abs, "stein": grid(stein_diff) / k_abs,
             "truth_full": grid(fc_model + fc_lig), "ls_full": grid(ls_full) / k_abs, "stein_full": grid(stein_full) / k_abs}
 
+    for f, tcf in extra.items():
+        hv = np.isfinite(tcf.stein) & td.observed
+        maps[f"stein_floor{f:g}"] = grid(np.where(hv, tcf.stein, 0.0) * np.sqrt(scale) * ph_ext) / k_abs
+        maps[f"stein_full_floor{f:g}"] = grid(np.where(hv, sa * Ec + tcf.stein, 0.0) * np.sqrt(scale) * ph_ext) / k_abs
+    uc = cs.unit_cell().parameters()
+    np.savez_compressed(OUT / f"{pid}_{lig}_maps.npz", cell=np.array(uc), space_group=str(cs.space_group_info()),
+                        n_real=np.array(n_real), ligand_xyz=xyz, ligand_names=np.array([a.name.strip() for a in drawn.atoms()]),
+                        model_xyz=np.asarray(model.atoms().extract_xyz()),
+                        model_res=np.array([f"{a.parent().resname.strip()}{a.parent().parent().resseq.strip()}" for a in model.atoms()]),
+                        model_chain=np.array([a.parent().parent().parent().id for a in model.atoms()]),
+                        **{k: v.astype(np.float32) for k, v in maps.items()})
     c0 = xyz.mean(axis=0)
     _, _, vt = np.linalg.svd(xyz - c0)
     e1, e2, nrm = vt
