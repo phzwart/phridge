@@ -1,0 +1,445 @@
+{
+ "summary": {
+  "fw_z": {
+   "hit": 2.247,
+   "controls_mean": 1.135,
+   "controls_sd": 0.045,
+   "controls_max": 1.247,
+   "n_controls_ge_hit": 0,
+   "n_controls": 34,
+   "z_vs_controls": 24.52
+  },
+  "fw_cc": {
+   "hit": 0.356,
+   "controls_mean": 0.176,
+   "controls_sd": 0.011,
+   "controls_max": 0.199,
+   "n_controls_ge_hit": 0,
+   "n_controls": 34,
+   "z_vs_controls": 16.35
+  },
+  "stein_z": {
+   "hit": 2.186,
+   "controls_mean": 1.061,
+   "controls_sd": 0.039,
+   "controls_max": 1.161,
+   "n_controls_ge_hit": 0,
+   "n_controls": 34,
+   "z_vs_controls": 29.19
+  },
+  "stein_cc": {
+   "hit": 0.344,
+   "controls_mean": 0.169,
+   "controls_sd": 0.01,
+   "controls_max": 0.191,
+   "n_controls_ge_hit": 0,
+   "n_controls": 34,
+   "z_vs_controls": 16.99
+  },
+  "gm_z": {
+   "hit": 2.266,
+   "controls_mean": 1.198,
+   "controls_sd": 0.058,
+   "controls_max": 1.323,
+   "n_controls_ge_hit": 0,
+   "n_controls": 34,
+   "z_vs_controls": 18.48
+  },
+  "gm_cc": {
+   "hit": 0.35,
+   "controls_mean": 0.184,
+   "controls_sd": 0.013,
+   "controls_max": 0.208,
+   "n_controls_ge_hit": 0,
+   "n_controls": 34,
+   "z_vs_controls": 13.16
+  }
+ },
+ "rows": [
+  {
+   "role": "hit",
+   "crystal": "UCSF-P1913",
+   "sigma_a": 0.882,
+   "fw_z": 2.247,
+   "fw_cc": 0.356,
+   "stein_z": 2.186,
+   "stein_cc": 0.344,
+   "gm_z": 2.266,
+   "gm_cc": 0.35
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0067",
+   "sigma_a": 0.874,
+   "fw_z": 1.107,
+   "fw_cc": 0.167,
+   "stein_z": 1.051,
+   "stein_cc": 0.161,
+   "gm_z": 1.164,
+   "gm_cc": 0.176
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0068",
+   "sigma_a": 0.868,
+   "fw_z": 1.147,
+   "fw_cc": 0.175,
+   "stein_z": 1.085,
+   "stein_cc": 0.167,
+   "gm_z": 1.174,
+   "gm_cc": 0.176
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0070",
+   "sigma_a": 0.855,
+   "fw_z": 1.105,
+   "fw_cc": 0.168,
+   "stein_z": 1.041,
+   "stein_cc": 0.162,
+   "gm_z": 1.167,
+   "gm_cc": 0.178
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0071",
+   "sigma_a": 0.855,
+   "fw_z": 1.154,
+   "fw_cc": 0.18,
+   "stein_z": 1.08,
+   "stein_cc": 0.174,
+   "gm_z": 1.218,
+   "gm_cc": 0.19
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0072",
+   "sigma_a": 0.849,
+   "fw_z": 1.132,
+   "fw_cc": 0.186,
+   "stein_z": 1.065,
+   "stein_cc": 0.18,
+   "gm_z": 1.19,
+   "gm_cc": 0.194
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0073",
+   "sigma_a": 0.797,
+   "fw_z": 1.165,
+   "fw_cc": 0.194,
+   "stein_z": 1.056,
+   "stein_cc": 0.183,
+   "gm_z": 1.28,
+   "gm_cc": 0.202
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0074",
+   "sigma_a": 0.851,
+   "fw_z": 1.163,
+   "fw_cc": 0.182,
+   "stein_z": 1.087,
+   "stein_cc": 0.174,
+   "gm_z": 1.224,
+   "gm_cc": 0.192
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0075",
+   "sigma_a": 0.81,
+   "fw_z": 1.138,
+   "fw_cc": 0.183,
+   "stein_z": 1.037,
+   "stein_cc": 0.175,
+   "gm_z": 1.252,
+   "gm_cc": 0.195
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0076",
+   "sigma_a": 0.859,
+   "fw_z": 1.114,
+   "fw_cc": 0.169,
+   "stein_z": 1.047,
+   "stein_cc": 0.16,
+   "gm_z": 1.146,
+   "gm_cc": 0.17
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0077",
+   "sigma_a": 0.855,
+   "fw_z": 1.126,
+   "fw_cc": 0.185,
+   "stein_z": 1.059,
+   "stein_cc": 0.179,
+   "gm_z": 1.195,
+   "gm_cc": 0.193
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0078",
+   "sigma_a": 0.827,
+   "fw_z": 1.156,
+   "fw_cc": 0.181,
+   "stein_z": 1.074,
+   "stein_cc": 0.171,
+   "gm_z": 1.213,
+   "gm_cc": 0.189
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0079",
+   "sigma_a": 0.809,
+   "fw_z": 1.163,
+   "fw_cc": 0.189,
+   "stein_z": 1.054,
+   "stein_cc": 0.18,
+   "gm_z": 1.27,
+   "gm_cc": 0.199
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0080",
+   "sigma_a": 0.864,
+   "fw_z": 1.247,
+   "fw_cc": 0.199,
+   "stein_z": 1.161,
+   "stein_cc": 0.191,
+   "gm_z": 1.323,
+   "gm_cc": 0.208
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0083",
+   "sigma_a": 0.86,
+   "fw_z": 1.054,
+   "fw_cc": 0.159,
+   "stein_z": 0.999,
+   "stein_cc": 0.153,
+   "gm_z": 1.097,
+   "gm_cc": 0.162
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0084",
+   "sigma_a": 0.856,
+   "fw_z": 1.1,
+   "fw_cc": 0.166,
+   "stein_z": 1.041,
+   "stein_cc": 0.158,
+   "gm_z": 1.133,
+   "gm_cc": 0.171
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0085",
+   "sigma_a": 0.871,
+   "fw_z": 1.201,
+   "fw_cc": 0.187,
+   "stein_z": 1.121,
+   "stein_cc": 0.176,
+   "gm_z": 1.271,
+   "gm_cc": 0.19
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0086",
+   "sigma_a": 0.858,
+   "fw_z": 1.083,
+   "fw_cc": 0.163,
+   "stein_z": 1.022,
+   "stein_cc": 0.157,
+   "gm_z": 1.129,
+   "gm_cc": 0.169
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0087",
+   "sigma_a": 0.842,
+   "fw_z": 1.147,
+   "fw_cc": 0.181,
+   "stein_z": 1.074,
+   "stein_cc": 0.175,
+   "gm_z": 1.221,
+   "gm_cc": 0.191
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0088",
+   "sigma_a": 0.85,
+   "fw_z": 1.104,
+   "fw_cc": 0.169,
+   "stein_z": 1.031,
+   "stein_cc": 0.162,
+   "gm_z": 1.159,
+   "gm_cc": 0.178
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0091",
+   "sigma_a": 0.826,
+   "fw_z": 1.092,
+   "fw_cc": 0.174,
+   "stein_z": 0.992,
+   "stein_cc": 0.165,
+   "gm_z": 1.184,
+   "gm_cc": 0.183
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0092",
+   "sigma_a": 0.877,
+   "fw_z": 1.198,
+   "fw_cc": 0.176,
+   "stein_z": 1.13,
+   "stein_cc": 0.169,
+   "gm_z": 1.257,
+   "gm_cc": 0.183
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0096",
+   "sigma_a": 0.872,
+   "fw_z": 1.079,
+   "fw_cc": 0.165,
+   "stein_z": 1.022,
+   "stein_cc": 0.158,
+   "gm_z": 1.122,
+   "gm_cc": 0.166
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0097",
+   "sigma_a": 0.857,
+   "fw_z": 1.171,
+   "fw_cc": 0.183,
+   "stein_z": 1.105,
+   "stein_cc": 0.178,
+   "gm_z": 1.232,
+   "gm_cc": 0.194
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0098",
+   "sigma_a": 0.841,
+   "fw_z": 1.116,
+   "fw_cc": 0.169,
+   "stein_z": 1.045,
+   "stein_cc": 0.162,
+   "gm_z": 1.167,
+   "gm_cc": 0.175
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0099",
+   "sigma_a": 0.857,
+   "fw_z": 1.095,
+   "fw_cc": 0.169,
+   "stein_z": 1.039,
+   "stein_cc": 0.164,
+   "gm_z": 1.148,
+   "gm_cc": 0.178
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0100",
+   "sigma_a": 0.855,
+   "fw_z": 1.197,
+   "fw_cc": 0.188,
+   "stein_z": 1.108,
+   "stein_cc": 0.18,
+   "gm_z": 1.267,
+   "gm_cc": 0.197
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0101",
+   "sigma_a": 0.843,
+   "fw_z": 1.171,
+   "fw_cc": 0.184,
+   "stein_z": 1.087,
+   "stein_cc": 0.177,
+   "gm_z": 1.258,
+   "gm_cc": 0.194
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0102",
+   "sigma_a": 0.823,
+   "fw_z": 1.163,
+   "fw_cc": 0.184,
+   "stein_z": 1.059,
+   "stein_cc": 0.173,
+   "gm_z": 1.218,
+   "gm_cc": 0.187
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0103",
+   "sigma_a": 0.858,
+   "fw_z": 1.173,
+   "fw_cc": 0.191,
+   "stein_z": 1.1,
+   "stein_cc": 0.183,
+   "gm_z": 1.252,
+   "gm_cc": 0.199
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0107",
+   "sigma_a": 0.878,
+   "fw_z": 1.079,
+   "fw_cc": 0.16,
+   "stein_z": 1.026,
+   "stein_cc": 0.154,
+   "gm_z": 1.134,
+   "gm_cc": 0.165
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0108",
+   "sigma_a": 0.863,
+   "fw_z": 1.158,
+   "fw_cc": 0.176,
+   "stein_z": 1.094,
+   "stein_cc": 0.172,
+   "gm_z": 1.234,
+   "gm_cc": 0.188
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0110",
+   "sigma_a": 0.871,
+   "fw_z": 1.057,
+   "fw_cc": 0.157,
+   "stein_z": 1.005,
+   "stein_cc": 0.151,
+   "gm_z": 1.091,
+   "gm_cc": 0.159
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0111",
+   "sigma_a": 0.875,
+   "fw_z": 1.071,
+   "fw_cc": 0.158,
+   "stein_z": 1.019,
+   "stein_cc": 0.152,
+   "gm_z": 1.137,
+   "gm_cc": 0.166
+  },
+  {
+   "role": "control",
+   "crystal": "UCSF-P0113",
+   "sigma_a": 0.832,
+   "fw_z": 1.154,
+   "fw_cc": 0.178,
+   "stein_z": 1.07,
+   "stein_cc": 0.169,
+   "gm_z": 1.209,
+   "gm_cc": 0.184
+  }
+ ]
+}
