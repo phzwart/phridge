@@ -41,26 +41,53 @@ Map coefficients turn a likelihood and a partial model into an image of what the
 %==============================================================================
 \section{Introduction}
 \label{sec:intro}
-% Open on the need/opportunity, not on what is usually done wrong.
-% Planning notes:
-%  - Need: a map from any likelihood target. Intensity targets (Read & McCoy 2016),
-%    twin targets and multi-observation targets never form |F_o|; the map
-%    coefficients still assume one (Read 1986; Main 1979).
-%  - Opportunity: the score of the marginal likelihood already carries the map
-%    (Agarwal 1978 gradient maps); Tweedie (Robbins 1956; Efron 2011) reads it as
-%    a posterior mean, Stein (1981) supplies the scale.
-%  - Bias defined in the prior-averaged sense (expectation over the sigma_A prior
-%    and the noise, conditional on the model).
-%  - Different coefficients serve different purposes: score map (direction of
-%    model change), calibrated Stein map (feature height), detection map (contrast).
-%  - Scope: single-crystal targets -- weak, anisotropic, twinned. Multi-crystal
-%    work is left for later.
-%  - Close with the outline of the paper.
+
+Electron-density maps are the medium through which atomic models are built from diffraction data. Every rebuild, every placed ligand and every alternate conformation is read off a map, so the fidelity of the final model is bounded by how faithfully the map reports what the current model lacks.
+
+A Fourier synthesis with observed amplitudes and model phases is the most direct candidate. Its shortcoming was recognised early: phases dominate the image, and an $F_o$ synthesis returns the model more faithfully than the crystal \cite{RamachandranSrinivasan1961}. Features absent from the model appear at reduced height, for acentric reflections at about half \cite{Main1979}.
+
+The common map types follow from a least-squares view of the amplitude residual. With the target
+\begin{equation}
+Q = \sum_{\mathbf h} \bigl(|F_o| - |F_c|\bigr)^2,
+\label{eq:lsq}
+\end{equation}
+the gradient with respect to the complex model structure factor is
+\begin{equation}
+\frac{\partial Q}{\partial F_c^{*}} = -\bigl(|F_o| - |F_c|\bigr)\,e^{i\varphi_c},
+\label{eq:lsq-grad}
+\end{equation}
+whose synthesis is the $F_o - F_c$ difference map \cite{Cochran1951,Agarwal1978}. A step of length $\lambda$ from the model against this gradient gives the coefficients
+\begin{equation}
+F_c + \lambda\bigl(|F_o| - |F_c|\bigr)\,e^{i\varphi_c}.
+\label{eq:lsq-step}
+\end{equation}
+The choice $\lambda = 1$ recovers the $F_o$ synthesis. Doubling the step compensates the half-height of missing features and yields $2F_o - F_c$; $\lambda = 3$ gives $3F_o - 2F_c$, which boosts missing features further at the price of noise and of a stronger imprint of model error \cite{Main1979}.
+
+Errors in the model and in the phases are accounted for statistically by \citeasnoun{Read1986}. Averaging over the distribution of the true structure factor given the model, characterised by $\sigma_A$, leads to the coefficients
+\begin{equation}
+\bigl(2m|F_o| - D|F_c|\bigr)\,e^{i\varphi_c}
+\label{eq:read-acentric}
+\end{equation}
+for acentric reflections and $m|F_o|\,e^{i\varphi_c}$ for centric ones. The figure of merit is $m = I_1(X)/I_0(X)$ for acentric and $m = \tanh(X/2)$ for centric reflections, with $X = 2\sigma_A |E_o||E_c|/(1-\sigma_A^2)$, and $D$ is the scale of the model contribution. Missing features then return at full height on average, and reflections with unreliable model phases are down-weighted. With $\sigma_A$ estimated from cross-validation data \cite{LuninSkovoroda1995}, these coefficients and the matching $m|F_o| - D|F_c|$ difference map are the working maps of macromolecular refinement \cite{Murshudov1997,Afonine2012}.
+
+Every coefficient above requires an observed amplitude for each reflection. The measurement, however, is an intensity with an error, negative for many weak reflections, and the amplitude is an estimate. The usual estimate is the French--Wilson posterior mean under a Wilson prior that ignores the model \cite{FrenchWilson1978}. For strong data the choice of estimate hardly matters. For weak data the prior dominates the estimate, for anisotropic data the prior is misplaced along the weak directions, and for twinned data a single observation carries the sum of two intensities, so no amplitude exists for either reflection \cite{Yeates1997}. Detwinning then either partitions an observation by the model's share, which reintroduces model bias, or inverts the twin operator, which amplifies noise as the twin fraction approaches one half. Refinement targets have meanwhile moved to intensities and to twinned and multi-observation likelihoods that never form an amplitude \cite{PannuRead1996,ReadMcCoy2016}, and a map is needed for each of them.
+
+The least-squares picture points to a route. Any target supplies a gradient with respect to the model structure factor, and a scaled step from the model along that gradient is a map. For a likelihood target the gradient is the score. Tweedie's formula \cite{Robbins1956,Efron2011} identifies the score of a marginal likelihood with the posterior mean of the deviation between the true and the model structure factor, so the step is an estimate of what the model lacks, built from the target alone. The analogue of the factor two follows from Stein's lemma \cite{Stein1981}, which gives the fraction of a true deviation that the posterior mean returns; dividing by that fraction restores features to full height, averaged over the $\sigma_A$ prior and the noise. Dividing instead by the curvature of the target gives a Newton step \cite{NocedalWright2006}, which places the map where a single update of the model would land.
+
+Here we derive map coefficients in this way for intensity, Student-$t$ and twinned targets. For error-free amplitudes they reduce to equation~(\ref{eq:read-acentric}). Section~\ref{sec:theory} summarises the theory, Section~\ref{sec:methods} the estimation of the nuisance parameters and the data, and Section~\ref{sec:results} compares the maps with French--Wilson-based coefficients for strong, weak, anisotropic and twinned data.
 
 %==============================================================================
 \section{Theory}
 \label{sec:theory}
 % Cite rather than derive; derivations go to the appendices.
+
+\subsection{Map coefficients as a scaled gradient step}
+\label{sec:newton}
+% Generalise eq. (lsq-step): start from the expected model contribution D F_c
+% (the current best map, E[F | model]) and add a scaled step along the score of
+% the target. Step scale from (i) Stein response -> full-height features,
+% (ii) curvature -> Newton step (damped where curvature vanishes or is negative).
+% LSQ on amplitudes as the worked special case.
 
 \subsection{Map coefficients as posterior means}
 \label{sec:tweedie}
