@@ -218,7 +218,9 @@
   "ls_full": 0.423,
   "stein_full": 0.744,
   "stein_floor0.25": 0.632,
-  "stein_full_floor0.25": 0.624
+  "stein_full_floor0.25": 0.624,
+  "gm": 0.696,
+  "gm_full": 0.688
  },
  "mean_at_present_within_6A": {
   "truth": -0.013,
@@ -228,7 +230,9 @@
   "ls_full": 0.501,
   "stein_full": 0.519,
   "stein_floor0.25": -0.093,
-  "stein_full_floor0.25": 0.476
+  "stein_full_floor0.25": 0.476,
+  "gm": -0.097,
+  "gm_full": 0.471
  },
  "omitted_over_present": {
   "truth_full": 1.204,
@@ -243,5 +247,5 @@
   "stein_full": 0.854,
   "resid_full": -0.034
  },
- "seconds": 207.2
+ "seconds": 222.5
 }

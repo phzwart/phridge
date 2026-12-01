@@ -193,6 +193,31 @@ def main(argv: list[str] | None = None) -> int:
         hv = np.isfinite(tcf.stein) & td.observed
         maps[f"stein_floor{f:g}"] = grid(np.where(hv, tcf.stein, 0.0) * np.sqrt(scale) * ph_ext) / k_abs
         maps[f"stein_full_floor{f:g}"] = grid(np.where(hv, sa * Ec + tcf.stein, 0.0) * np.sqrt(scale) * ph_ext) / k_abs
+    # Gauss-Markov matched filter on the twin Stein coefficients: per shell a_h(B) / sigma_s^2, with
+    # a_h(B) = exp(-(B + 8) s^2 / 4) the template of an atom at B and sigma_s^2 the shell variance of
+    # the Stein coefficients (noise plus unmodelled density); normalised so a template-shaped
+    # feature keeps its height. A bank over the model's B range, interpolated per voxel with the B
+    # of the nearest model atom.
+    from phridge.contrib.intensity_ll.maxent import _expanded_sites, grid_cart
+
+    obs_sh = shell[have]
+    sig2 = np.array([np.mean(np.abs(stein_diff[have][obs_sh == s_]) ** 2) / 2 if np.any(obs_sh == s_) else np.inf
+                     for s_ in range(args.n_shells)])
+    mb = np.asarray(model.atoms().extract_b())
+    mxyz = np.asarray(model.atoms().extract_xyz())
+    _, idx = cKDTree(_expanded_sites(mxyz, cs)).query(grid_cart(cs, n_real), k=1)
+    b_field = mb[idx % len(mxyz)].reshape(n_real)
+    b_bank = np.unique(np.round(np.quantile(mb, np.linspace(0, 1, 7)), 1))
+    gm_h = np.zeros(n_real)
+    for bi, B in enumerate(b_bank):
+        a = np.exp(-(B + 8.0) * s2_ext / 4)
+        wgt = np.where(have, a / sig2[shell], 0.0)
+        norm = float(np.sum(a[have])) / float(np.sum((a * wgt)[have]))
+        mp_b = grid(norm * wgt * stein_diff) / k_abs
+        w_b = np.interp(b_field, b_bank, np.eye(len(b_bank))[bi]) if len(b_bank) > 1 else 1.0
+        gm_h += w_b * mp_b
+    maps["gm"] = gm_h
+    maps["gm_full"] = (maps["stein_full"] - maps["stein"]) + gm_h      # sigma_A model term + GM difference
     uc = cs.unit_cell().parameters()
     np.savez_compressed(OUT / f"{pid}_{lig}_maps.npz", cell=np.array(uc), space_group=str(cs.space_group_info()),
                         n_real=np.array(n_real), ligand_xyz=xyz, ligand_names=np.array([a.name.strip() for a in drawn.atoms()]),

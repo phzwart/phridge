@@ -59,9 +59,9 @@ def main(argv: list[str] | None = None) -> int:
     mxyz, mres = z["model_xyz"], z["model_res"]
     fl = args.floor
     diff_keys = [("truth", "Omit truth (Fcalc)"), ("ls", "Least squares Fo−Fc"), ("stein", "Twin Stein c/R"),
-                 (f"stein_floor{fl}", f"Twin Stein, response ≥ {fl}")]
+                 ("gm", "Gauss–Markov matched filter (twin Stein, local B)")]
     full_keys = [("truth_full", "Truth (Fcalc model + ligand)"), ("ls_full", "Least squares 2Fo−Fc"),
-                 ("stein_full", "Twin Stein full"), (f"stein_full_floor{fl}", f"Twin Stein full, response ≥ {fl}")]
+                 ("stein_full", "Twin Stein full"), ("gm_full", "σ_A model + Gauss–Markov difference")]
     sig = {k: float(np.std(z[k])) for k, _ in diff_keys + full_keys}
 
     c0 = xyz.mean(axis=0)
