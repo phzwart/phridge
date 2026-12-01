@@ -72,3 +72,22 @@ def test_free_scale_absorbs_crystal_scale():
     assert cos > 0.95
     ratio = f.D.mean(0) / np.exp(np.log(Dn).mean())
     assert np.corrcoef(ratio, Dn)[0, 1] > 0.9
+
+
+def test_free_crystal_gains_from_series():
+    from phridge.contrib.intensity_ll.low_rank_series import free_crystal_loglik
+
+    d, _ = _simulate(K=2, seed=11, n_cryst=14)
+    held = 13
+    keep = np.arange(d["obs"].shape[1]) != held
+    dt = dict(d, Zo=d["Zo"][:, keep], sZ=d["sZ"][:, keep], obs=d["obs"][:, keep], rho0=d["rho0"][:, keep])
+    opts = SeriesOptions(n_outer=3, n_inner=3)
+    rng = np.random.default_rng(2)
+    half = rng.random(len(d["ec"])) < 0.5
+    g = {}
+    for K in (0, 2):
+        f = fit_series(**dt, K=K, options=opts)
+        r = free_crystal_loglik(f, d["Zo"][:, held], d["sZ"][:, held], d["obs"][:, held], d["cen"], d["shell"],
+                                half, ~half)
+        g[K] = r["eval_mean"]
+    assert g[2] > g[0] + 0.02

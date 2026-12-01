@@ -114,9 +114,54 @@ def final(ids, K, free):
     return out
 
 
+def free_crystals(ids, Ks, n_folds, free):
+    """Leave-crystals-out: fit on the other crystals, score each held-out crystal on half its reflections
+    after fitting its own D, beta (and series coefficients) on the other half; halves swapped."""
+    from phridge.contrib.intensity_ll.low_rank_series import SeriesOptions, fit_series, free_crystal_loglik
+
+    M, g = _data(ids)
+    nc = len(ids)
+    rho0 = np.minimum(g["rho"], 0.99)
+    perm = np.random.default_rng(7).permutation(nc)
+    folds = np.array_split(perm, n_folds)
+    half = np.random.default_rng(8).random(len(M["ec"])) < 0.5
+    path = SOUT / f"free_crystal{'_free' if free else ''}.json"
+    res = json.loads(path.read_text()) if path.exists() else {}
+    for fi, held in enumerate(folds):
+        keep = np.setdiff1d(np.arange(nc), held)
+        for K in Ks:
+            key = f"fold{fi}_K{K}"
+            if key in res:
+                continue
+            t0 = time.time()
+            fit = fit_series(M["Zo"][:, keep], M["sZ"][:, keep], M["obs"][:, keep], M["cen"], M["shell"], M["ec"],
+                             g["sigma_g"], rho0[:, keep], K, options=SeriesOptions(n_outer=3, n_inner=3, free_scale=free))
+            out = {}
+            for n in held:
+                r = {}
+                for use in ([True, False] if K else [False]):
+                    vals = []
+                    for A_, B_ in ((half, ~half), (~half, half)):
+                        q = free_crystal_loglik(fit, M["Zo"][:, n], M["sZ"][:, n], M["obs"][:, n], M["cen"], M["shell"],
+                                                A_, B_, use_series=use)
+                        vals.append(q)
+                    r["series" if use else "mean_only"] = {
+                        "eval_mean": float(np.mean([v["eval_mean"] for v in vals])),
+                        "n_eval": int(sum(v["n_eval"] for v in vals)),
+                        "a": [v["a"] for v in vals]}
+                out[ids[n]] = r
+            res[key] = out
+            SOUT.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(res, indent=1))
+            print(f"fold {fi} K {K}: {time.time() - t0:.0f}s  " +
+                  "  ".join(f"{ids[n][-4:]}:{out[ids[n]].get('series', out[ids[n]]['mean_only'])['eval_mean']:.4f}"
+                            for n in held), flush=True)
+    return res
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--stage", choices=("crossfit", "final"), required=True)
+    p.add_argument("--stage", choices=("crossfit", "final", "freecrystal"), required=True)
     p.add_argument("--K", type=int, default=3)
     p.add_argument("--k-max", type=int, default=6)
     p.add_argument("--folds", type=int, default=2)
@@ -125,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
     ids = json.loads((DMSO_DIR / "controls.json").read_text())["ids"]
     if a.stage == "crossfit":
         crossfit(ids, a.k_max, a.folds, a.free_scale)
+    elif a.stage == "freecrystal":
+        free_crystals(ids, [0, a.K], 6, a.free_scale)
     else:
         final(ids, a.K, a.free_scale)
     return 0

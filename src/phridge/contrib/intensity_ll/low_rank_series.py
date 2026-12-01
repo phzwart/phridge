@@ -448,3 +448,66 @@ def tweedie_stein(fit: SeriesFit, Zo, sZ, obs, cen, shell):
     P = _prior_prec(fit.lam, fit.vz, shell, K)
     st = tw + np.linalg.solve(Fs[shell], (P * tw)[..., None])[..., 0]
     return tw, st
+
+
+def free_crystal_loglik(fit: SeriesFit, Zo_n: np.ndarray, sZ_n: np.ndarray, obs_n: np.ndarray, cen: np.ndarray,
+                        shell: np.ndarray, fit_rows: np.ndarray, eval_rows: np.ndarray, use_series: bool = True,
+                        n_gh: int = 9, max_iter: int = 60) -> dict:
+    """Predictive log likelihood of a crystal that took no part in ``fit``.
+
+    The crystal's own parameters, D and beta per shell and (if ``use_series``) its K coefficients a,
+    are fitted on ``fit_rows`` by maximising the predictive likelihood with the shared quantities
+    integrated over their posterior, x = z + a.t ~ N(c.theta_hat, c^T Cov c), c = (1, a); the same
+    predictive density is then evaluated on ``eval_rows``. Returns per-cell means and the parameters.
+    """
+    import torch
+
+    from phridge.contrib.intensity_ll.mli import log_likelihood_normal
+
+    K = fit.K if use_series else 0
+    n_shell = int(shell.max()) + 1
+    u_gh, w_gh = np.polynomial.hermite.hermgauss(n_gh)
+    th = torch.as_tensor(fit.theta()[:, : 1 + K])
+    cov = torch.as_tensor(fit.cov[:, : 1 + K, : 1 + K])
+
+    def rows(m):
+        r = np.nonzero(m & obs_n)[0]
+        return (r, torch.as_tensor(Zo_n[r]), torch.as_tensor(np.maximum(sZ_n[r], 1e-6)), torch.as_tensor(cen[r]),
+                torch.as_tensor(shell[r]))
+
+    def pred(params, data):
+        r, Zo, sZ, cc, sh = data
+        logD, logb, a = params
+        c = torch.cat([torch.ones(1, dtype=torch.float64), a]) if K else torch.ones(1, dtype=torch.float64)
+        m = th[r] @ c
+        s = torch.sqrt(torch.clamp(torch.einsum("j,ijk,k->i", c, cov[r], c), min=1e-12))
+        D, b = torch.exp(logD[sh]), torch.exp(logb[sh])
+        s2 = D * D + b
+        sA = (D / torch.sqrt(s2)).clamp(1e-4, 0.99995)
+        out = []
+        for ui, wi in zip(u_gh, w_gh):
+            x = m + np.sqrt(2.0) * s * ui
+            out.append(log_likelihood_normal(torch.sqrt(x * x + 1e-10), sA, Zo / s2, sZ / s2, cc) - torch.log(s2)
+                       + np.log(wi / np.sqrt(np.pi)))
+        return torch.logsumexp(torch.stack(out, 1), 1)
+
+    logD = torch.zeros(n_shell, dtype=torch.float64, requires_grad=True)
+    logb = torch.full((n_shell,), np.log(1e-3), dtype=torch.float64, requires_grad=True)
+    a = torch.zeros(K, dtype=torch.float64, requires_grad=True)
+    params = [logD, logb, a]
+    dfit, deval = rows(fit_rows), rows(eval_rows)
+    opt = torch.optim.LBFGS([p for p in params if p.numel()], max_iter=max_iter, line_search_fn="strong_wolfe")
+
+    def closure():
+        opt.zero_grad()
+        loss = -pred(params, dfit).mean()
+        loss.backward()
+        return loss
+
+    opt.step(closure)
+    with torch.no_grad():
+        ev = pred(params, deval)
+        tr = pred(params, dfit)
+    return {"eval_mean": float(ev.mean()), "fit_mean": float(tr.mean()), "n_eval": int(len(deval[0])),
+            "a": a.detach().numpy().tolist(), "D": torch.exp(logD).detach().numpy().tolist(),
+            "beta": torch.exp(logb).detach().numpy().tolist()}
