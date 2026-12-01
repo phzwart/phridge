@@ -94,7 +94,7 @@ $$q_h = s_x^2 + s_y^2 - 2 s_z^2$$
 
 $q_h$ is the one traceless direction allowed by the tetragonal Laue group. The offset is
 
-$$u_{nh} = \alpha_n\, e_{c,h} + \left(\kappa_n(s_h) - \bar\kappa(s_h)\right) m_h$$
+$$u_{nh} = \alpha_n\, e_{c,h} + \gamma_n\, g_h + \left(\kappa_n(s_h) - \bar\kappa(s_h)\right) m_h$$
 
 $$\kappa_n(s) = k^{\text{sol}}_n \exp\left(-B^{\text{sol}}_n s^2/4\right)$$
 
@@ -102,7 +102,15 @@ $$\bar\kappa(s) = N^{-1} \sum_n \kappa_n(s)$$
 
 $$m_h = \frac{F^{\text{mask}}_h\, e^{-i\varphi_{c,h}}}{\sqrt{\epsilon_h \Sigma_{s(h)}}}$$
 
-$m_h$ is complex, so the solvent deviation has both in-phase and out-of-phase parts. The likelihood depends on the modulus:
+$m_h$ is complex, so the solvent deviation has both in-phase and out-of-phase parts.
+
+The B-weighted model term is the first-order change of $F^c$ when every atomic $B$ is scaled by $(1+\gamma)$, in the same frame and units:
+
+$$g_h = \frac{e^{-i\varphi_{c,h}}}{\sqrt{\epsilon_h \Sigma_{s(h)}}}\ \frac{\partial F^c_h}{\partial \gamma}$$
+
+$$\frac{\partial F^c_h}{\partial \gamma} = -\frac{s_h^2}{4} \sum_j B_j f_j(s_h) \exp\left(-B_j s_h^2/4\right) e^{2\pi i \mathbf h \cdot \mathbf x_j}$$
+
+It is computed as a structure-factor sum with occupancies multiplied by $B_j$; the model is isotropic. The part of $g_h$ proportional to $e_{c,h}$ within a shell is shared with $\alpha_n$ and $D_{n,s}$, so $\gamma_n$ is identified through the variation of $B$ between atoms. $\alpha_n$ is only weakly identified next to a free $D_{n,s}$: it differs from a rescaling of $x$ only through the model-error part. The likelihood depends on the modulus:
 
 $$|x_{nh} + u_{nh}| = \left((x_{nh} + \operatorname{Re} u_{nh})^2 + (\operatorname{Im} u_{nh})^2\right)^{1/2}$$
 
@@ -110,13 +118,15 @@ The constraints are:
 
 $$\sum_n \alpha_n = 0$$
 
+$$\sum_n \gamma_n = 0$$
+
 $$\sum_n \log D_{n,s} = 0$$
 
 The common solvent $\bar\kappa\, m$ is carried by $z$ through the frame $\varphi_c = \arg \bar F$. With $\alpha_n = 0$, $b_n = 0$ and equal solvent parameters, the model reduces to Section 3, so the explicit model contains the plain one.
 
 The per-crystal nuisance parameters
 
-$$\boldsymbol\psi_n = \left(D_{n,\cdot},\ \beta_{n,\cdot},\ \alpha_n,\ k^{\text{sol}}_n,\ B^{\text{sol}}_n,\ b_n\right)$$
+$$\boldsymbol\psi_n = \left(D_{n,\cdot},\ \beta_{n,\cdot},\ \alpha_n,\ \gamma_n,\ k^{\text{sol}}_n,\ B^{\text{sol}}_n,\ b_n\right)$$
 
 are fitted jointly by L-BFGS with $\boldsymbol\Theta$ and $\mathbf A$ held fixed. This replaces the $(D, \beta)$ Newton update. Parametrising the solvent absolutely, as $\kappa_n m_h$ in the protein-only phase frame, couples $z_h$ and $k^{\text{sol}}_n$ so strongly at low resolution that alternating updates stall; that is why the solvent enters as a centred deviation.
 
@@ -317,3 +327,15 @@ The gain of the third arm over the first, $S_n^{(K)} - S_n^{(0)}$, measures how 
 - The series is nearly unchanged. Principal cosines with the plain fit are 0.996, 0.977 and 0.892.
 - Term 2 still correlates with $k^{\text{sol}}_n$ ($r = 0.71$) while the flat-mask deviation is in the model. So what varies with the solvent level has a different shape from the flat mask, and it sits on B98–106, B130–133 and A3–4.
 - Term 1 keeps its $|E_c|$ trend and correlates with $B^{\text{sol}}_n$ ($r = -0.77$) and $\alpha_n$ ($r = 0.60$).
+
+**With explicit terms and the B-weighted model term, $K = 3$.**
+
+- The fitted $\gamma_n$ range from $-0.10$ to $+0.07$.
+- The series subspace is essentially unchanged: principal cosines with the plain fit are 0.998, 0.942 and 0.938.
+- Within that subspace, term 1 is now a crystal-quality axis: $\sigma_A$ in the last shell $r = -0.92$, $D_{n,s}$ $r = +0.91$, $\alpha_n$ $r = -0.84$. Term 2 correlates with $\gamma_n$ ($r = -0.77$) and $k^{\text{sol}}_n$ ($r = +0.75$).
+
+**Free crystals, both arms with explicit terms and B (Section 8).** The fitted per-crystal parameters are $(D, \beta, \alpha, \gamma, k^{\text{sol}}, B^{\text{sol}}, b)$, plus $\mathbf a_n$ in the series arm.
+
+- $K = 3$ minus $K = 0$: median $+0.204$ per observation, 31 of 34 crystals improve, 85k nats in total. The per-crystal gains correlate with those of the plain model ($r = 0.93$).
+- Each crystal's coefficients from its two halves agree to an rms of 0.022, against a coefficient rms of 0.20.
+- On free crystals the explicit model scores below the plain model: median $-0.047$ per observation at $K = 0$ and $-0.061$ at $K = 3$.

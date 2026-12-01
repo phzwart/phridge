@@ -27,7 +27,7 @@ import time
 
 import numpy as np
 
-from examples.datasets.mac1_ground_state import DMSO_DIR, OUT, build_matrix
+from examples.datasets.mac1_ground_state import DMSO_DIR, OUT, REF, build_matrix
 
 SOUT = OUT / "series"
 
@@ -39,6 +39,32 @@ def _data(ids):
     return M, g
 
 
+def _b_weighted(M):
+    """dF_c/dgamma for B_j -> B_j (1 + gamma): -(s^2/4) sum_j B_j f_j exp(-B_j s^2/4) e^{2 pi i h.x_j}.
+
+    Computed as a structure-factor sum with each atom's occupancy multiplied by its B (model is isotropic).
+    """
+    from cctbx import miller
+    from cctbx.array_family import flex
+
+    cache = SOUT / "b_weighted.npz"
+    if cache.exists():
+        c = np.load(cache)
+        if np.array_equal(c["hkl"], M["hkl"]):
+            return c["g"]
+    xrs = iotbx.pdb.input(file_name=str(REF)).xray_structure_simple()
+    assert not any(sc_.flags.use_u_aniso() for sc_ in xrs.scatterers())
+    occ = xrs.scatterers().extract_occupancies()
+    xrs.set_occupancies(occ * xrs.extract_u_iso_or_u_equiv() * (8 * np.pi**2))
+    ms = miller.set(xrs.crystal_symmetry(), flex.miller_index([tuple(int(v) for v in h) for h in M["hkl"]]),
+                    anomalous_flag=False)
+    fb = ms.structure_factors_from_scatterers(xrs, algorithm="direct").f_calc().data().as_numpy_array()
+    g = -0.25 / M["dref"] ** 2 * fb
+    SOUT.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(cache, hkl=M["hkl"], g=g)
+    return g
+
+
 def _explicit(M, ids, cols=None):
     """Protein-model frame and explicit solvent term; stage-1 k_sol, B_sol as starting values."""
     from phridge.contrib.intensity_ll.low_rank_series import Explicit, init_nuisance
@@ -47,7 +73,9 @@ def _explicit(M, ids, cols=None):
     ph = M["phase"]                     # common frame: crystal-averaged model incl. mean solvent
     m = M["fmask"] * np.conj(ph) / root
     sc = M["s_cart"]
-    ex = Explicit(M["ec"], m.real, m.imag, np.sum(sc**2, 1), sc[:, 0] ** 2 + sc[:, 1] ** 2 - 2 * sc[:, 2] ** 2)
+    g = _b_weighted(M) * np.conj(ph) / root
+    ex = Explicit(M["ec"], m.real, m.imag, np.sum(sc**2, 1), sc[:, 0] ** 2 + sc[:, 1] ** 2 - 2 * sc[:, 2] ** 2,
+                  g.real, g.imag)
     st1 = {d: np.load(OUT / "stage1" / f"{d}.npz") for d in ids}
     cols = np.arange(len(ids)) if cols is None else cols
     rho0 = np.full((int(M["shell"].max()) + 1, len(cols)), 0.97)
@@ -124,7 +152,7 @@ def final(ids, K, free, explicit=False):
            "sigma_a_last": [summ[d]["sigma_a"][-1] for d in ids], "D_last_shell": fit.D[-1].tolist(),
            "D_mean": fit.D.mean(0).tolist(), "beta_mean": fit.beta.mean(0).tolist()}
     if fit.nu is not None:
-        for k_ in ("alpha", "ksol", "bsol", "baniso"):
+        for k_ in ("alpha", "ksol", "bsol", "baniso", "gamma"):
             cov[f"fitted_{k_}"] = fit.nu[k_].tolist()
     corr = {k: [round(float(np.corrcoef(v, fit.A[:, j])[0, 1]), 2) for j in range(K)] for k, v in cov.items()}
     var_T = (fit.T**2).mean(0)
@@ -147,8 +175,9 @@ def final(ids, K, free, explicit=False):
         out["nuisance"] = {
             "alpha": np.round(fit.nu["alpha"], 4).tolist(), "ksol": np.round(fit.nu["ksol"], 3).tolist(),
             "bsol": np.round(fit.nu["bsol"], 1).tolist(), "baniso": np.round(fit.nu["baniso"], 2).tolist(),
+            "gamma": np.round(fit.nu["gamma"], 4).tolist(),
             "summary": {k_: [round(float(np.median(fit.nu[k_])), 3), round(float(fit.nu[k_].min()), 3),
-                             round(float(fit.nu[k_].max()), 3)] for k_ in ("alpha", "ksol", "bsol", "baniso")},
+                             round(float(fit.nu[k_].max()), 3)] for k_ in ("alpha", "ksol", "bsol", "baniso", "gamma")},
             "stage1_vs_fitted_ksol_r": round(float(np.corrcoef(cov["k_sol"], fit.nu["ksol"])[0, 1]), 3),
             "stage1_vs_fitted_bsol_r": round(float(np.corrcoef(cov["B_sol"], fit.nu["bsol"])[0, 1]), 3)}
     (SOUT / f"series_K{K}{sfx}.json").write_text(json.dumps(out, indent=1) + "\n")
