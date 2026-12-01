@@ -59,39 +59,39 @@ Here we derive map coefficients in this way from the likelihood used in refineme
 \subsection{Map coefficients as a posterior-mean step from the model}
 \label{sec:step}
 
-\subsubsection{The least-squares analogue}
-\label{sec:lsq}
+\subsubsection{Read's coefficients}
+\label{sec:read}
 
-A gradient reading of the classical coefficients shows where the factor two comes from. Under a normal error of standard deviation $\sigma_{\mathbf h}$ in the observed amplitude $|F_o|$, with the model taken as exact, the amplitude target
+Map coefficients from a partial model need a statistical description of how the true structure factor relates to the model. Normalized structure factors are used throughout. With $\Sigma$ the expected intensity in a resolution shell and $\varepsilon$ the symmetry enhancement factor, $\sqrt{\varepsilon\Sigma}$ converts a normalized structure factor $E$ to structure-factor units. $|E_o|$ is the normalized observed amplitude, and $E_C$ the model amplitude normalized by its own expected intensity. Following \citeasnoun{Read1986}, who built on \citeasnoun{Luzzati1952,Luzzati1953} and \citeasnoun{Srinivasan1966}, the true $E$ given the model is complex normal with mean $\mu = \sigma_A E_C e^{i\varphi_c}$ and variance $a = 1 - \sigma_A^2$,
 \begin{equation}
-Q = \sum_{\mathbf h} \frac{\bigl(|F_o| - |F_c|\bigr)^2}{2\sigma_{\mathbf h}^2}
-\label{eq:lsq}
+p(E \mid E_C) = \frac{1}{\pi a}\exp\!\left(-\frac{|E - \mu|^2}{a}\right),
+\label{eq:sigmaa-prior}
 \end{equation}
-is the negative log-likelihood, and the synthesis of its gradient with respect to the complex model structure factor $F_c = |F_c|\,e^{i\varphi_c}$ is the weighted $F_o - F_c$ map \cite{Cochran1951,Agarwal1978}. A move from the model against that gradient, scaled so that $\lambda$ multiplies the amplitude residual, gives the coefficients
-\begin{equation}
-F_c + \lambda\bigl(|F_o| - |F_c|\bigr)\,e^{i\varphi_c}.
-\label{eq:lsq-step}
-\end{equation}
-The target depends on $F_c$ only through $|F_c|$, the weight cancels between gradient and curvature, and the Newton step is $\lambda = 1$ for every reflection: it lands on the $F_o$ synthesis (Appendix~\ref{app:lsq}).
+for acentric reflections; for centric reflections the distribution is real normal along the line of allowed phases. In structure-factor units the mean is $DF_c$, with $D|F_c| = \sqrt{\varepsilon\Sigma}\,\sigma_A E_C$.
 
-Where missing features appear in that synthesis depends on where the true structure factor lies relative to $F_c$, information the target lacks. It enters as a prior in the complex plane, an idea that goes back to \citeasnoun{Luzzati1952,Luzzati1953}, \citeasnoun{Sim1959} and \citeasnoun{Srinivasan1966}. Write $F = F_c + \Delta F$ with the model error $\Delta F$ normal in the complex plane, circular for acentric reflections and confined to the line of allowed phases for centric ones. To first order in $|\Delta F|/|F_c|$ the amplitude responds only to the component of $\Delta F$ along the model phase, and
+Combined with an observed amplitude, this distribution gives the expected value of the true structure factor, the centroid of \citeasnoun{BlowCrick1959} and \citeasnoun{Sim1959}:
 \begin{equation}
-|F|\,e^{i\varphi_c} - F_c \approx \tfrac{1}{2}\Delta F + \tfrac{1}{2}\Delta F^{*} e^{2i\varphi_c}.
+\mathbb{E}\bigl[F \mid |F_o|, F_c\bigr] = m|F_o|\,e^{i\varphi_c}.
+\label{eq:centroid}
+\end{equation}
+Here $m = I_1(X)/I_0(X)$ for acentric and $\tanh(X/2)$ for centric reflections, with $I_0$ and $I_1$ modified Bessel functions and $X = 2\sigma_A |E_o| E_C/a$. The centroid synthesis carries model bias. Writing $F = DF_c + \Delta F$ and expanding to first order in the model error, with $m$ close to one,
+\begin{equation}
+m|F_o|\,e^{i\varphi_c} \approx \tfrac{1}{2}\bigl(F + DF_c\bigr) + \tfrac{1}{2}\Delta F^{*} e^{2i\varphi_c}
 \label{eq:complex-plane}
 \end{equation}
-For acentric reflections the second term carries the phase $2\varphi_c - \varphi_{\Delta F}$ and is uncorrelated with $\Delta F$ under the prior, so the Newton step returns half of a missing feature and adds noise of equal power. For centric reflections the two terms coincide and the feature returns in full \cite{Main1979}. The factor two of $2F_o - F_c$ is thus set by the prior: an amplitude constrains one of the two directions of a circular error.
-
-An explicit prior removes the first-order approximation, and \citeasnoun{Read1986} supplied it. Averaging over the distribution of the true structure factor given the model, characterised by $\sigma_A$, replaces the model by its expected contribution $DF_c$ and the observation by $m|F_o|$, with the figure of merit $m$ of \citeasnoun{Sim1959} and \citeasnoun{BlowCrick1959}, and gives the acentric coefficient
+for acentric reflections \cite{Main1979,Read1986}. The last term carries the phase $2\varphi_c - \varphi_{\Delta F}$, is uncorrelated with $\Delta F$, and adds noise; the rest places a missing feature at half its height. Solving for $F$ gives the acentric coefficient
 \begin{equation}
-\bigl(2m|F_o| - D|F_c|\bigr)\,e^{i\varphi_c},
+\bigl(2m|F_o| - D|F_c|\bigr)\,e^{i\varphi_c}.
 \label{eq:read-acentric}
 \end{equation}
-with $m|F_o|\,e^{i\varphi_c}$ for centric reflections. In normalized units (Section~\ref{sec:tweedie}), $m = I_1(X)/I_0(X)$ for acentric and $\tanh(X/2)$ for centric reflections, with $I_0$ and $I_1$ modified Bessel functions, $X = 2\sigma_A |E_o| E_C/a$, and $a$ the prior variance defined there. The factor two keeps its first-order origin, and features return at approximately full height when model errors are small \cite{Read1986}. The construction below keeps the prior, lets the target take the place of $|F_o|$, and determines the scale at any $\sigma_A$.
+For centric reflections $\Delta F$ lies along the model phase, the two halves of equation~(\ref{eq:complex-plane}) coincide, and the coefficient is $m|F_o|\,e^{i\varphi_c}$. The factor two thus reflects an amplitude that constrains one of the two directions of a circular model error, and it rests on the first-order expansion: features return at approximately full height when model errors are small \cite{Read1986}.
+
+The difference coefficient $(m|F_o| - D|F_c|)\,e^{i\varphi_c}$ is, up to a weight, the gradient of the amplitude likelihood with respect to the model \cite{PannuRead1996}, in line with the gradient reading of the difference synthesis \cite{Cochran1951,Agarwal1978}. Both ingredients of equation~(\ref{eq:read-acentric}), the centroid and the factor two, take an observed amplitude as input. The next two subsections obtain the first from the gradient of any likelihood target and replace the second by a correction valid at any $\sigma_A$.
 
 \subsubsection{Step length from Tweedie's formula}
 \label{sec:tweedie}
 
-A likelihood target needs the prior in normalized form. With $\Sigma$ the expected intensity in a resolution shell and $\varepsilon$ the symmetry enhancement factor, $\sqrt{\varepsilon\Sigma}$ converts normalized structure factors $E$ to structure-factor units. $|E_o|$ is the normalized observed amplitude and $E_C$ the model amplitude normalized by its own expected intensity, so that $D|F_c| = \sqrt{\varepsilon\Sigma}\,\sigma_A E_C$. The $\sigma_A$ prior places $E$ in a complex normal distribution with mean $\mu = \sigma_A E_C e^{i\varphi_c}$ and variance $a$; for centric reflections the distribution is real and confined to the line of allowed phases \cite{Read1986}. The classical choice is $a = 1 - \sigma_A^2$, and Section~\ref{sec:aniso-theory} fits $a$ per shell. The pair $(\sigma_A, a)$ is the pair $(D, \sigma_\Delta^2)$ of \citeasnoun{Murshudov1997} in normalized units. The target supplies the likelihood of the observation given $|E|$: a normal or Student-$t$ density in intensity for single-crystal data, and a two-dimensional density for a twin pair (Section~\ref{sec:twin-theory}). Integrating over the prior gives the marginal likelihood $L$ of the observation given the model \cite{PannuRead1996,ReadMcCoy2016}.
+A likelihood target reaches the model through the same distribution. The prior of equation~(\ref{eq:sigmaa-prior}) is kept with a general variance $a$, which Section~\ref{sec:aniso-theory} fits per shell; the pair $(\sigma_A, a)$ is the pair $(D, \sigma_\Delta^2)$ of \citeasnoun{Murshudov1997} in normalized units. The target supplies the likelihood of the observation given $|E|$: a normal or Student-$t$ density in intensity for single-crystal data, and a two-dimensional density for a twin pair (Section~\ref{sec:twin-theory}). Integrating over the prior gives the marginal likelihood $L$ of the observation given the model \cite{PannuRead1996,ReadMcCoy2016}.
 
 A normal density is symmetric in its argument and its mean, so the prior mean $\mu$ can play the role of the observation in Tweedie's formula \cite{Robbins1956,Efron2011}: the derivative of $\log L$ with respect to $\mu^{*}$ is the posterior mean of the deviation $E - \mu$ divided by the prior variance $a$. This is Fisher's identity for the score of a marginal likelihood \cite{Dempster1977}. For the targets considered here $L$ depends on the prior mean only through $|\mu|$, so the posterior mean of the deviation points along the model phase, and its size is
 \begin{equation}
@@ -103,7 +103,7 @@ for acentric reflections, with $a$ in place of $a/2$ for centric ones (Appendix~
 DF_c + \sqrt{\varepsilon\Sigma}\; c\, e^{i\varphi_c}
 \label{eq:post-mean-map}
 \end{equation}
-is the posterior mean of $F$. For a precisely measured reflection it reduces to $m|F_o|\,e^{i\varphi_c}$, the $\sigma_A$ counterpart of the $F_o$ synthesis, and it shares the shrinkage of equation~(\ref{eq:complex-plane}).
+is the posterior mean of $F$. For a precisely measured reflection it reduces to the centroid of equation~(\ref{eq:centroid}) and shares its shrinkage, equation~(\ref{eq:complex-plane}).
 
 \subsubsection{Scale from the response}
 \label{sec:stein-scale}
@@ -135,7 +135,7 @@ Weak reflections need a curvature that stays positive, and Fisher scoring suppli
 \frac{c}{\gamma} = 2\,\frac{\partial \log L/\partial|\mu|}{\mathcal{I}_\mu}
 \label{eq:fisher-scoring}
 \end{equation}
-for acentric reflections, with a factor of one for centric ones. The response-scaled difference term is therefore twice the Fisher-scoring step in $|\mu|$, and the factor two of $2F_o - F_c$ reappears as a property of the expected curvature. For error-free amplitudes at $\sigma_A = 0.85$ the per-reflection response is 0.025 at $E_C = 0.1$ against 0.49 at $E_C = 2$, so its inverse diverges for weak model amplitudes. Pooling gives a stable scale at the cost of the exact identity, and finer cells approach the identity together with its divergence.
+for acentric reflections, with a factor of one for centric ones. The response-scaled difference term is therefore twice the Fisher-scoring step in $|\mu|$, and the factor two of $2F_o - F_c$ reappears as a property of the expected curvature. For an amplitude least-squares target, which treats the model as exact, the Newton step lands on the $F_o$ synthesis, and the factor two appears only once the curvature is averaged over the two directions of the complex plane (Appendix~\ref{app:lsq}). For error-free amplitudes at $\sigma_A = 0.85$ the per-reflection response is 0.025 at $E_C = 0.1$ against 0.49 at $E_C = 2$, so its inverse diverges for weak model amplitudes. Pooling gives a stable scale at the cost of the exact identity, and finer cells approach the identity together with its divergence.
 
 \subsection{Limits of the coefficients}
 \label{sec:limits}
@@ -241,11 +241,16 @@ Model building, refinement and density modification call for different maps, and
 \section{Newton steps for the amplitude least-squares target}
 \label{app:lsq}
 
-For one reflection with $r = |F_c|$ and $\sigma = \sigma_{\mathbf h}$, equation~(\ref{eq:lsq}) is $(|F_o| - r)^2/(2\sigma^2)$, and its gradient with respect to the complex model structure factor is
+Under a normal error of standard deviation $\sigma$ in $|F_o|$, with the model taken as exact, the amplitude target for one reflection with $r = |F_c|$ is
+\begin{equation}
+Q = \frac{(|F_o| - r)^2}{2\sigma^2},
+\label{eq:lsq}
+\end{equation}
+and its gradient with respect to the complex model structure factor is
 \begin{equation}
 \frac{\partial Q}{\partial F_c^{*}} = -\frac{|F_o| - r}{2\sigma^2}\,e^{i\varphi_c}.
 \label{eq:lsq-grad}
-\end{equation} In real coordinates along and across the model phase, the gradient is $-(|F_o| - r)/\sigma^2$ along the phase and zero across it. The curvature is $1/\sigma^2$ along the phase and $-(|F_o| - r)/(r\sigma^2)$ across it. The Newton step moves $r$ by $|F_o| - r$ along the phase, which is $\lambda = 1$ in equation~(\ref{eq:lsq-step}).
+\end{equation} In real coordinates along and across the model phase, the gradient is $-(|F_o| - r)/\sigma^2$ along the phase and zero across it. The curvature is $1/\sigma^2$ along the phase and $-(|F_o| - r)/(r\sigma^2)$ across it. The Newton step moves $r$ by $|F_o| - r$ along the phase, which is $\lambda = 1$ for the coefficients $F_c + \lambda(|F_o| - r)\,e^{i\varphi_c}$: the Newton step lands on the $F_o$ synthesis.
 
 The diagonal Hessian in the complex variable, $\partial^2 Q/\partial F_c\,\partial F_c^{*}$, is a quarter of the trace of the real Hessian, and the step it defines divides the real gradient by the mean of the two curvatures. For $|F_o| < 2r$ that step has
 \begin{equation}
@@ -254,7 +259,7 @@ The diagonal Hessian in the complex variable, $\partial^2 Q/\partial F_c\,\parti
 \end{equation}
 which is 2 at convergence, where the curvature across the phase vanishes; for $|F_o| \geq 2r$ the mean curvature is not positive and the step is undefined. Both results were checked against finite-difference Hessians. The limit 2 is the curvature form of equation~(\ref{eq:complex-plane}): an amplitude constrains one of the two directions in the complex plane, and averaging the curvature over both halves it.
 
-For the projection of equation~(\ref{eq:complex-plane}), $|F_c + \Delta F| = r + \mathrm{Re}(\Delta F\,e^{-i\varphi_c}) + O(|\Delta F|^2/r)$, and
+For the projection behind equation~(\ref{eq:complex-plane}), taken with $D = 1$ and $m = 1$, $|F_c + \Delta F| = r + \mathrm{Re}(\Delta F\,e^{-i\varphi_c}) + O(|\Delta F|^2/r)$, and
 \begin{equation}
 \mathrm{Re}(\Delta F\,e^{-i\varphi_c})\,e^{i\varphi_c} = \tfrac{1}{2}\Delta F + \tfrac{1}{2}\Delta F^{*}e^{2i\varphi_c}.
 \label{eq:app-projection}
