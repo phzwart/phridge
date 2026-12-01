@@ -91,6 +91,12 @@ class Cells:
         return np.add.reduceat(v[self.order_n], self.starts_n, axis=0)
 
 
+def _offsets(scale, sl, m):
+    if len(scale) == 4:
+        return np.asarray(scale[2][sl], np.float64), np.asarray(scale[3][sl], np.float64)
+    return np.zeros(m), np.zeros(m)
+
+
 def _lik_args(D, beta, cells: Cells, sl):
     """Untied mean/variance E ~ CN(D x, beta) mapped onto the tied primitive by rescaling the intensity."""
     import torch
@@ -104,26 +110,32 @@ def _lik_args(D, beta, cells: Cells, sl):
 def cell_loglik(x, scale, cells: Cells, derivs: int = 0):
     """l, dl/dx, d2l/dx2 for every cell at amplitude x (any sign: the likelihood depends on |x|).
 
-    ``scale`` = (D, beta) per cell: E ~ CN(D x e^{i phi_c}, beta). The tied Rice case is D = rho,
-    beta = 1 - rho^2.
+    ``scale`` = (D, beta) or (D, beta, u_re, u_im) per cell: E ~ CN(D (x + u) e^{i phi_c}, beta), with
+    u = u_re + i u_im a known complex offset in the model-phase frame (explicit model and solvent
+    terms). The tied Rice case is D = rho, beta = 1 - rho^2, u = 0.
     """
     import torch
 
     from phridge.contrib.intensity_ll.mli import log_likelihood_normal
 
-    D, beta = scale
+    D, beta = scale[0], scale[1]
     m = len(x)
     out = [np.empty(m) for _ in range(derivs + 1)]
     for i0 in range(0, m, _CHUNK):
         sl = slice(i0, min(m, i0 + _CHUNK))
         xt = torch.as_tensor(np.asarray(x[sl], np.float64))
+        ure, uim = (torch.as_tensor(v) for v in _offsets(scale, sl, sl.stop - sl.start))
         args, jac = _lik_args(D, beta, cells, sl)
+
+        def amp(xx):
+            return torch.sqrt((xx + ure) ** 2 + uim**2 + 1e-10)
+
         if derivs == 0:
             with torch.no_grad():
-                out[0][sl] = log_likelihood_normal(torch.sqrt(xt * xt + 1e-10), *args).numpy() + jac
+                out[0][sl] = log_likelihood_normal(amp(xt), *args).numpy() + jac
             continue
         xt.requires_grad_(True)
-        ll = log_likelihood_normal(torch.sqrt(xt * xt + 1e-10), *args)
+        ll = log_likelihood_normal(amp(xt), *args)
         g, = torch.autograd.grad(ll.sum(), xt, create_graph=derivs > 1)
         out[0][sl] = ll.detach().numpy() + jac
         out[1][sl] = g.detach().numpy()
@@ -159,6 +171,53 @@ def scale_derivs(x, D, beta, cells: Cells):
 
 
 @dataclass
+class Explicit:
+    """Reflection-level quantities for the explicit model and bulk-solvent terms.
+
+    In the frame of the common model phase phi_c = arg Fbar (Fbar the crystal-averaged model, protein
+    plus mean bulk solvent) and in normalised units: ec = |Fbar| / sqrt(eps Sigma);
+    m = F_mask e^{-i phi_c} / sqrt(eps Sigma) = m_re + i m_im; s2 = |s|^2;
+    q = s_x^2 + s_y^2 - 2 s_z^2 (traceless tetragonal anisotropy direction).
+
+    The common mean z carries the common solvent; crystal n adds only its deviation
+    (kappa_n(s) - kappa_bar(s)) m with kappa_bar the crystal mean, so the explicit model contains
+    the plain model as the case of equal solvent parameters.
+    """
+
+    ec: np.ndarray
+    m_re: np.ndarray
+    m_im: np.ndarray
+    s2: np.ndarray
+    q: np.ndarray
+
+
+NU_KEYS = ("logD", "logb", "alpha", "ksol", "bsol", "baniso")
+
+
+def init_nuisance(n_shell: int, n_cryst: int, rho0: np.ndarray, ksol0: np.ndarray, bsol0: np.ndarray) -> dict:
+    return {"logD": np.log(np.asarray(rho0, np.float64)), "logb": np.log(1 - np.asarray(rho0, np.float64) ** 2),
+            "alpha": np.zeros(n_cryst), "ksol": np.asarray(ksol0, np.float64).copy(),
+            "bsol": np.asarray(bsol0, np.float64).copy(), "baniso": np.zeros(n_cryst)}
+
+
+def explicit_terms(nu: dict, ex: Explicit, h: np.ndarray, n: np.ndarray, shell_h: np.ndarray):
+    """Per-cell (D, beta, u_re, u_im) for crystal n, reflection h:
+
+    D_nh = D_{n,s} exp(-b_n q_h / 4),  u_nh = alpha_n ec_h + k_n exp(-B_n s_h^2 / 4) m_h.
+    """
+    s = shell_h[h]
+    D = np.exp(nu["logD"][s, n] - 0.25 * nu["baniso"][n] * ex.q[h])
+    beta = np.exp(nu["logb"][s, n])
+    kap = nu["ksol"][n] * np.exp(-0.25 * nu["bsol"][n] * ex.s2[h]) - kappa_bar(nu, ex.s2[h])
+    return D, beta, nu["alpha"][n] * ex.ec[h] + kap * ex.m_re[h], kap * ex.m_im[h]
+
+
+def kappa_bar(nu: dict, s2: np.ndarray) -> np.ndarray:
+    """Crystal-mean bulk-solvent factor at |s|^2 (the part carried by z)."""
+    return np.mean(nu["ksol"][None, :] * np.exp(-0.25 * np.outer(s2, nu["bsol"])), 1)
+
+
+@dataclass
 class SeriesFit:
     z: np.ndarray                 # (n_refl,) common mean, normalised units along the model phase
     T: np.ndarray                 # (n_refl, K) series coordinates
@@ -170,6 +229,13 @@ class SeriesFit:
     vz: np.ndarray                # prior variance of z
     cov: np.ndarray               # (n_refl, 1+K, 1+K) Laplace posterior covariance
     history: list = field(default_factory=list)
+    nu: dict | None = None        # explicit nuisance parameters (see ``explicit_terms``)
+    ex: Explicit | None = None
+
+    def cell_scale(self, h: np.ndarray, n: np.ndarray, shell: np.ndarray):
+        if self.nu is not None:
+            return explicit_terms(self.nu, self.ex, h, n, shell)
+        return self.D[shell[h], n], self.beta[shell[h], n]
 
     @property
     def K(self) -> int:
@@ -316,6 +382,74 @@ def _scale_update(z, T, A, D, beta, cells, n_shell, n_newton: int = 3):
     return D / gm[:, None], beta, gm
 
 
+def _nuisance_update(z, T, A, nu, ex: Explicit, cells: Cells, n_shell: int, max_iter: int = 40) -> dict:
+    """Maximise sum l over all per-crystal nuisance parameters with the series held fixed.
+
+    Constraints: log D centred over crystals per shell (the common scale lives in z) and alpha
+    centred over crystals (the common amount of model lives in z). k_sol in (0, 0.8), B_sol in
+    (5, 200) A^2.
+    """
+    import torch
+
+    from phridge.contrib.intensity_ll.mli import log_likelihood_normal
+
+    T_ = torch.float64
+    x = torch.as_tensor(_x(z, T, A, cells))
+    h, n = cells.h, cells.n
+    sh = torch.as_tensor(cells.shell)
+    nt = torch.as_tensor(n)
+    q, s2 = torch.as_tensor(ex.q[h]), torch.as_tensor(ex.s2[h])
+    ec, mre, mim = torch.as_tensor(ex.ec[h]), torch.as_tensor(ex.m_re[h]), torch.as_tensor(ex.m_im[h])
+    Zo, sZ, cen = torch.as_tensor(cells.Zo), torch.as_tensor(cells.sZ), torch.as_tensor(cells.cen)
+
+    def logit(v, lo, hi):
+        f = np.clip((v - lo) / (hi - lo), 1e-4, 1 - 1e-4)
+        return np.log(f / (1 - f))
+
+    p = {"logD": torch.tensor(nu["logD"], dtype=T_, requires_grad=True),
+         "logb": torch.tensor(nu["logb"], dtype=T_, requires_grad=True),
+         "alpha": torch.tensor(nu["alpha"], dtype=T_, requires_grad=True),
+         "lk": torch.tensor(logit(nu["ksol"], 0.0, 0.8), dtype=T_, requires_grad=True),
+         "lb": torch.tensor(logit(nu["bsol"], 5.0, 200.0), dtype=T_, requires_grad=True),
+         "ba": torch.tensor(nu["baniso"] / 10.0, dtype=T_, requires_grad=True)}
+
+    def unpack():
+        logD = p["logD"] - p["logD"].mean(1, keepdim=True)
+        alpha = p["alpha"] - p["alpha"].mean()
+        return (logD, p["logb"], alpha, 0.8 * torch.sigmoid(p["lk"]), 5.0 + 195.0 * torch.sigmoid(p["lb"]),
+                10.0 * p["ba"])
+
+    m = len(x)
+    opt = torch.optim.LBFGS(list(p.values()), max_iter=max_iter, line_search_fn="strong_wolfe")
+
+    def closure():
+        opt.zero_grad()
+        total = 0.0
+        for i0 in range(0, m, _CHUNK):
+            sl = slice(i0, min(m, i0 + _CHUNK))
+            logD, logb, alpha, ks, bs, ba = unpack()
+            D = torch.exp(logD[sh[sl], nt[sl]] - 0.25 * ba[nt[sl]] * q[sl])
+            b = torch.exp(logb[sh[sl], nt[sl]])
+            kap = ks[nt[sl]] * torch.exp(-0.25 * bs[nt[sl]] * s2[sl]) - \
+                (ks[None, :] * torch.exp(-0.25 * s2[sl][:, None] * bs[None, :])).mean(1)
+            ure = alpha[nt[sl]] * ec[sl] + kap * mre[sl]
+            uim = kap * mim[sl]
+            r = torch.sqrt((x[sl] + ure) ** 2 + uim**2 + 1e-10)
+            v2 = D * D + b
+            sA = (D / torch.sqrt(v2)).clamp(1e-4, 0.99995)
+            ll = log_likelihood_normal(r, sA, Zo[sl] / v2, sZ[sl] / v2, cen[sl]) - torch.log(v2)
+            loss = -ll.sum() / m
+            loss.backward()
+            total += float(loss.detach())
+        return torch.tensor(total, dtype=T_)
+
+    opt.step(closure)
+    with torch.no_grad():
+        logD, logb, alpha, ks, bs, ba = unpack()
+    out = (logD, logb, alpha, ks, bs, ba)
+    return {k: v.detach().numpy().copy() for k, v in zip(NU_KEYS, out)}
+
+
 def init_series(cells: Cells, z0, rho_c, K, n_shell):
     """Warm start: single-crystal Fisher-scoring residuals about z0, row-centred, truncated SVD."""
     x0 = z0[cells.h]
@@ -338,7 +472,8 @@ def init_series(cells: Cells, z0, rho_c, K, n_shell):
 
 def fit_series(Zo: np.ndarray, sZ: np.ndarray, obs: np.ndarray, cen: np.ndarray, shell: np.ndarray,
                ec: np.ndarray, sigma_g: np.ndarray, rho0: np.ndarray, K: int, *, mask: np.ndarray | None = None,
-               options: SeriesOptions | None = None, verbose: bool = False) -> SeriesFit:
+               options: SeriesOptions | None = None, verbose: bool = False, explicit: Explicit | None = None,
+               nu0: dict | None = None) -> SeriesFit:
     """Fit common mean + K-term orthogonal series. ``mask`` (n_refl, n_cryst) restricts training cells."""
     o = options or SeriesOptions()
     n_shell = int(shell.max()) + 1
@@ -347,19 +482,28 @@ def fit_series(Zo: np.ndarray, sZ: np.ndarray, obs: np.ndarray, cen: np.ndarray,
     vz = np.where(cen, 1 - sigma_g[shell] ** 2, 0.5 * (1 - sigma_g[shell] ** 2))
     vz = np.maximum(vz, 1e-4)
     D, beta = rho0.copy(), 1 - rho0**2
+    nu = None
+    if explicit is not None:
+        z0 = sigma_g[shell] * explicit.ec
+        nu = {k: np.array(v, np.float64, copy=True) for k, v in nu0.items()}
 
     def sc():
+        if nu is not None:
+            return explicit_terms(nu, explicit, cells.h, cells.n, shell)
         return D[cells.shell, cells.n], beta[cells.shell, cells.n]
 
     z = z0.copy()
-    if o.free_scale and o.update_rho:
+    if (o.free_scale or nu is not None) and o.update_rho:
         # scales first, with the mean alone: otherwise a series term along z takes a crystal's scale
         T0, A0 = np.zeros((len(z), 0)), np.zeros((cells.n_cryst, 0))
         for _ in range(3):
             for _ in range(2):
                 z, _, _ = _theta_step(z, T0, A0, sc(), cells, z0, vz, np.ones(n_shell), shell)
-            D, beta, gm = _scale_update(z, T0, A0, D, beta, cells, n_shell)
-            z = z * gm[shell]
+            if nu is not None:
+                nu = _nuisance_update(z, T0, A0, nu, explicit, cells, n_shell)
+            else:
+                D, beta, gm = _scale_update(z, T0, A0, D, beta, cells, n_shell)
+                z = z * gm[shell]
     T, A = init_series(cells, z, sc(), K, n_shell)
     lam = np.array([max(float(np.mean(T[shell == s] ** 2)) if K else 1.0, 1e-4) for s in range(n_shell)])
     hist = []
@@ -379,7 +523,9 @@ def fit_series(Zo: np.ndarray, sZ: np.ndarray, obs: np.ndarray, cen: np.ndarray,
                                               np.trace(cov[shell == s][:, 1:, 1:], axis1=1, axis2=2)) / K), 1e-5)
                             for s in range(n_shell)])
         if o.update_rho and it < o.n_outer - 1:
-            if o.free_scale:
+            if nu is not None:
+                nu = _nuisance_update(z, T, A, nu, explicit, cells, n_shell)
+            elif o.free_scale:
                 D, beta, gm = _scale_update(z, T, A, D, beta, cells, n_shell)
                 z, T = z * gm[shell], T * gm[shell][:, None]
                 if K:
@@ -390,7 +536,9 @@ def fit_series(Zo: np.ndarray, sZ: np.ndarray, obs: np.ndarray, cen: np.ndarray,
     c_ = sc()
     z, T, _ = _theta_step(z, T, A, c_, cells, z0, vz, lam, shell)
     cov = _laplace_cov(z, T, A, c_, cells, vz, lam, shell)
-    fit = SeriesFit(z, T, A, D, beta, lam, z0, vz, cov, hist)
+    if nu is not None:
+        D, beta = np.exp(nu["logD"]), np.exp(nu["logb"])
+    fit = SeriesFit(z, T, A, D, beta, lam, z0, vz, cov, hist, nu=nu, ex=explicit)
     return orthogonalise(fit)
 
 
@@ -421,7 +569,7 @@ def heldout_loglik(fit: SeriesFit, Zo, sZ, obs, cen, shell, held, n_gh: int = 9)
     u, w = np.polynomial.hermite.hermgauss(n_gh)
     fake = Cells(h, n, Zo[h, n].astype(np.float64), np.maximum(sZ[h, n], 1e-6), cen[h].astype(bool), shell[h],
                  np.array([0]), np.arange(len(h)), np.array([0]), 1, 1)
-    sc = (fit.D[shell[h], n], fit.beta[shell[h], n])
+    sc = fit.cell_scale(h, n, shell)
     L = np.stack([cell_loglik(m + np.sqrt(2) * s * ui, sc, fake) for ui in u], 1)
     return np.log(np.sum(np.exp(L - L.max(1, keepdims=True)) * w, 1) / np.sqrt(np.pi)) + L.max(1)
 
@@ -436,7 +584,7 @@ def tweedie_stein(fit: SeriesFit, Zo, sZ, obs, cen, shell):
     n_shell = int(shell.max()) + 1
     cells = Cells.build(Zo, sZ, obs, cen, shell)
     K = fit.K
-    sc = (fit.D[cells.shell, cells.n], fit.beta[cells.shell, cells.n])
+    sc = fit.cell_scale(cells.h, cells.n, shell)
     _, _, hh = cell_loglik(_x(fit.z, fit.T, fit.A, cells), sc, cells, derivs=2)
     w = np.maximum(-hh, 1e-3)
     C = _design(fit.A, cells)
@@ -470,24 +618,40 @@ def free_crystal_loglik(fit: SeriesFit, Zo_n: np.ndarray, sZ_n: np.ndarray, obs_
     th = torch.as_tensor(fit.theta()[:, : 1 + K])
     cov = torch.as_tensor(fit.cov[:, : 1 + K, : 1 + K])
 
+    ex = fit.ex
+
     def rows(m):
         r = np.nonzero(m & obs_n)[0]
-        return (r, torch.as_tensor(Zo_n[r]), torch.as_tensor(np.maximum(sZ_n[r], 1e-6)), torch.as_tensor(cen[r]),
-                torch.as_tensor(shell[r]))
+        out = (r, torch.as_tensor(Zo_n[r]), torch.as_tensor(np.maximum(sZ_n[r], 1e-6)), torch.as_tensor(cen[r]),
+               torch.as_tensor(shell[r]))
+        if ex is not None:
+            out = out + tuple(torch.as_tensor(v[r]) for v in (ex.ec, ex.m_re, ex.m_im, ex.s2, ex.q)) + \
+                (torch.as_tensor(kappa_bar(fit.nu, ex.s2[r])),)
+        return out
 
     def pred(params, data):
-        r, Zo, sZ, cc, sh = data
-        logD, logb, a = params
+        r, Zo, sZ, cc, sh = data[:5]
+        logD, logb, a = params[:3]
         c = torch.cat([torch.ones(1, dtype=torch.float64), a]) if K else torch.ones(1, dtype=torch.float64)
         m = th[r] @ c
         s = torch.sqrt(torch.clamp(torch.einsum("j,ijk,k->i", c, cov[r], c), min=1e-12))
         D, b = torch.exp(logD[sh]), torch.exp(logb[sh])
+        ure = torch.zeros_like(m)
+        uim = torch.zeros_like(m)
+        if ex is not None:
+            ec, mre, mim, s2_, q, kbar = data[5:]
+            alpha, lk, lb, ba = params[3:]
+            D = D * torch.exp(-2.5 * ba * q)
+            kap = 0.8 * torch.sigmoid(lk) * torch.exp(-0.25 * (5.0 + 195.0 * torch.sigmoid(lb)) * s2_) - kbar
+            ure = alpha * ec + kap * mre
+            uim = kap * mim
         s2 = D * D + b
         sA = (D / torch.sqrt(s2)).clamp(1e-4, 0.99995)
         out = []
         for ui, wi in zip(u_gh, w_gh):
             x = m + np.sqrt(2.0) * s * ui
-            out.append(log_likelihood_normal(torch.sqrt(x * x + 1e-10), sA, Zo / s2, sZ / s2, cc) - torch.log(s2)
+            out.append(log_likelihood_normal(torch.sqrt((x + ure) ** 2 + uim**2 + 1e-10), sA, Zo / s2, sZ / s2, cc)
+                       - torch.log(s2)
                        + np.log(wi / np.sqrt(np.pi)))
         return torch.logsumexp(torch.stack(out, 1), 1)
 
@@ -495,6 +659,13 @@ def free_crystal_loglik(fit: SeriesFit, Zo_n: np.ndarray, sZ_n: np.ndarray, obs_
     logb = torch.full((n_shell,), np.log(1e-3), dtype=torch.float64, requires_grad=True)
     a = torch.zeros(K, dtype=torch.float64, requires_grad=True)
     params = [logD, logb, a]
+    if ex is not None:
+        k0 = float(np.clip(np.median(fit.nu["ksol"]) / 0.8, 1e-3, 1 - 1e-3))
+        b0 = float(np.clip((np.median(fit.nu["bsol"]) - 5.0) / 195.0, 1e-3, 1 - 1e-3))
+        params += [torch.zeros((), dtype=torch.float64, requires_grad=True),
+                   torch.tensor(np.log(k0 / (1 - k0)), dtype=torch.float64, requires_grad=True),
+                   torch.tensor(np.log(b0 / (1 - b0)), dtype=torch.float64, requires_grad=True),
+                   torch.zeros((), dtype=torch.float64, requires_grad=True)]
     dfit, deval = rows(fit_rows), rows(eval_rows)
     opt = torch.optim.LBFGS([p for p in params if p.numel()], max_iter=max_iter, line_search_fn="strong_wolfe")
 
@@ -510,4 +681,7 @@ def free_crystal_loglik(fit: SeriesFit, Zo_n: np.ndarray, sZ_n: np.ndarray, obs_
         tr = pred(params, dfit)
     return {"eval_mean": float(ev.mean()), "fit_mean": float(tr.mean()), "n_eval": int(len(deval[0])),
             "a": a.detach().numpy().tolist(), "D": torch.exp(logD).detach().numpy().tolist(),
-            "beta": torch.exp(logb).detach().numpy().tolist()}
+            "beta": torch.exp(logb).detach().numpy().tolist(),
+            "explicit": ({"alpha": float(params[3]), "ksol": float(0.8 * torch.sigmoid(params[4])),
+                          "bsol": float(5 + 195 * torch.sigmoid(params[5])), "baniso": float(10 * params[6])}
+                         if ex is not None else None)}

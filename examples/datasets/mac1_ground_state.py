@@ -88,6 +88,9 @@ def build_matrix(ids: list[str], n_shells: int, min_frac: float) -> dict:
     A = {k_: np.full((nr, nc), np.nan) for k_ in ("Ia", "sIa", "eps", "d")}
     cen = np.zeros(nr, bool)
     fmod_sum = np.zeros(nr, complex)
+    fc_sum = np.zeros(nr, complex)
+    fm_sum = np.zeros(nr, complex)
+    sc_sum = np.zeros((nr, 3))
     nmod = np.zeros(nr)
     for j, d in enumerate(ids):
         z, ii = data[d], idx[d]
@@ -99,9 +102,14 @@ def build_matrix(ids: list[str], n_shells: int, min_frac: float) -> dict:
         cen[ii] = z["cen"]
         s2 = 1 / z["d"] ** 2
         fmod_sum[ii] += z["fc"] + z["k_sol"] * np.exp(-z["b_sol"] * s2 / 4) * z["fmask"]
+        fc_sum[ii] += z["fc"]
+        fm_sum[ii] += z["fmask"]
+        sc_sum[ii] += z["s_cart"]
         nmod[ii] += 1
     keep = obs.sum(1) >= min_frac * nc
     obs, cen, fmod = obs[keep], cen[keep], fmod_sum[keep] / nmod[keep]
+    fc_m, fm_m = fc_sum[keep] / nmod[keep], fm_sum[keep] / nmod[keep]
+    s_cart = sc_sum[keep] / nmod[keep][:, None]
     for k_ in A:
         A[k_] = A[k_][keep]
     dref = np.nanmean(A["d"], 1)
@@ -127,7 +135,7 @@ def build_matrix(ids: list[str], n_shells: int, min_frac: float) -> dict:
     hkl = np.array(list(keys.keys()), np.int32)[keep]
     return {"data": data, "keys": keys, "idx": idx, "keep": keep, "obs": obs, "cen": cen, "fmod": fmod, "dref": dref,
             "eps": eps, "shell": shell, "Sig": Sig, "Zo": Zo, "sZ": sZ, "ec": ec, "phase": phase, "sa1": sa1, "hkl": hkl,
-            "n_refl_all": nr, "n_cryst": nc}
+            "n_refl_all": nr, "n_cryst": nc, "fc": fc_m, "fmask": fm_m, "s_cart": s_cart}
 
 
 def stage2(ids: list[str], n_shells: int, min_frac: float, em_iterations: int) -> dict:

@@ -41,8 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--K", type=int, default=3)
     p.add_argument("--free-scale", action="store_true")
+    p.add_argument("--explicit", action="store_true")
     a = p.parse_args(argv)
-    tag = f"K{a.K}{'_free' if a.free_scale else ''}"
+    tag = f"K{a.K}{'_expl' if a.explicit else ('_free' if a.free_scale else '')}"
     f = np.load(SOUT / f"series_{tag}.npz")
     js = json.loads((SOUT / f"series_{tag}.json").read_text())
     V = SOUT / f"views_{tag}"

@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--K", type=int, default=3)
     p.add_argument("--free-scale", action="store_true")
+    p.add_argument("--explicit", action="store_true")
     p.add_argument("--edge", default="B:98-106")
     p.add_argument("--control", default="A:98-106", help="same loop in the other chain ('' to skip)")
     p.add_argument("--window", type=int, default=7)
@@ -46,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--level", type=float, default=3.0, help="sigma level for difference and series maps")
     p.add_argument("--full-level", type=float, default=1.2)
     a = p.parse_args(argv)
-    tag = f"K{a.K}{'_free' if a.free_scale else ''}"
+    tag = f"K{a.K}{'_expl' if a.explicit else ('_free' if a.free_scale else '')}"
     f = np.load(SOUT / f"series_{tag}.npz")
     js = json.loads((SOUT / f"series_{tag}.json").read_text())
     V = SOUT / f"views_{tag}" / "closeups"

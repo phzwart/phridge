@@ -91,3 +91,42 @@ def test_free_crystal_gains_from_series():
                                 half, ~half)
         g[K] = r["eval_mean"]
     assert g[2] > g[0] + 0.02
+
+
+def test_explicit_terms_recovered():
+    """Per-crystal bulk solvent, model contrast and anisotropy as explicit terms; the series stays on the planted term."""
+    from phridge.contrib.intensity_ll.low_rank_series import Explicit, init_nuisance
+
+    rng = np.random.default_rng(21)
+    nr, nc, K = 1500, 12, 1
+    shell = np.repeat(np.arange(3), nr // 3)
+    s2 = np.sort(rng.uniform(0.002, 0.2, nr))
+    cen = np.zeros(nr, bool)
+    ec = np.sqrt(rng.exponential(1.0, nr))
+    m = (rng.standard_normal(nr) + 1j * rng.standard_normal(nr)) * 0.6 * np.exp(-30 * s2)
+    q = s2 * rng.uniform(-1, 1, nr)
+    ex = Explicit(ec, m.real, m.imag, s2, q)
+    z = 0.95 * ec + rng.normal(0, np.sqrt(0.5 * (1 - 0.95**2)), nr)
+    A = rng.standard_normal((nc, K))
+    A -= A.mean(0)
+    A, _ = np.linalg.qr(A)
+    T = rng.normal(0, 0.5, (nr, K))
+    ksol = rng.uniform(0.2, 0.5, nc)
+    alpha = rng.normal(0, 0.06, nc)
+    alpha -= alpha.mean()
+    ban = rng.normal(0, 3.0, nc)
+    x = z[:, None] + T @ A.T
+    u = alpha[None, :] * ec[:, None] + (ksol - ksol.mean())[None, :] * np.exp(-0.25 * 40 * s2)[:, None] * m[:, None]
+    D = 0.99 * np.exp(-0.25 * ban[None, :] * q[:, None])
+    beta = 0.01
+    E = D * (x + u) + np.sqrt(beta / 2) * (rng.standard_normal(x.shape) + 1j * rng.standard_normal(x.shape))
+    sZ = 0.03 + 0.03 * np.abs(E) ** 2
+    Zo = np.abs(E) ** 2 + sZ * rng.standard_normal(x.shape)
+    obs = np.ones(x.shape, bool)
+    nu0 = init_nuisance(3, nc, np.full((3, nc), 0.98), np.full(nc, 0.35), np.full(nc, 40.0))
+    f = fit_series(Zo, sZ, obs, cen, shell, ec, np.full(3, 0.95), np.full((3, nc), 0.98), K,
+                   options=SeriesOptions(n_outer=4, n_inner=3), explicit=ex, nu0=nu0)
+    assert abs(float(f.A[:, 0] @ A[:, 0])) > 0.95
+    assert np.corrcoef(f.nu["ksol"], ksol)[0, 1] > 0.8
+    assert np.corrcoef(f.nu["alpha"], alpha)[0, 1] > 0.8
+    assert np.corrcoef(f.nu["baniso"], ban)[0, 1] > 0.8

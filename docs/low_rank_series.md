@@ -80,6 +80,46 @@ $$\ell_{nh}(x) = L\left(|x|;\ \sigma_A = D_{n,s}/\varsigma_{n,s},\ Z_{nh}/\varsi
 
 The tied case is $D = \rho$, $\beta = 1-\rho^2$, which gives $\varsigma = 1$. In the code $|x|$ is computed as $\sqrt{x^2 + 10^{-10}}$.
 
+### 3b. Explicit nuisance terms (option `explicit`)
+
+Each crystal's mean becomes an explicit sum: the common protein-plus-mean-solvent amplitude along $\varphi_{c,h}$, the series, a two-sided multiple of the model, and the crystal's own solvent deviation. All of it is multiplied by a crystal scale with a residual anisotropy:
+
+$$E_{nh} \mid x_{nh} \sim \mathcal{CN}\left(D_{nh}\left(x_{nh} + u_{nh}\right) e^{i\varphi_{c,h}},\ \beta_{n,s}\right)$$
+
+The scale is
+
+$$D_{nh} = D_{n,s} \exp\left(-\tfrac14\, b_n\, q_h\right)$$
+
+$$q_h = s_x^2 + s_y^2 - 2 s_z^2$$
+
+$q_h$ is the one traceless direction allowed by the tetragonal Laue group. The offset is
+
+$$u_{nh} = \alpha_n\, e_{c,h} + \left(\kappa_n(s_h) - \bar\kappa(s_h)\right) m_h$$
+
+$$\kappa_n(s) = k^{\text{sol}}_n \exp\left(-B^{\text{sol}}_n s^2/4\right)$$
+
+$$\bar\kappa(s) = N^{-1} \sum_n \kappa_n(s)$$
+
+$$m_h = \frac{F^{\text{mask}}_h\, e^{-i\varphi_{c,h}}}{\sqrt{\epsilon_h \Sigma_{s(h)}}}$$
+
+$m_h$ is complex, so the solvent deviation has both in-phase and out-of-phase parts. The likelihood depends on the modulus:
+
+$$|x_{nh} + u_{nh}| = \left((x_{nh} + \operatorname{Re} u_{nh})^2 + (\operatorname{Im} u_{nh})^2\right)^{1/2}$$
+
+The constraints are:
+
+$$\sum_n \alpha_n = 0$$
+
+$$\sum_n \log D_{n,s} = 0$$
+
+The common solvent $\bar\kappa\, m$ is carried by $z$ through the frame $\varphi_c = \arg \bar F$. With $\alpha_n = 0$, $b_n = 0$ and equal solvent parameters, the model reduces to Section 3, so the explicit model contains the plain one.
+
+The per-crystal nuisance parameters
+
+$$\boldsymbol\psi_n = \left(D_{n,\cdot},\ \beta_{n,\cdot},\ \alpha_n,\ k^{\text{sol}}_n,\ B^{\text{sol}}_n,\ b_n\right)$$
+
+are fitted jointly by L-BFGS with $\boldsymbol\Theta$ and $\mathbf A$ held fixed. This replaces the $(D, \beta)$ Newton update. Parametrising the solvent absolutely, as $\kappa_n m_h$ in the protein-only phase frame, couples $z_h$ and $k^{\text{sol}}_n$ so strongly at low resolution that alternating updates stall; that is why the solvent enters as a centred deviation.
+
 ## 4. Priors
 
 Per reflection, with $s = s(h)$:
@@ -270,3 +310,10 @@ The gain of the third arm over the first, $S_n^{(K)} - S_n^{(0)}$, measures how 
 **Free crystals.** For $K = 3$ minus $K = 0$, the median $S_n$ gain is $+0.20$ per observation; 33 of 34 crystals improve. The common mean alone gives a median of $-0.01$. Each crystal's coefficients $\hat{\mathbf a}_n$ from its two halves agree to about $\pm 0.02$.
 
 **Series terms.** The shares of the series variance are 52%, 31% and 16%. The crystal coefficients correlate with stage-1 parameters: term 1 with $\sigma_A$ in the last shell ($r = +0.77$), term 2 with $k^{\text{sol}}$ ($r = +0.77$), term 3 with $k$ ($r = -0.57$).
+
+**With explicit terms (Section 3b), $K = 3$.**
+
+- The likelihood rises by 24.1k nats, from 681.9k to 706.0k. The fitted $k^{\text{sol}}_n$ and $B^{\text{sol}}_n$ follow stage 1 ($r = 0.89$ and $0.84$). The fitted $\alpha_n$ range from $-0.08$ to $+0.05$; the fitted $b_n$ are within $\pm 0.11$ Å$^2$.
+- The series is nearly unchanged. Principal cosines with the plain fit are 0.996, 0.977 and 0.892.
+- Term 2 still correlates with $k^{\text{sol}}_n$ ($r = 0.71$) while the flat-mask deviation is in the model. So what varies with the solvent level has a different shape from the flat mask, and it sits on B98–106, B130–133 and A3–4.
+- Term 1 keeps its $|E_c|$ trend and correlates with $B^{\text{sol}}_n$ ($r = -0.77$) and $\alpha_n$ ($r = 0.60$).
