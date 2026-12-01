@@ -60,16 +60,16 @@ The experiment measures intensities, and the theory works with them and with str
 
 \medskip
 \begin{center}
-\begin{tabular}{ll}
+\begin{tabular}{@{}l p{0.66\textwidth}@{}}
 \toprule
 Symbol & Meaning \\
 \midrule
 $F$, $F_c = |F_c|\,e^{i\varphi_c}$ & true and model structure factor; $\varphi_c$ the model phase \\
 $I$, $\sigma_I$ & measured intensity and its standard uncertainty \\
+$\Sigma$, $\varepsilon$ & expected intensity in a resolution shell; symmetry enhancement factor \\
 $Z$, $\sigma_Z$ & measured intensity and uncertainty in normalized units, $I/(\varepsilon\Sigma)$ \\
 $y$ & the observation entering a likelihood: $Z$ for one reflection, a pair for a twin \\
 $|F_o|$ & amplitude estimated from $I$, used by the classical coefficients \\
-$\Sigma$, $\varepsilon$ & expected intensity in a resolution shell; symmetry enhancement factor \\
 $E$, $|E_o|$ & true structure factor and amplitude estimate in normalized units, $F/\sqrt{\varepsilon\Sigma}$ \\
 $E_C$ & model amplitude normalized by its own expected intensity \\
 $\sigma_A$, $D$ & model-quality parameter; $D|F_c| = \sqrt{\varepsilon\Sigma}\,\sigma_A E_C$ \\
@@ -83,7 +83,7 @@ $c$ & posterior mean of $\mathrm{Re}\,\delta$, the Tweedie coefficient \\
 $\gamma$ & response: regression slope of $c$ on the true deviation \\
 $\mathcal{I}_\mu$, $\kappa$ & Fisher information and observed curvature of $-\log L$ with respect to $|\mu|$ \\
 $\nu$ & degrees of freedom of the Student-$t$ noise model \\
-$\alpha$, $w$, $J$ & twin fraction; ratio of normalizations of twin mates; their true normalized intensities $|E|^2$ \\
+$\alpha$, $w$, $J$ & twin fraction; ratio of the normalizations of the twin mates; their true normalized intensities $|E|^2$ \\
 $V$, $S$, $M$ & prior variances, score and symmetrized response of a twin pair \\
 \bottomrule
 \end{tabular}
