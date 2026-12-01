@@ -64,6 +64,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--chain", default="A", help="ligand copy drawn in the figure")
     p.add_argument("--n-shells", type=int, default=20)
     p.add_argument("--n-free-shells", type=int, default=10)
+    p.add_argument("--shake", type=float, default=0.0, help="rms coordinate shake (A) of the omit model, Gaussian, seeded")
+    p.add_argument("--b-mode", choices=["as_is", "residue", "flat"], default="as_is",
+                   help="B-factor debiasing of the omit model: per-residue mean, or one overall mean")
+    p.add_argument("--seed", type=int, default=0)
     p.add_argument("--floors", type=float, nargs="*", default=[0.25],
                    help="extra Stein response floors (the default 0.05 is always computed); saved for the views script")
     args = p.parse_args(argv)
@@ -84,8 +88,31 @@ def main(argv: list[str] | None = None) -> int:
     model = hs.select(~lig_sel)
     ligand_all = hs.select(lig_sel)
     drawn = hs.select(asc.selection(f"resname {lig} and chain {args.chain}"))
-    model_path = OUT / f"{pid}_omit_{lig}.pdb"
-    model.write_pdb_file(str(model_path), crystal_symmetry=cs)
+    # the model the maps are phased from: optionally shaken and with B factors debiased, so it no
+    # longer carries the deposited refinement's memory of the ligand and of the data's noise.
+    # Truth, present-atom read-outs and the drawn context stay on the deposited coordinates.
+    tag = "" if (args.shake == 0 and args.b_mode == "as_is") else f"_shake{args.shake:g}_b{args.b_mode}_s{args.seed}"
+    work = model.deep_copy()
+    if args.shake > 0:
+        from cctbx.array_family import flex as _flex
+
+        rng = np.random.default_rng(args.seed)
+        xyz_w = np.asarray(work.atoms().extract_xyz())
+        xyz_w = xyz_w + rng.normal(0.0, args.shake / np.sqrt(3.0), xyz_w.shape)
+        work.atoms().set_xyz(_flex.vec3_double([tuple(r) for r in xyz_w]))
+    if args.b_mode != "as_is":
+        from cctbx.array_family import flex as _flex
+
+        b = np.asarray(work.atoms().extract_b())
+        if args.b_mode == "flat":
+            b[:] = b.mean()
+        else:
+            keys = np.array([f"{a.parent().parent().parent().id}:{a.parent().parent().resseq}" for a in work.atoms()])
+            for k_ in np.unique(keys):
+                b[keys == k_] = b[keys == k_].mean()
+        work.atoms().set_b(_flex.double(b))
+    model_path = OUT / f"{pid}_omit_{lig}{tag}.pdb"
+    work.write_pdb_file(str(model_path), crystal_symmetry=cs)
     xyz = np.asarray(drawn.atoms().extract_xyz())
 
     m = from_files(str(model_path), str(mtz_path), target="intensity", device="cpu", use_bulk_solvent=True)
@@ -172,10 +199,11 @@ def main(argv: list[str] | None = None) -> int:
     def fcalc(xs):
         return np.asarray(ext.structure_factors_from_scatterers(xs, algorithm="fft").f_calc().data(), np.complex128)
 
-    fc_model = fcalc(model.extract_xray_structure(crystal_symmetry=cs))
+    fc_model = fcalc(model.extract_xray_structure(crystal_symmetry=cs))          # deposited: truth
+    fc_work = fcalc(work.extract_xray_structure(crystal_symmetry=cs))            # phasing model: scale
     fc_lig = fcalc(ligand_all.extract_xray_structure(crystal_symmetry=cs))
     hi = (d_ext < 6.0) & td.observed
-    k_abs = float(np.real(np.vdot(fc_model[hi], f_ext[hi])) / np.vdot(fc_model[hi], fc_model[hi]).real)
+    k_abs = float(np.real(np.vdot(fc_work[hi], f_ext[hi])) / np.vdot(fc_work[hi], fc_work[hi]).real)
     meas = td.observed
 
     g_ = maptbx.crystal_gridding(cs.unit_cell(), d_min=float(d_ext[meas].min()), resolution_factor=1 / 4,
@@ -203,8 +231,8 @@ def main(argv: list[str] | None = None) -> int:
     obs_sh = shell[have]
     sig2 = np.array([np.mean(np.abs(stein_diff[have][obs_sh == s_]) ** 2) / 2 if np.any(obs_sh == s_) else np.inf
                      for s_ in range(args.n_shells)])
-    mb = np.asarray(model.atoms().extract_b())
-    mxyz = np.asarray(model.atoms().extract_xyz())
+    mb = np.asarray(work.atoms().extract_b())
+    mxyz = np.asarray(work.atoms().extract_xyz())
     _, idx = cKDTree(_expanded_sites(mxyz, cs)).query(grid_cart(cs, n_real), k=1)
     b_field = mb[idx % len(mxyz)].reshape(n_real)
     b_bank = np.unique(np.round(np.quantile(mb, np.linspace(0, 1, 7)), 1))
@@ -219,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     maps["gm"] = gm_h
     maps["gm_full"] = (maps["stein_full"] - maps["stein"]) + gm_h      # sigma_A model term + GM difference
     uc = cs.unit_cell().parameters()
-    np.savez_compressed(OUT / f"{pid}_{lig}_maps.npz", cell=np.array(uc), space_group=str(cs.space_group_info()),
+    np.savez_compressed(OUT / f"{pid}_{lig}{tag}_maps.npz", cell=np.array(uc), space_group=str(cs.space_group_info()),
                         n_real=np.array(n_real), ligand_xyz=xyz, ligand_names=np.array([a.name.strip() for a in drawn.atoms()]),
                         model_xyz=np.asarray(model.atoms().extract_xyz()),
                         model_res=np.array([f"{a.parent().resname.strip()}{a.parent().parent().resseq.strip()}" for a in model.atoms()]),
@@ -261,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     at_p = {k: _interp(mp, cs, near_p) for k, mp in maps.items()}
     sm = sec["truth"][near]
     summary = {
-        "pdb_id": pid, "ligand": lig, "chain_drawn": args.chain, "twin_law": law, "alpha_deposited": entry.twin_fraction,
+        "pdb_id": pid, "ligand": lig, "shake": args.shake, "b_mode": args.b_mode, "seed": args.seed, "chain_drawn": args.chain, "twin_law": law, "alpha_deposited": entry.twin_fraction,
         "alpha_likelihood": round(float(alpha), 3), "alpha_h_test": round(h_test, 3),
         "alpha_loglik": {f"{a:g}": round(v - max(alpha_ll.values()), 1) for a, v in alpha_ll.items()}, "n_measured": n, "n_unmeasured_mates": n_ext - n, **tc.stats,
         "sigma_a_free_shells": np.round(sa_sh, 3).tolist(), "sigma_a_mean": round(float(sa[meas].mean()), 3),
@@ -272,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
         "corr_with_truth_near_ligand": {k: round(float(np.corrcoef(sec[k][near], sm if "full" not in k else sec["truth_full"][near])[0, 1]), 3)
                                         for k in ("ls", "stein", "resid", "ls_full", "stein_full", "resid_full")},
         "seconds": round(time.time() - t0, 1)}
-    (OUT / f"{pid}_{lig}_summary.json").write_text(json.dumps(summary, indent=1, default=str) + "\n")
+    (OUT / f"{pid}_{lig}{tag}_summary.json").write_text(json.dumps(summary, indent=1, default=str) + "\n")
     print(json.dumps({k: summary[k] for k in ("alpha_deposited", "alpha_likelihood", "alpha_h_test", "alpha_loglik", "sigma_a_mean", "ls_to_stein_scale", "mean_at_ligand",
                                               "omitted_over_present", "corr_with_truth_near_ligand", "seconds")}, indent=1))
 
@@ -326,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     fig.suptitle(f"{pid.upper()} chain {args.chain} {lig} omitted (dotted); twin law {law}, fraction {alpha:.2f} "
                  f"(likelihood; deposited {entry.twin_fraction}, H-test {h_test:.2f}); σ_A from the twinned likelihood, free set; "
                  f"{float(d_ext[meas].min()):.2f} Å; section ±0.5 Å", fontsize=10)
-    fig.savefig(OUT / f"{pid}_{lig}_twin_omit.png", dpi=140)
+    fig.savefig(OUT / f"{pid}_{lig}{tag}_twin_omit.png", dpi=140)
     return 0
 
 

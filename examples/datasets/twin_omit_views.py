@@ -50,10 +50,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("pdb_id", nargs="?", default="8ak5")
     p.add_argument("--ligand", default="AR6")
     p.add_argument("--floor", default="0.25")
+    p.add_argument("--tag", default="", help="suffix of a shaken/debiased run, e.g. _shake0.3_bresidue_s0")
     p.add_argument("--carve", type=float, default=2.5, help="isosurface zone around the ligand atoms (A)")
     p.add_argument("--full-sigma", type=float, default=1.5)
     args = p.parse_args(argv)
-    z = np.load(DIR / f"{args.pdb_id}_{args.ligand}_maps.npz")
+    z = np.load(DIR / f"{args.pdb_id}_{args.ligand}{args.tag}_maps.npz")
     cs = crystal.symmetry(unit_cell=tuple(z["cell"]), space_group_symbol=str(z["space_group"]))
     xyz = z["ligand_xyz"]
     mxyz, mres = z["model_xyz"], z["model_res"]
@@ -125,9 +126,9 @@ def main(argv: list[str] | None = None) -> int:
         ax.set_ylim(-half, half)
         ax.set_xticks([])
         ax.set_yticks([])
-    fig.suptitle(f"{args.pdb_id.upper()} {args.ligand} omitted (black sticks): σ-contoured sections on the ligand plane, "
+    fig.suptitle(f"{args.pdb_id.upper()} {args.ligand} omitted{(' — phasing model ' + args.tag.strip('_')) if args.tag else ''} (black sticks): σ-contoured sections on the ligand plane, "
                  "±0.5 Å slab; grey = present model, green + = waters", fontsize=10)
-    fig.savefig(DIR / f"{args.pdb_id}_{args.ligand}_contours.png", dpi=140)
+    fig.savefig(DIR / f"{args.pdb_id}_{args.ligand}{args.tag}_contours.png", dpi=140)
     plt.close(fig)
 
     # ---------------- 3D isosurfaces in a box around the ligand
@@ -195,9 +196,9 @@ def main(argv: list[str] | None = None) -> int:
             ax.view_init(elev=38, azim=-62)
             ax.set_axis_off()
             ax.set_title(f"{t}\n{lab}", fontsize=9)
-    fig.suptitle(f"{args.pdb_id.upper()} {args.ligand} omitted: isosurfaces within {args.carve:g} Å of the ligand atoms "
+    fig.suptitle(f"{args.pdb_id.upper()} {args.ligand} omitted{(' — phasing model ' + args.tag.strip('_')) if args.tag else ''}: isosurfaces within {args.carve:g} Å of the ligand atoms "
                  f"(same zone for every map); difference maps +3σ green / −3σ red, full maps {args.full_sigma:g}σ blue", fontsize=10)
-    fig.savefig(DIR / f"{args.pdb_id}_{args.ligand}_3d.png", dpi=130)
+    fig.savefig(DIR / f"{args.pdb_id}_{args.ligand}{args.tag}_3d.png", dpi=130)
     return 0
 
 
