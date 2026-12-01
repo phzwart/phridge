@@ -33,7 +33,7 @@ Map coefficients are derived from the likelihood target through Tweedie's formul
 
 \begin{abstract}
 % DRAFT -- numbers marked [..] still to be earned.
-Map coefficients turn a likelihood and a partial model into an image of what the model lacks. The coefficients of \citeasnoun{Read1986} take an observed amplitude per reflection, an input that intensity and twinned targets lack. Here the coefficients are derived from the target itself. Tweedie's formula gives the posterior mean of the deviation between true and model structure factor as the prior variance times the score of the marginal likelihood. The fraction of that deviation the coefficient recovers, read through Stein's lemma, sets the scale at which features reach full height on average over the prior. For error-free amplitudes and acentric reflections the construction gives $2mF_o-DF_c$ with the factor two replaced by the inverse response. That factor tends to two as $\sigma_A \to 1$ and exceeds it at finite $\sigma_A$, restoring at a known cost in noise the height that $2mF_o-DF_c$ gives up to phase error. Omitted ligands come back at 0.97--1.11 of their full height against 0.82--0.96 for French--Wilson-based maps on eleven deposited intensity sets, without refinement. For twinned data the recovered ligand height changes by less than 0.02 between twin fractions of 0 and 0.45, whereas proportional detwinning loses height in proportion to the twin fraction. For weak room-temperature XFEL data [..] and anisotropic data [..].
+Map coefficients turn a likelihood and a partial model into an image of what the model lacks. The coefficients of \citeasnoun{Read1986} take an amplitude per reflection, which has to be estimated from the measured intensities and which twinned data do not determine. Here the coefficients are derived from the target itself. Tweedie's formula gives the posterior mean of the deviation between true and model structure factor as the prior variance times the score of the marginal likelihood. The fraction of that deviation the coefficient recovers, read through Stein's lemma, sets the scale at which features reach full height on average over the prior. For error-free amplitudes and acentric reflections the construction gives $2mF_o-DF_c$ with the factor two replaced by the inverse response. That factor tends to two as $\sigma_A \to 1$ and exceeds it at finite $\sigma_A$, restoring at a known cost in noise the height that $2mF_o-DF_c$ gives up to phase error. Omitted ligands come back at 0.97--1.11 of their full height against 0.82--0.96 for French--Wilson-based maps on eleven deposited intensity sets, without refinement. For twinned data the recovered ligand height changes by less than 0.02 between twin fractions of 0 and 0.45, whereas proportional detwinning loses height in proportion to the twin fraction. For weak room-temperature XFEL data [..] and anisotropic data [..].
 \end{abstract}
 
 \keywords{map coefficients; maximum likelihood; Tweedie's formula; Stein's lemma; twinning; intensity targets}
@@ -44,19 +44,19 @@ Map coefficients turn a likelihood and a partial model into an image of what the
 
 Electron-density maps are how atomic models are built and checked against diffraction data. Missing atoms, bound ligands, waters and alternate conformations are found in the map, so the quality of a model depends on how clearly the map shows what the model still lacks.
 
-The standard maps of macromolecular crystallography are the $2mF_o-DF_c$ and $mF_o-DF_c$ syntheses of \citeasnoun{Read1986}. Both use the phases of the current model, which pull the map towards that model: a feature absent from the model appears at only about half its true height in a map computed from observed amplitudes and model phases \cite{RamachandranSrinivasan1961,Main1979}. Doubling the difference between observation and model restores the missing half, which is the origin of the familiar $2F_o-F_c$ map. The weights $m$ and $D$, derived from the $\sigma_A$ estimate of model quality, temper this correction for errors in the model and its phases \cite{Read1986}. These coefficients are computed by every major refinement program \cite{Murshudov1997,Afonine2012}.
+The standard maps of macromolecular crystallography are the $2mF_o-DF_c$ and $mF_o-DF_c$ syntheses of \citeasnoun{Read1986}. Both use the phases of the current model, which pull the map towards that model: a feature absent from the model appears at only about half its true height in a map computed from the measured data and model phases \cite{RamachandranSrinivasan1961,Main1979}. Doubling the difference between observation and model restores the missing half, which is the origin of the familiar $2F_o-F_c$ map. The weights $m$ and $D$, derived from the $\sigma_A$ estimate of model quality, temper this correction for errors in the model and its phases \cite{Read1986}. These coefficients are computed by every major refinement program \cite{Murshudov1997,Afonine2012}.
 
 Maps are needed for data that do not come as one amplitude per reflection. The experiment measures intensities, and weak reflections are often measured as negative. An amplitude is obtained by the method of \citeasnoun{FrenchWilson1978}, which relies on the average intensity expected at that resolution; for weak data the resulting amplitude reflects that average more than the measurement. In a twinned crystal each measured intensity is the sum of two reflections, so separate amplitudes have to be estimated before a map can be made, either with help from the model or at the cost of amplified noise \cite{Yeates1997}. Refinement programs increasingly fit intensities and twinned data directly \cite{PannuRead1996,ReadMcCoy2016,Murshudov2011}, so the data model behind the map and the one behind the refinement differ.
 
 The difference map points the way to a common treatment. It shows the direction in which refinement would change the model \cite{Cochran1951,Agarwal1978}, and every refinement target provides such a direction, whether it works with amplitudes, intensities or twinned pairs. What is missing for a general target is the length of the step, the role played by the factor two in $2mF_o-DF_c$. A result from statistics known as Tweedie's formula turns the gradient of a likelihood target into an estimate of the part of the structure the model lacks \cite{Robbins1956,Efron2011}. The same likelihood also gives the fraction of that missing part the estimate recovers, and dividing by it brings features back at their full height on average.
 
-Here we derive map coefficients in this way from the likelihood used in refinement. The derivation places no condition on how the data are measured or modelled: any likelihood function qualifies, whether it describes amplitudes, intensities with normal or heavy-tailed errors, or twinned pairs. The one requirement is that the true structure factors, given the model, follow a complex normal distribution, as in the $\sigma_A$ treatment of model error, or a mixture of such distributions; the general form of Tweedie's formula extends the construction to exponential-family distributions \cite{Efron2011}. For precisely measured amplitudes and a model close to the truth they reduce to $2mF_o-DF_c$. For less accurate models the correction exceeds a factor of two, and $2mF_o-DF_c$ shows missing features below their full height. Section~\ref{sec:theory} presents the theory, Section~\ref{sec:methods} the data and the estimation of $\sigma_A$ and related parameters, and Section~\ref{sec:results} compares the new maps with conventional ones for strong, weak, anisotropic and twinned data.
+Here we derive map coefficients in this way from the likelihood used in refinement. The derivation places no condition on how the data are measured or modelled: any likelihood function qualifies, whether it describes amplitudes, intensities with normal or heavy-tailed errors, or twinned pairs. The one requirement is that the true structure factors, given the model, follow a complex normal distribution, as in the $\sigma_A$ treatment of model error, or a mixture of such distributions; the general form of Tweedie's formula extends the construction to exponential-family distributions \cite{Efron2011}. For strong, precisely measured reflections and a model close to the truth they reduce to $2mF_o-DF_c$. For less accurate models the correction exceeds a factor of two, and $2mF_o-DF_c$ shows missing features below their full height. Section~\ref{sec:theory} presents the theory, Section~\ref{sec:methods} the data and the estimation of $\sigma_A$ and related parameters, and Section~\ref{sec:results} compares the new maps with conventional ones for strong, weak, anisotropic and twinned data.
 
 %==============================================================================
 \section{Theory}
 \label{sec:theory}
 
-The theory works with structure factors in normalized units, and the symbols below are used throughout. Reflections are indexed by $\mathbf h$, and the index is dropped where no confusion arises.
+The experiment measures intensities, and the theory works with them and with structure factors in normalized units. Amplitudes $|F_o|$ appear only where the classical coefficients are discussed, as estimates derived from the intensities. The symbols below are used throughout. Reflections are indexed by $\mathbf h$, and the index is dropped where no confusion arises.
 
 \medskip
 \begin{center}
@@ -65,9 +65,12 @@ The theory works with structure factors in normalized units, and the symbols bel
 Symbol & Meaning \\
 \midrule
 $F$, $F_c = |F_c|\,e^{i\varphi_c}$ & true and model structure factor; $\varphi_c$ the model phase \\
-$|F_o|$ & observed amplitude, where one is available \\
+$I$, $\sigma_I$ & measured intensity and its standard uncertainty \\
+$Z$, $\sigma_Z$ & measured intensity and uncertainty in normalized units, $I/(\varepsilon\Sigma)$ \\
+$y$ & the observation entering a likelihood: $Z$ for one reflection, a pair for a twin \\
+$|F_o|$ & amplitude estimated from $I$, used by the classical coefficients \\
 $\Sigma$, $\varepsilon$ & expected intensity in a resolution shell; symmetry enhancement factor \\
-$E$, $|E_o|$ & true structure factor and observed amplitude in normalized units, $F/\sqrt{\varepsilon\Sigma}$ \\
+$E$, $|E_o|$ & true structure factor and amplitude estimate in normalized units, $F/\sqrt{\varepsilon\Sigma}$ \\
 $E_C$ & model amplitude normalized by its own expected intensity \\
 $\sigma_A$, $D$ & model-quality parameter; $D|F_c| = \sqrt{\varepsilon\Sigma}\,\sigma_A E_C$ \\
 $\mu = \sigma_A E_C\,e^{i\varphi_c}$ & mean of the true $E$ given the model \\
@@ -80,7 +83,7 @@ $c$ & posterior mean of $\mathrm{Re}\,\delta$, the Tweedie coefficient \\
 $\gamma$ & response: regression slope of $c$ on the true deviation \\
 $\mathcal{I}_\mu$, $\kappa$ & Fisher information and observed curvature of $-\log L$ with respect to $|\mu|$ \\
 $\nu$ & degrees of freedom of the Student-$t$ noise model \\
-$\alpha$, $w$, $J$ & twin fraction; ratio of normalizations of twin mates; their true intensities \\
+$\alpha$, $w$, $J$ & twin fraction; ratio of normalizations of twin mates; their true normalized intensities $|E|^2$ \\
 $V$, $S$, $M$ & prior variances, score and symmetrized response of a twin pair \\
 \bottomrule
 \end{tabular}
@@ -102,7 +105,7 @@ p(E \mid E_C) = \frac{1}{\pi a}\exp\!\left(-\frac{|E - \mu|^2}{a}\right),
 \end{equation}
 for acentric reflections; for centric reflections the distribution is real normal along the line of allowed phases. In structure-factor units the mean is $DF_c$, with $D|F_c| = \sqrt{\varepsilon\Sigma}\,\sigma_A E_C$.
 
-Combined with an observed amplitude, this distribution gives the expected value of the true structure factor, the centroid of \citeasnoun{BlowCrick1959} and \citeasnoun{Sim1959}:
+Combined with an amplitude $|F_o|$ treated as exact, this distribution gives the expected value of the true structure factor, the centroid of \citeasnoun{BlowCrick1959} and \citeasnoun{Sim1959}:
 \begin{equation}
 \mathbb{E}\bigl[F \mid |F_o|, F_c\bigr] = m|F_o|\,e^{i\varphi_c}.
 \label{eq:centroid}
@@ -119,7 +122,7 @@ for acentric reflections \cite{Main1979,Read1986}. The last term carries the pha
 \end{equation}
 For centric reflections $\Delta F$ lies along the model phase, the two halves of equation~(\ref{eq:complex-plane}) coincide, and the coefficient is $m|F_o|\,e^{i\varphi_c}$. The factor two thus reflects an amplitude that constrains one of the two directions of a circular model error, and it rests on the first-order expansion: features return at approximately full height when model errors are small \cite{Read1986}.
 
-The difference coefficient $(m|F_o| - D|F_c|)\,e^{i\varphi_c}$ is, up to a weight, the gradient of the amplitude likelihood with respect to the model \cite{PannuRead1996}, in line with the gradient reading of the difference synthesis \cite{Cochran1951,Agarwal1978}. Both ingredients of equation~(\ref{eq:read-acentric}), the centroid and the factor two, take an observed amplitude as input. The next two subsections obtain the first from the gradient of any likelihood target and replace the second by a correction valid at any $\sigma_A$.
+The difference coefficient $(m|F_o| - D|F_c|)\,e^{i\varphi_c}$ is, up to a weight, the gradient of the amplitude likelihood with respect to the model \cite{PannuRead1996}, in line with the gradient reading of the difference synthesis \cite{Cochran1951,Agarwal1978}. Both ingredients of equation~(\ref{eq:read-acentric}), the centroid and the factor two, take an amplitude as input, although the experiment measures an intensity. The next two subsections obtain the first from the gradient of any likelihood target and replace the second by a correction valid at any $\sigma_A$.
 
 \subsubsection{Step length from Tweedie's formula}
 \label{sec:tweedie}
