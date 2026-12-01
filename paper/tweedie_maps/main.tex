@@ -48,14 +48,13 @@ A synthesis with observed amplitudes and model phases is the most direct map. Ph
 
 Each of these coefficients requires an observed amplitude per reflection. The measurement is an intensity, negative for many weak reflections, and the amplitude is usually its French--Wilson estimate under a model-free Wilson prior \cite{FrenchWilson1978}. For weak data that prior dominates, for anisotropic data it is misplaced along the weak directions, and for twinned data an observation carries the sum of two intensities, so neither reflection has an amplitude of its own \cite{Yeates1997}. Refinement targets have moved to intensities and twinned likelihoods that never form an amplitude \cite{PannuRead1996,ReadMcCoy2016}, and each of them needs a map.
 
-Any target supplies a gradient with respect to the model structure factor, and a step from the model along that gradient is a map. Tweedie's formula fixes the step for a likelihood target: the posterior mean of the true structure factor is the prior mean plus the prior variance times the score \cite{Robbins1956,Efron2011}. Stein's lemma gives the fraction of a true deviation that this posterior mean returns \cite{Stein1981}, and dividing by it plays the role of the factor two. Neither scale is chosen; both follow from the $\sigma_A$ prior and the noise model of the target.
+Any target supplies a gradient with respect to the model structure factor, and a step from the model along that gradient is a map. Tweedie's formula fixes the step for a likelihood target: the posterior mean of the true structure factor is the prior mean plus the prior variance times the score \cite{Robbins1956,Efron2011}. Stein's lemma gives the fraction of a true deviation that this posterior mean returns \cite{Stein1981}, and dividing by it plays the role of the factor two. Both scales follow from the $\sigma_A$ prior and the noise model of the target.
 
 Here we derive map coefficients in this way for intensity, Student-$t$ and twinned targets; for error-free amplitudes they reduce to those of \citeasnoun{Read1986}. Section~\ref{sec:theory} summarises the theory, Section~\ref{sec:methods} the estimation of nuisance parameters and the data, and Section~\ref{sec:results} compares the maps with French--Wilson-based coefficients for strong, weak, anisotropic and twinned data.
 
 %==============================================================================
 \section{Theory}
 \label{sec:theory}
-% Cite rather than derive; derivations go to the appendices.
 
 \subsection{Map coefficients as a posterior-mean step from the model}
 \label{sec:step}
@@ -63,93 +62,99 @@ Here we derive map coefficients in this way for intensity, Student-$t$ and twinn
 \subsubsection{The least-squares analogue}
 \label{sec:lsq}
 
-The classical coefficients are steps along the gradient of a least-squares target. Under a normal error of standard deviation $\sigma_{\mathbf h}$ in $|F_o|$, and with the model taken as exact, the amplitude target
+The classical coefficients are steps along the gradient of a least-squares target. Under a normal error of standard deviation $\sigma_{\mathbf h}$ in $|F_o|$, with the model taken as exact, the amplitude target
 \begin{equation}
 Q = \sum_{\mathbf h} \frac{\bigl(|F_o| - |F_c|\bigr)^2}{2\sigma_{\mathbf h}^2}
 \label{eq:lsq}
 \end{equation}
-is the negative log-likelihood. Its gradient with respect to the complex model structure factor is
+is the negative log-likelihood. Its gradient with respect to the complex model structure factor,
 \begin{equation}
 \frac{\partial Q}{\partial F_c^{*}} = -\frac{|F_o| - |F_c|}{2\sigma_{\mathbf h}^2}\,e^{i\varphi_c},
 \label{eq:lsq-grad}
 \end{equation}
-whose synthesis is the weighted $F_o - F_c$ difference map \cite{Cochran1951,Agarwal1978}. A step from the model against this gradient, scaled so that $\lambda$ multiplies the amplitude residual, gives
+gives the weighted $F_o - F_c$ synthesis \cite{Cochran1951,Agarwal1978}. A step from the model against this gradient, scaled so that $\lambda$ multiplies the amplitude residual, gives the coefficients
 \begin{equation}
 F_c + \lambda\bigl(|F_o| - |F_c|\bigr)\,e^{i\varphi_c}.
 \label{eq:lsq-step}
 \end{equation}
-Fitting $\lambda$ from the second derivative of equation~(\ref{eq:lsq}) gives the Newton step. The target depends on $F_c$ only through $|F_c|$, so the gradient points along the model phase and the radial curvature is the constant $1/\sigma_{\mathbf h}^2$. The weight cancels between gradient and curvature, and the exact Newton step is $\lambda = 1$ for every reflection, whatever its error. It lands on the $F_o$ synthesis.
+The Newton step fits $\lambda$ from the second derivative of equation~(\ref{eq:lsq}). The target depends on $F_c$ only through $|F_c|$, its radial curvature is $1/\sigma_{\mathbf h}^2$, and the weight cancels: the Newton step is $\lambda = 1$ for every reflection and lands on the $F_o$ synthesis (Appendix~\ref{app:lsq}).
 
-The target alone cannot say where missing features appear in that synthesis. It treats the model as exact and holds no statement about where the true structure factor lies relative to $F_c$. That statement is a prior in the complex plane. Write $F = F_c + \Delta F$ and let the model error $\Delta F$ be normal in the complex plane, circular for acentric reflections and confined to the line of the allowed phases for centric ones \cite{Main1979,Read1986}. To first order in $|\Delta F|/|F_c|$ the amplitude picks up only the component of $\Delta F$ along the model phase, and
+Where missing features appear in that synthesis depends on where the true structure factor lies relative to $F_c$, information that the target lacks. It enters as a prior in the complex plane. Write $F = F_c + \Delta F$ with the model error $\Delta F$ normal in the complex plane, circular for acentric reflections and confined to the line of allowed phases for centric ones \cite{Main1979,Read1986}. To first order in $|\Delta F|/|F_c|$ the amplitude responds only to the component of $\Delta F$ along the model phase, and
 \begin{equation}
 |F|\,e^{i\varphi_c} - F_c \approx \tfrac{1}{2}\Delta F + \tfrac{1}{2}\Delta F^{*} e^{2i\varphi_c}.
 \label{eq:complex-plane}
 \end{equation}
-Averaged over the prior, the second term is uncorrelated with $\Delta F$ for acentric reflections, and the Newton step returns half of the missing feature; for centric reflections the two terms coincide and the feature returns in full. The factor two of $2F_o - F_c$ is therefore a property of the prior, and the curvature of the target does not supply it (Appendix~\ref{app:lsq}).
+For acentric reflections the second term carries the phase $2\varphi_c - \varphi_\Delta$ and is uncorrelated with $\Delta F$ under the prior, so the Newton step returns half of a missing feature and adds noise of equal power. For centric reflections the two terms coincide and the feature returns in full. The factor two of $2F_o - F_c$ is thus a property of the prior, set by the projection of a circular error onto the model phase.
 
-With the prior made explicit, \citeasnoun{Read1986} obtained the coefficients by averaging over the distribution of the true structure factor given the model, characterised by $\sigma_A$. The model enters through its expected contribution $DF_c$, the observation through $m|F_o|$, and the acentric coefficient is
+\citeasnoun{Read1986} made this prior explicit. Averaging over the distribution of the true structure factor given the model, characterised by $\sigma_A$, replaces the model by its expected contribution $DF_c$ and the observation by $m|F_o|$, and gives the acentric coefficient
 \begin{equation}
 \bigl(2m|F_o| - D|F_c|\bigr)\,e^{i\varphi_c},
 \label{eq:read-acentric}
 \end{equation}
-with $m|F_o|\,e^{i\varphi_c}$ for centric reflections, $m = I_1(X)/I_0(X)$ and $\tanh(X/2)$ respectively, and $X = 2\sigma_A |E_o||E_c|/(1-\sigma_A^2)$. The construction below keeps the prior and replaces $|F_o|$ by the target.
+with $m|F_o|\,e^{i\varphi_c}$ for centric reflections. The figure of merit is $m = I_1(X)/I_0(X)$ for acentric and $\tanh(X/2)$ for centric reflections, with $X = 2\sigma_A |E_o||E_c|/(1-\sigma_A^2)$. The construction below keeps the prior and lets the target take the place of $|F_o|$.
 
 \subsubsection{Step length from Tweedie's formula}
 \label{sec:tweedie}
 
-In normalized units the $\sigma_A$ prior places the true structure factor $E$ in a complex Gaussian around $\sigma_A E_C e^{i\varphi_c}$ with variance $a = 1 - \sigma_A^2$, and the target supplies the likelihood $L$ of the observation given $|E|$ \cite{Read1986,PannuRead1996}. Tweedie's formula \cite{Robbins1956,Efron2011} gives the posterior mean of $E$ as the prior mean plus the prior variance times the score of the marginal likelihood with respect to the prior mean. Only the component along the model phase survives the average over the phase, and with $\partial \log L / \partial E_C$ the score along that direction the posterior mean of the deviation is
+Normalized structure factors $E$ are used throughout, with $\sqrt{\varepsilon\Sigma}$ the scale to structure-factor units and $E_C$ the normalized model amplitude, so that $D|F_c| = \sqrt{\varepsilon\Sigma}\,\sigma_A E_C$. The $\sigma_A$ prior places $E$ in a complex normal distribution around $\sigma_A E_C e^{i\varphi_c}$ with variance $a = 1 - \sigma_A^2$; for centric reflections the distribution is real and confined to the line of allowed phases \cite{Read1986}. The target supplies the likelihood of the observation given $|E|$: a normal or Student-$t$ density in intensity for single-crystal data, and a two-dimensional density for a twin pair (Section~\ref{sec:twin-theory}). Integrating over the prior gives the marginal likelihood $L$ of the observation given the model \cite{PannuRead1996,ReadMcCoy2016}.
+
+A normal prior is a location family in its mean, so differentiating $\log L$ with respect to the prior mean returns the posterior mean of the deviation from it. This is Tweedie's formula \cite{Robbins1956,Efron2011}, equivalently Fisher's identity for the score of a marginal likelihood \cite{Louis1982}. Because $L$ depends on the model only through $\sigma_A E_C$, the posterior mean of the deviation points along the model phase, and its size is
 \begin{equation}
 c = \frac{a}{2\sigma_A}\,\frac{\partial \log L}{\partial E_C}
 \label{eq:tweedie-step}
 \end{equation}
-for acentric reflections, and $a/\sigma_A$ times the score for centric ones (Appendix~\ref{app:tweedie}). The step starts at the model contribution $DF_c$, and its length is set by the prior variance with no free parameter. The posterior-mean map
+for acentric reflections, with $a/\sigma_A$ in place of $a/(2\sigma_A)$ for centric ones (Appendix~\ref{app:tweedie}). The step starts at the model contribution and its length is the prior variance; no parameter is chosen. The posterior-mean map
 \begin{equation}
 DF_c + \sqrt{\varepsilon\Sigma}\; c\, e^{i\varphi_c}
 \label{eq:post-mean-map}
 \end{equation}
-with $\sqrt{\varepsilon\Sigma}$ the scale from normalized to structure-factor units, is the $\sigma_A$ counterpart of the $F_o$ synthesis. For error-free amplitudes it reduces to $m|F_o|\,e^{i\varphi_c}$, and it inherits the half height of missing features.
+is the posterior mean of $F$. For error-free amplitudes it reduces to $m|F_o|\,e^{i\varphi_c}$, the $\sigma_A$ counterpart of the $F_o$ synthesis, and it shares the half height of equation~(\ref{eq:complex-plane}).
 
 \subsubsection{Scale from Stein's lemma}
 \label{sec:stein-scale}
 
-The half height of equation~(\ref{eq:complex-plane}) is a shrinkage of the posterior mean towards the model. Stein's lemma \cite{Stein1981} gives the fraction $R$ of a true deviation that $c$ returns, averaged over the $\sigma_A$ prior and the noise (Section~\ref{sec:stein}). Dividing by $R$ gives the coefficients
+The half height is a shrinkage of the posterior mean towards the model. Its size is measured by the response
+\begin{equation}
+R = \frac{\mathbb{E}\bigl[c\,\mathrm{Re}\,\Delta\bigr]}{a},
+\label{eq:stein-R}
+\end{equation}
+where $\Delta$ is the true normalized deviation in the frame of the model phase and the expectation runs over the prior and the noise at fixed model. Stein's lemma \cite{Stein1981} writes $R$ as the mean sensitivity of $c$ to the true deviation, $R = \tfrac{1}{2}\,\mathbb{E}[\partial c/\partial\,\mathrm{Re}\,\Delta]$ for acentric and $\mathbb{E}[\partial c/\partial \Delta]$ for centric reflections (Appendix~\ref{app:stein}). Dividing by $R$ gives the coefficients
 \begin{equation}
 DF_c + \sqrt{\varepsilon\Sigma}\; \frac{c}{R}\, e^{i\varphi_c},
 \label{eq:stein-map}
 \end{equation}
-in which features return at full height in this prior-averaged sense. For error-free amplitudes $R = 1/2$ for acentric and $R = 1$ for centric reflections, the complex-plane factors of equation~(\ref{eq:complex-plane}), and equation~(\ref{eq:stein-map}) is equation~(\ref{eq:read-acentric}): the factor two of the least-squares picture is $1/R$. With noise or model error $R$ falls, and the scale follows the data.
+whose regression on the true deviation has unit slope: averaged over structures consistent with the model and over the noise, features return at full height. This prior-averaged sense of bias conditions on the model and leaves the true structure random, as in the derivation of \citeasnoun{Read1986}. For error-free amplitudes $R = 1/2$ for acentric and $R = 1$ for centric reflections, the factors of equation~(\ref{eq:complex-plane}), and equation~(\ref{eq:stein-map}) becomes equation~(\ref{eq:read-acentric}). The factor two of the least-squares picture is $1/R$. Measurement error and model error lower $R$, and the scale follows the data.
 
 \subsubsection{The Newton step}
 \label{sec:newton}
 
-Replacing the prior variance in equation~(\ref{eq:tweedie-step}) by the inverse curvature of the target gives a Newton step \cite{NocedalWright2006}. This step estimates where a single update of the model would land, a different quantity from the full-height map. It is unstable where the curvature vanishes or is negative and is damped there (Section~\ref{sec:methods}). Three coefficients thus serve three purposes: the score map gives the direction of model change, the Stein map the height of a feature, and the Newton map the size of an update.
+Replacing the prior variance in equation~(\ref{eq:tweedie-step}) by the inverse curvature of $-\log L$ with respect to $E_C$ gives a Newton step \cite{NocedalWright2006}, the update of the model amplitude that a single iteration of refinement would make. The curvature can vanish or turn negative for weak reflections, and the step is damped there (Section~\ref{sec:methods}). Three coefficients follow from one likelihood: the score, $\partial\log L/\partial E_C$, gives the direction of model change and is the gradient map of refinement \cite{Agarwal1978}; equation~(\ref{eq:stein-map}) gives the height of a feature; the Newton step gives the size of an update.
 
 \subsection{Limits of the coefficients}
 \label{sec:limits}
-% Spike posterior at sqrt(Z_o): c reduces to m|F_o| - D|F_c|; French--Wilson is
-% the E_C = 0 member. Weak data: posterior collapses onto the prior and the
-% coefficient vanishes (noise is lost, signal is not gained).
+
+For a precisely measured reflection the posterior of $|E|$ is a spike at the observed amplitude, $c$ reduces to $m|E_o| - \sigma_A E_C$, and the coefficients of Section~\ref{sec:step} become those of \citeasnoun{Read1986}. Removing the model, $\sigma_A E_C = 0$, leaves the Wilson prior, and the posterior of $|E|$ becomes the French--Wilson estimate \cite{FrenchWilson1978}. French--Wilson-based coefficients thus combine a posterior computed without the model with phases and weights computed with it, and they agree with equation~(\ref{eq:stein-map}) when the measurement is precise.
+
+When the measurement error is large compared with the prior width, the posterior approaches the prior and $c$ approaches zero; the map loses noise without gaining signal. In the Gaussian limit the coefficient takes the variance-inflated form in which the measurement variance adds to the model-error variance \cite{PannuRead1996}. $R$ falls in the same regime, and dividing by it restores the height of features at the cost of amplifying the noise that remains. A resolution shell in which $R$ is close to zero carries no recoverable signal, and its coefficients are set to zero.
 
 \subsection{Estimating the Stein response}
 \label{sec:stein}
-% Estimation of R (the scale used in Section sec:stein-scale):
-% R = E[c Re Delta]/a; per-shell Monte Carlo from the prior and noise model.
-% Data-based forms of R (score, curvature) and their disagreement as an
-% information-matrix test of the prior and noise model. Appendix B.
+
+$R$ depends on the model, $\sigma_A$ and the noise model, and is estimated per resolution shell, separately for acentric and centric reflections. A simulation draws, for every reflection, a true structure factor from the $\sigma_A$ prior and an observation from the noise model of the target, and evaluates $c$ with the same quadrature as the likelihood; only $E_C$, $\sigma_A$, the measurement error and centricity enter. Two estimates come from the observed data. Because $c$ is the posterior mean of $\mathrm{Re}\,\Delta$, the tower property gives $R = \mathbb{E}[c^2]/a$; second-order Tweedie gives $R$ from the mean curvature of $\log L$ (Appendix~\ref{app:stein}). The three estimates agree when the prior and the noise model are right, and their disagreement, shell by shell, is an information-matrix test of both \cite{White1982}.
+
+\subsection{Prior: normalization, anisotropy and noise}
+\label{sec:aniso-theory}
+
+The prior rests on the normalization $\Sigma$ and on $\sigma_A$, and both can be made direction dependent. The normalization describes how the data fall off and divides observation and model alike; it carries an anisotropic Wilson B tensor \cite{Strong2006}. Attenuation of the true structure factors relative to the model is a property of the model and enters the prior only through $\sigma_A E_C$, where an anisotropic scale on $F_c$ and a direction-dependent $\sigma_A$ are degenerate. One of the two is fitted, in the latter case as $\sigma_A$ modulated by a traceless tensor. The prior variance is taken as a free per-shell parameter $\beta$ in place of $1 - \sigma_A^2$. Within a shell the mean normalized intensity is $\sigma_A^2 E_C^2 + \beta$, so $\sigma_A^2$ is a slope and $\beta$ an intercept; tying the intercept to the slope transfers any error in the normalization into $\sigma_A$. A free $\beta$ enters the likelihood as a reparameterization of $(\sigma_A, E_C)$ that preserves $\sigma_A E_C$, so equations~(\ref{eq:tweedie-step})--(\ref{eq:stein-map}) hold with $a = \beta$.
+
+Outliers in the measurements are handled by a Student-$t$ noise model in intensity, a scale mixture of normals \cite{Lange1989}. Its posterior carries a weight $w \approx (\nu + 1)/(\nu + r^2)$ for a standardized residual $r$, which reduces the coefficient of a discordant reflection. A wrong measurement and a genuinely missing feature both produce large residuals, so maps at finite $\nu$ are compared with the Gaussian limit $\nu \to \infty$. The nuisance parameters $\sigma_A$, $\beta$ and $\nu$ are estimated from free reflections, and the coefficients are averaged over their posterior (Section~\ref{sec:nuisance}).
 
 \subsection{Twinned data}
 \label{sec:twin-theory}
-% Pair likelihood of a merohedral twin, each mate with its own sigma_A prior;
-% Tweedie coefficient per mate; 2x2 Stein response per shell, whose difference
-% eigenvalue falls to zero as the twin fraction approaches 1/2. No detwinning
-% step. Incomplete pairs: unmeasured mate integrated as a nuisance.
-% Quadrature in polar amplitude coordinates: Appendix C.
 
-\subsection{Anisotropy and non-Gaussian noise}
-\label{sec:aniso-theory}
-% Anisotropic sigma_A (isotropic term plus L1 penalty on the eigenvalue
-% structure of the tensor, fitted on free reflections). Student-t intensity
-% noise and the robust weight (nu + 1)/(nu + r^2).
+For a merohedral twin with fraction $\alpha$, a reflection and its twin mate are observed together, and each observation is a mixture of the two intensities \cite{Yeates1997}. In normalized units, with $J$ the pair of true intensities, the observations are $W J$ plus noise, where $W$ has $1 - \alpha$ on the diagonal and $\alpha$ off it, scaled by the ratio of $\varepsilon\Sigma$ between the mates. Each mate keeps its own $\sigma_A$ prior, and the pair likelihood is a two-dimensional integral over the true amplitudes, evaluated by quadrature in polar amplitude coordinates (Appendix~\ref{app:twin}). Tweedie's formula applies to each mate as in equation~(\ref{eq:tweedie-step}), so the coefficients follow from the pair likelihood with no detwinning step.
+
+The Stein response becomes a $2\times2$ matrix per shell, $R_{jk} = \mathbb{E}[c_j\,\mathrm{Re}\,\Delta_k]/a_k$, symmetrized because the mates are exchangeable, and the scaled coefficients are $R^{-1}c$. Its eigenvalue along the sum of the two deviations barely depends on $\alpha$, and its eigenvalue along their difference falls to zero as $\alpha$ approaches one half: the data stop separating the mates. A floor on that eigenvalue keeps the inverse finite. When the mate is unmeasured, its intensity is integrated over its own prior, and the measured member is divided by its own diagonal response.
 
 %==============================================================================
 \section{Methods}
@@ -219,40 +224,76 @@ Replacing the prior variance in equation~(\ref{eq:tweedie-step}) by the inverse 
 
 \section{Newton steps for the amplitude least-squares target}
 \label{app:lsq}
-% Normal error in |F_o| with sd sigma, model exact: Q = (|F_o| - r)^2/(2 sigma^2),
-% r = |F_c|. Below with sigma^2 = 1/2 (the weight cancels in every step).
-% Real coordinates (radial, tangential): gradient -2(|F_o| - r) along the model
-% phase, zero across it; radial curvature 2, tangential curvature -2(|F_o| - r)/r.
-% Exact Newton: step (|F_o| - r) along the phase, lambda = 1.
-% Wirtinger form: dQ/dF* = -(|F_o| - r) e^{i phi}, d2Q/dF dF* = (2r - |F_o|)/(2r)
-% (one quarter of the trace of the real Hessian); the step
-% -(d2Q/dF dF*)^{-1} dQ/dF* gives lambda = 2r/(2r - |F_o|).
-% Verified numerically against finite-difference Hessians.
-% Remark: curvature along the phase direction vanishes at convergence; the
-% phase-averaged curvature gives lambda = 2 there, which is the prior average
-% of the projection in disguise.
-% Complex-plane projection: F = F_c + dF, |F| ~ |F_c| + Re(dF e^{-i phi_c}),
-% so |F| e^{i phi_c} - F_c ~ Re(dF e^{-i phi_c}) e^{i phi_c}
-%   = (1/2) dF + (1/2) dF^* e^{2 i phi_c}.
-% Acentric: dF circular complex normal, independent of phi_c -> second term has
-% random phase, zero correlation with dF; Stein response E[...]/E|dF|^2 = 1/2.
-% Centric: phases on one line, dF^* e^{2 i phi_c} = dF -> response 1.
 
-\section{Score of the marginal likelihood and Tweedie's formula}
+For one reflection with $r = |F_c|$, equation~(\ref{eq:lsq}) is $(|F_o| - r)^2/(2\sigma^2)$. In real coordinates along and across the model phase, the gradient is $-(|F_o| - r)/\sigma^2$ along the phase and zero across it. The curvature is $1/\sigma^2$ along the phase and $-(|F_o| - r)/(r\sigma^2)$ across it. The Newton step moves $r$ by $|F_o| - r$ along the phase, which is $\lambda = 1$ in equation~(\ref{eq:lsq-step}).
+
+The diagonal Hessian in the complex variable, $\partial^2 Q/\partial F_c\,\partial F_c^{*}$, is a quarter of the trace of the real Hessian and averages the two curvatures. The step it defines has
+\begin{equation}
+\lambda = \frac{2r}{2r - |F_o|},
+\label{eq:app-wirtinger}
+\end{equation}
+which is 2 at convergence, where the curvature across the phase vanishes. Both results were checked against finite-difference Hessians.
+
+For the projection of equation~(\ref{eq:complex-plane}), $|F_c + \Delta F| = r + \mathrm{Re}(\Delta F\,e^{-i\varphi_c}) + O(|\Delta F|^2/r)$, and
+\begin{equation}
+\mathrm{Re}(\Delta F\,e^{-i\varphi_c})\,e^{i\varphi_c} = \tfrac{1}{2}\Delta F + \tfrac{1}{2}\Delta F^{*}e^{2i\varphi_c}.
+\label{eq:app-projection}
+\end{equation}
+For a circular complex normal $\Delta F$ independent of $\varphi_c$, $\mathbb{E}[\Delta F^{*}e^{2i\varphi_c}\,\Delta F^{*}] = 0$, so the regression of the step on $\Delta F$ has slope $1/2$. For centric reflections $\Delta F = \delta\,e^{i\varphi_c}$ with real $\delta$, the two terms are equal, and the slope is 1.
+
+\section{Tweedie's formula for the $\sigma_A$ prior}
 \label{app:tweedie}
-% Fisher identity on the Rice and Woolfson priors; acentric and centric forms;
-% the four coefficients (difference, model, gradient, Newton).
+
+For an acentric reflection let $\mu = \sigma_A E_C e^{i\varphi_c}$ be the prior mean and $N(E;\mu,a) = (\pi a)^{-1}\exp(-|E - \mu|^2/a)$ the prior. The marginal likelihood is $L(\mu) = \int p(y \mid |E|)\,N(E;\mu,a)\,d^2E$ for an observation $y$. With the Wirtinger derivative,
+\begin{equation}
+\frac{\partial N}{\partial \mu^{*}} = \frac{E - \mu}{a}\,N,
+\label{eq:app-dN}
+\end{equation}
+and differentiating under the integral gives
+\begin{equation}
+\mathbb{E}[E - \mu \mid y] = a\,\frac{\partial \log L}{\partial \mu^{*}}.
+\label{eq:app-tweedie}
+\end{equation}
+The likelihood depends on $|E|$ only and the prior is circular about $\mu$, so $L$ depends on $\mu$ only through $|\mu| = \sigma_A E_C$ and
+\begin{equation}
+\frac{\partial \log L}{\partial \mu^{*}} = \frac{e^{i\varphi_c}}{2\sigma_A}\,\frac{\partial \log L}{\partial E_C}.
+\label{eq:app-chain}
+\end{equation}
+Combining the two gives equation~(\ref{eq:tweedie-step}). For a centric reflection the prior is a real normal density of variance $a$ along the line of allowed phases, the factor $1/2$ is absent, and $c = (a/\sigma_A)\,\partial \log L/\partial E_C$.
+
+Integrating the phase out of the prior gives the Rice density for acentric and the Woolfson density for centric reflections, and the score takes the closed form
+\begin{equation}
+\frac{\partial \log L}{\partial E_C} = \frac{2\sigma_A}{a}\bigl(\langle E\,m(E)\rangle - \sigma_A E_C\bigr)
+\label{eq:app-score}
+\end{equation}
+for acentric reflections, with $m(E) = I_1(2\sigma_A E_C E/a)/I_0(2\sigma_A E_C E/a)$ and $\langle\cdot\rangle$ the posterior mean over $|E|$. For centric reflections the factor is $\sigma_A/a$ and $m(E) = \tanh(\sigma_A E_C E/a)$. In both cases $c = \langle E\,m(E)\rangle - \sigma_A E_C$: the posterior mean of the component of $E$ along the model phase, less the model contribution. Evaluated on the quadrature nodes of the likelihood, this closed form agrees with automatic differentiation of $\log L$ to machine precision.
 
 \section{Stein response}
 \label{app:stein}
-% Stein's lemma for a complex Gaussian prior; reduction to the model-phase
-% component; limits; tower-property and second-order Tweedie forms;
-% per-shell Monte Carlo estimate; Gauss--Markov variant.
+
+Let $\Delta = (E - \mu)\,e^{-i\varphi_c}$. For acentric reflections $\mathrm{Re}\,\Delta$ and $\mathrm{Im}\,\Delta$ are independent normal variables of variance $a/2$ under the prior. The coefficient depends on $|E|$, which is even in $\mathrm{Im}\,\Delta$, so $\mathbb{E}[c\,\mathrm{Im}\,\Delta] = 0$ and the complex regression of $c$ on $\Delta$ reduces to
+\begin{equation}
+R = \frac{\mathbb{E}[c\,\bar{\Delta}]}{\mathbb{E}|\Delta|^2} = \frac{\mathbb{E}[c\,\mathrm{Re}\,\Delta]}{a}.
+\label{eq:app-R}
+\end{equation}
+Stein's lemma, $\mathbb{E}[g(X)X] = s^2\,\mathbb{E}[g'(X)]$ for $X$ normal with mean zero and variance $s^2$ \cite{Stein1981}, gives $R = \tfrac{1}{2}\,\mathbb{E}[\partial c/\partial\,\mathrm{Re}\,\Delta]$. Without noise and model error $c = \mathrm{Re}\,\Delta$ to first order and $R = 1/2$. For centric reflections $\Delta$ is real with variance $a$, $R = \mathbb{E}[\partial c/\partial \Delta]$, and the limit is 1.
+
+Two estimates use the observed data alone. Because $c = \mathbb{E}[\mathrm{Re}\,\Delta \mid y]$, the tower property gives
+\begin{equation}
+R_{\mathrm{score}} = \frac{\mathbb{E}[c^2]}{a}.
+\label{eq:app-Rscore}
+\end{equation}
+Second-order Tweedie gives the posterior variance along the model phase as $a/2 - (a/2)^2\kappa_\mu$, with $\kappa_\mu$ the curvature of $-\log L$ with respect to $|\mu|$. Since $\mathbb{E}[c^2] = a/2 - \mathbb{E}[\mathrm{Var}(\mathrm{Re}\,\Delta \mid y)]$ and $\kappa_\mu = \kappa_E/\sigma_A^2$ for the curvature $\kappa_E$ with respect to $E_C$,
+\begin{equation}
+R_{\mathrm{curv}} = \frac{a\,\mathbb{E}[\kappa_E]}{4\sigma_A^2}
+\label{eq:app-Rcurv}
+\end{equation}
+for acentric reflections and $a\,\mathbb{E}[\kappa_E]/\sigma_A^2$ for centric ones. $R_{\mathrm{score}}$ is proportional to the mean squared score and $R_{\mathrm{curv}}$ to the mean curvature, so their equality is the information-matrix equality, and a persistent gap in a shell signals a misspecified prior or noise model \cite{White1982}.
 
 \section{Twin-pair quadrature}
 \label{app:twin}
-% Polar amplitude coordinates, cancellation of the centric singularity,
-% Gaussian in u at fixed angle, Gauss--Legendre windows, accuracy vs brute force.
+
+With true amplitudes $A_1 = \rho\cos t$ and $A_2 = \rho\sin t$ and $u = \rho^2$, the area element in the intensities is $dJ_1\,dJ_2 = 2\sqrt{J_1 J_2}\,du\,dt$. The factor $\sqrt{J_1 J_2}$ cancels the $1/\sqrt{J}$ singularity of the centric prior, so the integrand is bounded on $t \in [0, \pi/2]$. At fixed $t$ the forward model is linear in $u$ and the likelihood in $u$ is an exact normal density, whose window carries Gauss--Legendre nodes; the window in $t$ follows from a profile scan and carries its own nodes. Weak data or a twin fraction near one half open the window to the whole arc. Against a dense trapezoidal rule over pairs spanning twin fractions from 0 to 0.5, $I/\sigma$ from 0.3 to 30, both centricities and correlated errors, the log-likelihood agrees to $2\times10^{-5}$ and the coefficients to $3\times10^{-6}$.
 
 \section{Cross-fitted nuisance posterior}
 \label{app:nuisance}
