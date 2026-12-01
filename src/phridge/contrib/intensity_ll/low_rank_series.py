@@ -191,6 +191,7 @@ class Explicit:
     q: np.ndarray
     g_re: np.ndarray | None = None      # B-weighted model term dF_c/dgamma (B_j -> B_j (1 + gamma)), same frame
     g_im: np.ndarray | None = None
+    fit_alpha: bool = True              # alpha (model multiple) is near-degenerate with D per shell; False fixes it at 0
 
     def g(self, h):
         if self.g_re is None:
@@ -433,7 +434,10 @@ def _nuisance_update(z, T, A, nu, ex: Explicit, cells: Cells, n_shell: int, max_
                 10.0 * p["ba"], gam)
 
     m = len(x)
-    opt = torch.optim.LBFGS(list(p.values()), max_iter=max_iter, line_search_fn="strong_wolfe")
+    if not ex.fit_alpha:
+        p["alpha"] = torch.zeros_like(p["alpha"])          # fixed, not optimised
+    opt = torch.optim.LBFGS([v for v in p.values() if v.requires_grad], max_iter=max_iter,
+                            line_search_fn="strong_wolfe")
 
     def closure():
         opt.zero_grad()
@@ -650,7 +654,7 @@ def free_crystal_loglik(fit: SeriesFit, Zo_n: np.ndarray, sZ_n: np.ndarray, obs_
         D, b = torch.exp(logD[sh]), torch.exp(logb[sh])
         ure = torch.zeros_like(m)
         uim = torch.zeros_like(m)
-        if ex is not None:
+        if ex is not None and state["explicit"]:
             ec, mre, mim, s2_, q, kbar, gre, gim = data[5:]
             alpha, lk, lb, ba, gam = params[3:]
             D = D * torch.exp(-2.5 * ba * q)
@@ -674,25 +678,56 @@ def free_crystal_loglik(fit: SeriesFit, Zo_n: np.ndarray, sZ_n: np.ndarray, obs_
     if ex is not None:
         k0 = float(np.clip(np.median(fit.nu["ksol"]) / 0.8, 1e-3, 1 - 1e-3))
         b0 = float(np.clip((np.median(fit.nu["bsol"]) - 5.0) / 195.0, 1e-3, 1 - 1e-3))
-        params += [torch.zeros((), dtype=torch.float64, requires_grad=True),
+        params += [torch.zeros((), dtype=torch.float64, requires_grad=ex.fit_alpha),
                    torch.tensor(np.log(k0 / (1 - k0)), dtype=torch.float64, requires_grad=True),
                    torch.tensor(np.log(b0 / (1 - b0)), dtype=torch.float64, requires_grad=True),
                    torch.zeros((), dtype=torch.float64, requires_grad=True),
                    torch.zeros((), dtype=torch.float64, requires_grad=True)]
     dfit, deval = rows(fit_rows), rows(eval_rows)
-    opt = torch.optim.LBFGS([p for p in params if p.numel()], max_iter=max_iter, line_search_fn="strong_wolfe")
 
-    def closure():
-        opt.zero_grad()
-        loss = -pred(params, dfit).mean()
-        loss.backward()
-        return loss
+    def run(free_params, rounds=2):
+        for _ in range(rounds):
+            opt = torch.optim.LBFGS(free_params, max_iter=max_iter, line_search_fn="strong_wolfe")
 
-    opt.step(closure)
+            def closure():
+                opt.zero_grad()
+                loss = -pred(params, dfit).mean()
+                loss.backward()
+                return loss
+
+            opt.step(closure)
+        with torch.no_grad():
+            return float(pred(params, dfit).mean())
+
+    # stage A: crystal scale, noise and series coefficients, explicit terms off
+    state = {"explicit": False}
+    base = [p_ for p_ in params[:3] if p_.numel()]
+    fit_a = run(base)
+    stages = {"A": fit_a}
+    chosen = "A"
+    if ex is not None:
+        snap = [p_.detach().clone() for p_ in params]
+        with torch.no_grad():
+            ev_a = float(pred(params, deval).mean())
+        # stage B: explicit terms on, warm start from stage A
+        state["explicit"] = True
+        fit_b = run(base + [p_ for p_ in params[3:] if p_.requires_grad])
+        stages["B"] = fit_b
+        with torch.no_grad():
+            ev_b = float(pred(params, deval).mean())
+        stages.update({"A_eval": ev_a, "B_eval": ev_b})
+        if fit_b >= fit_a:
+            chosen = "B"
+        else:
+            with torch.no_grad():
+                for p_, v in zip(params, snap):
+                    p_.copy_(v)
+            state["explicit"] = False
     with torch.no_grad():
         ev = pred(params, deval)
         tr = pred(params, dfit)
     return {"eval_mean": float(ev.mean()), "fit_mean": float(tr.mean()), "n_eval": int(len(deval[0])),
+            "stages": stages, "chosen": chosen,
             "a": a.detach().numpy().tolist(), "D": torch.exp(logD).detach().numpy().tolist(),
             "beta": torch.exp(logb).detach().numpy().tolist(),
             "explicit": ({"alpha": float(params[3]), "ksol": float(0.8 * torch.sigmoid(params[4])),

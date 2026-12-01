@@ -75,7 +75,7 @@ def _explicit(M, ids, cols=None):
     sc = M["s_cart"]
     g = _b_weighted(M) * np.conj(ph) / root
     ex = Explicit(M["ec"], m.real, m.imag, np.sum(sc**2, 1), sc[:, 0] ** 2 + sc[:, 1] ** 2 - 2 * sc[:, 2] ** 2,
-                  g.real, g.imag)
+                  g.real, g.imag, fit_alpha=False)
     st1 = {d: np.load(OUT / "stage1" / f"{d}.npz") for d in ids}
     cols = np.arange(len(ids)) if cols is None else cols
     rho0 = np.full((int(M["shell"].max()) + 1, len(cols)), 0.97)
@@ -139,7 +139,7 @@ def final(ids, K, free, explicit=False):
     print(f"fit {time.time() - t0:.0f}s", flush=True)
     tw, st = tweedie_stein(fit, M["Zo"], M["sZ"], M["obs"], M["cen"], M["shell"])
     scale = np.sqrt(M["eps"] * M["Sig"])
-    sfx = "_expl" if explicit else ("_free" if free else "")
+    sfx = "_expl2" if explicit else ("_free" if free else "")
     SOUT.mkdir(parents=True, exist_ok=True)
     extra = {f"nu_{k}": v for k, v in fit.nu.items()} if fit.nu is not None else {}
     np.savez_compressed(SOUT / f"series_K{K}{sfx}.npz", hkl=M["hkl"], d=M["dref"], shell=M["shell"], cen=M["cen"],
@@ -196,7 +196,7 @@ def free_crystals(ids, Ks, n_folds, free, explicit=False):
     perm = np.random.default_rng(7).permutation(nc)
     folds = np.array_split(perm, n_folds)
     half = np.random.default_rng(8).random(len(M["ec"])) < 0.5
-    path = SOUT / f"free_crystal{'_expl' if explicit else ('_free' if free else '')}.json"
+    path = SOUT / f"free_crystal{'_expl2' if explicit else ('_free' if free else '')}.json"
     res = json.loads(path.read_text()) if path.exists() else {}
     for fi, held in enumerate(folds):
         keep = np.setdiff1d(np.arange(nc), held)
@@ -222,6 +222,8 @@ def free_crystals(ids, Ks, n_folds, free, explicit=False):
                         vals.append(q)
                     r["series" if use else "mean_only"] = {
                         "eval_mean": float(np.mean([v["eval_mean"] for v in vals])),
+                        "fit_mean": float(np.mean([v["fit_mean"] for v in vals])),
+                        "stages": [v["stages"] for v in vals], "chosen": [v["chosen"] for v in vals],
                         "n_eval": int(sum(v["n_eval"] for v in vals)),
                         "a": [v["a"] for v in vals]}
                 out[ids[n]] = r

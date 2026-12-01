@@ -339,3 +339,24 @@ The gain of the third arm over the first, $S_n^{(K)} - S_n^{(0)}$, measures how 
 - $K = 3$ minus $K = 0$: median $+0.204$ per observation, 31 of 34 crystals improve, 85k nats in total. The per-crystal gains correlate with those of the plain model ($r = 0.93$).
 - Each crystal's coefficients from its two halves agree to an rms of 0.022, against a coefficient rms of 0.20.
 - On free crystals the explicit model scores below the plain model: median $-0.047$ per observation at $K = 0$ and $-0.061$ at $K = 3$.
+
+**Why the explicit model predicts free crystals worse.** The diagnosis comes from fold 0, $K = 0$ and $K = 3$, with $\alpha_n$ fixed at 0.
+
+- Fitting the free crystal in stages (first $D$, $\beta$ and $\mathbf a_n$, then the explicit terms from there) shows that its own explicit terms gain only about $+0.01$ per observation. The shortfall is already present before they are switched on.
+- Fixing $\alpha_n = 0$ brings the scales back to $0.97 \le D_{n,s} \le 1.03$, but the shortfall remains ($-0.12$ at $K = 0$).
+- The common mean from the explicit training fit differs from the plain one by an rms of about $0.02$ per shell. For comparison, $\beta^{1/2} \approx 0.03$. The shell means differ by less than $0.008$, so the shift is reflection-specific.
+- Scoring free crystals with the mean and covariance taken from either fit, in all four combinations, at $K = 0$:
+
+| Crystal | $z$ plain, $\boldsymbol\Sigma$ plain | $z$ explicit, $\boldsymbol\Sigma$ explicit | $z$ explicit, $\boldsymbol\Sigma$ plain | $z$ plain, $\boldsymbol\Sigma$ explicit |
+|---|---|---|---|---|
+| P0111 | 1.626 | 1.628 | 1.496 | 1.602 |
+| P0078 | 2.224 | 2.055 | 1.785 | 2.168 |
+| P0087 | 1.879 | 1.745 | 1.558 | 1.847 |
+| P0072 | 1.889 | 1.757 | 1.550 | 1.852 |
+| P0080 | 1.755 | 1.651 | 1.455 | 1.725 |
+
+The explicit fit's common mean is the worse centre for an unseen crystal. Its wider posterior covariance only partly compensates.
+
+One mechanism is consistent with this. The likelihood depends on $|x_{nh} + u_{nh}|$. Offsets that average to zero over crystals still raise the average amplitude, for example $|z + iv| \approx z + v^2/(2z)$ for an out-of-phase deviation $v$. So $z$ adjusts reflection by reflection to the training crystals' particular offsets, and that adjustment does not carry over to a new crystal. In-sample, the explicit terms (without $\alpha_n$) add only 3.7k nats.
+
+**Decision.** The common mean, the series and the maps are taken from the plain model with free $D_{n,s}$ and $\beta_{n,s}$. The fitted nuisance parameters serve as covariates for reading the series terms. The series result holds under both models: on free crystals, $K = 3$ beats $K = 0$ by a median of $+0.20$ per observation either way.
