@@ -56,13 +56,46 @@ Here we derive map coefficients in this way from the likelihood used in refineme
 \section{Theory}
 \label{sec:theory}
 
+The theory works with structure factors in normalized units, and the symbols below are used throughout. Reflections are indexed by $\mathbf h$, and the index is dropped where no confusion arises.
+
+\medskip
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Symbol & Meaning \\
+\midrule
+$F$, $F_c = |F_c|\,e^{i\varphi_c}$ & true and model structure factor; $\varphi_c$ the model phase \\
+$|F_o|$ & observed amplitude, where one is available \\
+$\Sigma$, $\varepsilon$ & expected intensity in a resolution shell; symmetry enhancement factor \\
+$E$, $|E_o|$ & true structure factor and observed amplitude in normalized units, $F/\sqrt{\varepsilon\Sigma}$ \\
+$E_C$ & model amplitude normalized by its own expected intensity \\
+$\sigma_A$, $D$ & model-quality parameter; $D|F_c| = \sqrt{\varepsilon\Sigma}\,\sigma_A E_C$ \\
+$\mu = \sigma_A E_C\,e^{i\varphi_c}$ & mean of the true $E$ given the model \\
+$a$ & variance of the true $E$ given the model, classically $1 - \sigma_A^2$ \\
+$\Delta F = F - DF_c$ & model error in structure-factor units \\
+$\delta = (E - \mu)\,e^{-i\varphi_c}$ & model error in normalized units, in the frame of the model phase \\
+$m$, $X$ & figure of merit and its argument \\
+$L$ & marginal likelihood of an observation given the model \\
+$c$ & posterior mean of $\mathrm{Re}\,\delta$, the Tweedie coefficient \\
+$\gamma$ & response: regression slope of $c$ on the true deviation \\
+$\mathcal{I}_\mu$, $\kappa$ & Fisher information and observed curvature of $-\log L$ with respect to $|\mu|$ \\
+$\nu$ & degrees of freedom of the Student-$t$ noise model \\
+$\alpha$, $w$, $J$ & twin fraction; ratio of normalizations of twin mates; their true intensities \\
+$V$, $S$, $M$ & prior variances, score and symmetrized response of a twin pair \\
+\bottomrule
+\end{tabular}
+\end{center}
+\medskip
+
+Acentric and centric reflections differ in the distribution of the true $E$ given the model: circular complex normal for acentric, real normal along the line of allowed phases for centric reflections. Results are stated for acentric reflections, with the centric form given alongside.
+
 \subsection{Map coefficients as a posterior-mean step from the model}
 \label{sec:step}
 
 \subsubsection{Read's coefficients}
 \label{sec:read}
 
-Map coefficients from a partial model need a statistical description of how the true structure factor relates to the model. Normalized structure factors are used throughout. With $\Sigma$ the expected intensity in a resolution shell and $\varepsilon$ the symmetry enhancement factor, $\sqrt{\varepsilon\Sigma}$ converts a normalized structure factor $E$ to structure-factor units. $|E_o|$ is the normalized observed amplitude, and $E_C$ the model amplitude normalized by its own expected intensity. Following \citeasnoun{Read1986}, who built on \citeasnoun{Luzzati1952,Luzzati1953} and \citeasnoun{Srinivasan1966}, the true $E$ given the model is complex normal with mean $\mu = \sigma_A E_C e^{i\varphi_c}$ and variance $a = 1 - \sigma_A^2$,
+Map coefficients from a partial model need a statistical description of how the true structure factor relates to the model. Following \citeasnoun{Read1986}, who built on \citeasnoun{Luzzati1952,Luzzati1953} and \citeasnoun{Srinivasan1966}, the true $E$ given the model is complex normal with mean $\mu = \sigma_A E_C e^{i\varphi_c}$ and variance $a = 1 - \sigma_A^2$,
 \begin{equation}
 p(E \mid E_C) = \frac{1}{\pi a}\exp\!\left(-\frac{|E - \mu|^2}{a}\right),
 \label{eq:sigmaa-prior}
