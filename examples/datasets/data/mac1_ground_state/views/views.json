@@ -1,0 +1,128 @@
+{
+ "n_reflections": 10635,
+ "components": [
+  {
+   "component": 1,
+   "cc_coef_with_gs_diff": 0.07,
+   "cc_coef_with_model": -0.544,
+   "cc_map_with_gs_diff": 0.074,
+   "cc_map_with_model": -0.274,
+   "mean_at_atoms_sigma": -0.609,
+   "rms_at_atoms_sigma": 1.026,
+   "top_residues": [
+    "A81:2.08",
+    "B96:1.77",
+    "A50:1.64",
+    "A45:1.64",
+    "A78:1.59",
+    "A22:1.57",
+    "A115:1.56",
+    "B105:1.53"
+   ]
+  },
+  {
+   "component": 2,
+   "cc_coef_with_gs_diff": 0.118,
+   "cc_coef_with_model": -0.058,
+   "cc_map_with_gs_diff": 0.12,
+   "cc_map_with_model": -0.031,
+   "mean_at_atoms_sigma": -0.052,
+   "rms_at_atoms_sigma": 0.821,
+   "top_residues": [
+    "B133:1.82",
+    "B99:1.78",
+    "B105:1.71",
+    "A103:1.68",
+    "B104:1.65",
+    "A156:1.40",
+    "B32:1.37",
+    "A107:1.31"
+   ]
+  },
+  {
+   "component": 3,
+   "cc_coef_with_gs_diff": 0.079,
+   "cc_coef_with_model": -0.123,
+   "cc_map_with_gs_diff": 0.079,
+   "cc_map_with_model": -0.056,
+   "mean_at_atoms_sigma": -0.293,
+   "rms_at_atoms_sigma": 0.988,
+   "top_residues": [
+    "A3:3.56",
+    "B133:2.84",
+    "B99:2.57",
+    "B100:2.50",
+    "B130:2.49",
+    "B104:2.24",
+    "B129:2.11",
+    "B132:2.02"
+   ]
+  },
+  {
+   "component": 4,
+   "cc_coef_with_gs_diff": -0.088,
+   "cc_coef_with_model": -0.058,
+   "cc_map_with_gs_diff": -0.092,
+   "cc_map_with_model": -0.034,
+   "mean_at_atoms_sigma": -0.063,
+   "rms_at_atoms_sigma": 0.894,
+   "top_residues": [
+    "A3:2.00",
+    "B141:1.72",
+    "A4:1.58",
+    "B10:1.48",
+    "B105:1.47",
+    "B114:1.45",
+    "A50:1.43",
+    "A81:1.42"
+   ]
+  }
+ ],
+ "common_mode_cc_lowpass_map_with_model": -0.261,
+ "common_mode_cc_lowpass_map_with_gs_diff": 0.091,
+ "loading_correlations_with_stage1": {
+  "k (overall scale)": [
+   -0.08,
+   0.09,
+   -0.31,
+   0.6
+  ],
+  "anisotropy spread (\u00c5\u00b2)": [
+   -0.02,
+   0.72,
+   -0.37,
+   0.17
+  ],
+  "k_sol": [
+   -0.23,
+   0.42,
+   -0.73,
+   -0.22
+  ],
+  "\u03c3A, last shell": [
+   0.21,
+   -0.82,
+   0.34,
+   0.24
+  ],
+  "noise variance \u03c8": [
+   -0.11,
+   -0.19,
+   0.43,
+   -0.06
+  ],
+  "component-1 loading": [
+   1.0,
+   0.27,
+   0.44,
+   0.08
+  ]
+ },
+ "pca_variance_fraction": [
+  0.472,
+  0.228,
+  0.115,
+  0.051,
+  0.039
+ ]
+}
