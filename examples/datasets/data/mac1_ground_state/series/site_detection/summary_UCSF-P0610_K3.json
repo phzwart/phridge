@@ -1,0 +1,143 @@
+{
+ "n_null": 34,
+ "n_planted": 12,
+ "hit": "UCSF-P0610",
+ "mismatch": {
+  "shift_A": 0.4,
+  "dB": 15.0
+ },
+ "known": {
+  "null_LR_median": 0.0,
+  "null_LR_q95": 6.15,
+  "null_LR_max": 7.07,
+  "null_q_hat_median": 0.0,
+  "null_n_LR_above_3.84": 5,
+  "planted_q0.1": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 1748.6,
+   "LR_min": 1116.0,
+   "q_hat_median": 0.1,
+   "q_hat_range": [
+    0.1,
+    0.1
+   ]
+  },
+  "planted_q0.2": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 3861.5,
+   "LR_min": 2317.4,
+   "q_hat_median": 0.2,
+   "q_hat_range": [
+    0.2,
+    0.2
+   ]
+  },
+  "planted_q0.3": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 5661.4,
+   "LR_min": 3462.9,
+   "q_hat_median": 0.3,
+   "q_hat_range": [
+    0.3,
+    0.3
+   ]
+  },
+  "mismatched_q0.1": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 1274.5,
+   "LR_min": 906.1,
+   "q_hat_median": 0.1,
+   "q_hat_range": [
+    0.07,
+    0.1
+   ]
+  },
+  "mismatched_q0.2": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 2664.9,
+   "LR_min": 1760.7,
+   "q_hat_median": 0.16,
+   "q_hat_range": [
+    0.16,
+    0.16
+   ]
+  },
+  "mismatched_q0.3": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 3812.9,
+   "LR_min": 2512.6,
+   "q_hat_median": 0.25,
+   "q_hat_range": [
+    0.25,
+    0.25
+   ]
+  }
+ },
+ "displacement": {
+  "null_LR_median": 0.0,
+  "null_LR_q95": 4.51,
+  "null_LR_max": 8.7,
+  "null_q_hat_median": 0.0,
+  "null_n_LR_above_3.84": 3,
+  "planted_q0.1": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 171.7,
+   "LR_min": 96.7,
+   "q_hat_median": 0.07,
+   "q_hat_range": [
+    0.07,
+    0.1
+   ]
+  },
+  "planted_q0.2": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 368.9,
+   "LR_min": 193.5,
+   "q_hat_median": 0.13,
+   "q_hat_range": [
+    0.13,
+    0.16
+   ]
+  },
+  "planted_q0.3": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 558.1,
+   "LR_min": 300.0,
+   "q_hat_median": 0.2,
+   "q_hat_range": [
+    0.2,
+    0.2
+   ]
+  },
+  "mismatched_q0.1": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 325.9,
+   "LR_min": 165.7,
+   "q_hat_median": 0.1,
+   "q_hat_range": [
+    0.1,
+    0.13
+   ]
+  },
+  "mismatched_q0.2": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 838.1,
+   "LR_min": 388.1,
+   "q_hat_median": 0.2,
+   "q_hat_range": [
+    0.2,
+    0.25
+   ]
+  },
+  "mismatched_q0.3": {
+   "power_vs_null_max": 1.0,
+   "LR_median": 1402.6,
+   "LR_min": 653.5,
+   "q_hat_median": 0.3,
+   "q_hat_range": [
+    0.25,
+    0.3
+   ]
+  }
+ }
+}

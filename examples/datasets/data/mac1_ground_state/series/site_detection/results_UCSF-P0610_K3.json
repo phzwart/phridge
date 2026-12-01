@@ -1,0 +1,1256 @@
+{
+ "UCSF-P0111": {
+  "fold": 0,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1116.041,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 96.734,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2317.39,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 193.492,
+     "q_hat": 0.16
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 3462.936,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 300.027,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 906.147,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 165.651,
+     "q_hat": 0.13
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 1760.674,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 388.103,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 2512.579,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 653.537,
+     "q_hat": 0.3
+    }
+   }
+  }
+ },
+ "UCSF-P0078": {
+  "fold": 0,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 2006.033,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 187.027,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 4343.47,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 441.319,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 6253.136,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 661.452,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1415.703,
+     "q_hat": 0.07
+    },
+    "displacement": {
+     "LR": 377.123,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2946.161,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 1000.741,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 4202.418,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1628.157,
+     "q_hat": 0.25
+    }
+   }
+  }
+ },
+ "UCSF-P0087": {
+  "fold": 0,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 2.748,
+    "q_hat": 0.01
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0072": {
+  "fold": 0,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 1.667,
+    "q_hat": 0.01
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0080": {
+  "fold": 0,
+  "null": {
+   "known": {
+    "LR": 7.074,
+    "q_hat": 0.005
+   },
+   "displacement": {
+    "LR": 0.263,
+    "q_hat": 0.005
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0077": {
+  "fold": 0,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0097": {
+  "fold": 1,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 2.895,
+    "q_hat": 0.01
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1596.057,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 193.98,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 3297.739,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 362.606,
+     "q_hat": 0.16
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 4874.56,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 535.728,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1222.219,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 334.454,
+     "q_hat": 0.13
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2361.19,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 735.346,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 3359.32,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1191.528,
+     "q_hat": 0.3
+    }
+   }
+  }
+ },
+ "UCSF-P0084": {
+  "fold": 1,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 2067.467,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 175.388,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 4278.88,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 400.487,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 6092.714,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 603.132,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1496.323,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 354.797,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2968.349,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 915.709,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 4155.707,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1491.341,
+     "q_hat": 0.25
+    }
+   }
+  }
+ },
+ "UCSF-P0091": {
+  "fold": 1,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0071": {
+  "fold": 1,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0088": {
+  "fold": 1,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0110": {
+  "fold": 1,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0083": {
+  "fold": 2,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1634.83,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 180.614,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 3625.982,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 399.674,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 5446.623,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 603.236,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1170.582,
+     "q_hat": 0.07
+    },
+    "displacement": {
+     "LR": 340.219,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2449.227,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 865.574,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 3613.528,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1421.635,
+     "q_hat": 0.3
+    }
+   }
+  }
+ },
+ "UCSF-P0101": {
+  "fold": 2,
+  "null": {
+   "known": {
+    "LR": 2.033,
+    "q_hat": 0.005
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1186.052,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 108.824,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2474.287,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 233.175,
+     "q_hat": 0.16
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 3685.269,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 356.852,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 953.766,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 185.388,
+     "q_hat": 0.13
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 1861.476,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 454.144,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 2645.654,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 759.697,
+     "q_hat": 0.3
+    }
+   }
+  }
+ },
+ "UCSF-P0099": {
+  "fold": 2,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0067": {
+  "fold": 2,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0107": {
+  "fold": 2,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.137,
+    "q_hat": 0.005
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0102": {
+  "fold": 2,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.738,
+    "q_hat": 0.005
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0076": {
+  "fold": 3,
+  "null": {
+   "known": {
+    "LR": 6.468,
+    "q_hat": 0.005
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1889.73,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 156.266,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 4079.507,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 375.291,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 5876.123,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 572.04,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1352.122,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 317.271,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2804.98,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 850.406,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 3973.178,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1405.261,
+     "q_hat": 0.25
+    }
+   }
+  }
+ },
+ "UCSF-P0075": {
+  "fold": 3,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 3.892,
+    "q_hat": 0.01
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 2069.521,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 253.313,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 4567.919,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 550.832,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 6504.889,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 787.59,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1417.598,
+     "q_hat": 0.07
+    },
+    "displacement": {
+     "LR": 477.445,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 3061.517,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 1193.751,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 4375.73,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1856.482,
+     "q_hat": 0.3
+    }
+   }
+  }
+ },
+ "UCSF-P0068": {
+  "fold": 3,
+  "null": {
+   "known": {
+    "LR": 5.269,
+    "q_hat": 0.005
+   },
+   "displacement": {
+    "LR": 1.144,
+    "q_hat": 0.005
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0085": {
+  "fold": 3,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 1.769,
+    "q_hat": 0.01
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0074": {
+  "fold": 3,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0086": {
+  "fold": 3,
+  "null": {
+   "known": {
+    "LR": 0.093,
+    "q_hat": 0.005
+   },
+   "displacement": {
+    "LR": 1.021,
+    "q_hat": 0.005
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0098": {
+  "fold": 4,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1716.926,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 133.667,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 4034.516,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 348.748,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 5934.274,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 544.241,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1194.027,
+     "q_hat": 0.07
+    },
+    "displacement": {
+     "LR": 291.914,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2741.712,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 825.721,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 3991.513,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1399.864,
+     "q_hat": 0.25
+    }
+   }
+  }
+ },
+ "UCSF-P0092": {
+  "fold": 4,
+  "null": {
+   "known": {
+    "LR": 5.984,
+    "q_hat": 0.005
+   },
+   "displacement": {
+    "LR": 5.654,
+    "q_hat": 0.02
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1323.728,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 168.624,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2757.397,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 316.988,
+     "q_hat": 0.16
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 4089.398,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 455.193,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1050.547,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 273.526,
+     "q_hat": 0.13
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2039.818,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 593.906,
+     "q_hat": 0.25
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 2900.657,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 956.977,
+     "q_hat": 0.3
+    }
+   }
+  }
+ },
+ "UCSF-P0100": {
+  "fold": 4,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0073": {
+  "fold": 4,
+  "null": {
+   "known": {
+    "LR": 4.246,
+    "q_hat": 0.005
+   },
+   "displacement": {
+    "LR": 1.155,
+    "q_hat": 0.005
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0113": {
+  "fold": 4,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0108": {
+  "fold": 5,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 2051.767,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 174.713,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 4217.185,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 390.553,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 6018.422,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 589.974,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1499.484,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 342.156,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2960.996,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 878.47,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 4136.747,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1434.883,
+     "q_hat": 0.3
+    }
+   }
+  }
+ },
+ "UCSF-P0070": {
+  "fold": 5,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {
+   "0.1": {
+    "known": {
+     "LR": 1780.182,
+     "q_hat": 0.1
+    },
+    "displacement": {
+     "LR": 143.514,
+     "q_hat": 0.07
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 3688.579,
+     "q_hat": 0.2
+    },
+    "displacement": {
+     "LR": 318.522,
+     "q_hat": 0.13
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 5373.739,
+     "q_hat": 0.3
+    },
+    "displacement": {
+     "LR": 492.795,
+     "q_hat": 0.2
+    }
+   }
+  },
+  "mismatched": {
+   "0.1": {
+    "known": {
+     "LR": 1326.736,
+     "q_hat": 0.07
+    },
+    "displacement": {
+     "LR": 288.966,
+     "q_hat": 0.1
+    }
+   },
+   "0.2": {
+    "known": {
+     "LR": 2588.139,
+     "q_hat": 0.16
+    },
+    "displacement": {
+     "LR": 724.409,
+     "q_hat": 0.2
+    }
+   },
+   "0.3": {
+    "known": {
+     "LR": 3652.654,
+     "q_hat": 0.25
+    },
+    "displacement": {
+     "LR": 1213.631,
+     "q_hat": 0.25
+    }
+   }
+  }
+ },
+ "UCSF-P0103": {
+  "fold": 5,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0096": {
+  "fold": 5,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 8.7,
+    "q_hat": 0.02
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ },
+ "UCSF-P0079": {
+  "fold": 5,
+  "null": {
+   "known": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   },
+   "displacement": {
+    "LR": 0.0,
+    "q_hat": 0.0
+   }
+  },
+  "planted": {},
+  "mismatched": {}
+ }
+}

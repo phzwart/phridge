@@ -360,3 +360,50 @@ The explicit fit's common mean is the worse centre for an unseen crystal. Its wi
 One mechanism is consistent with this. The likelihood depends on $|x_{nh} + u_{nh}|$. Offsets that average to zero over crystals still raise the average amplitude, for example $|z + iv| \approx z + v^2/(2z)$ for an out-of-phase deviation $v$. So $z$ adjusts reflection by reflection to the training crystals' particular offsets, and that adjustment does not carry over to a new crystal. In-sample, the explicit terms (without $\alpha_n$) add only 3.7k nats.
 
 **Decision.** The common mean, the series and the maps are taken from the plain model with free $D_{n,s}$ and $\beta_{n,s}$. The fitted nuisance parameters serve as covariates for reading the series terms. The series result holds under both models: on free crystals, $K = 3$ beats $K = 0$ by a median of $+0.20$ per observation either way.
+
+## 12. Partial-occupancy site detection
+
+A crystal with a ligand bound at occupancy $q$ differs from its ground state only inside a local site region $\Omega$. There, a fraction $q$ of the local ground-state content (ordered waters, apo side-chain positions, local bulk solvent) is replaced by the bound state. Only that local, occupied fraction is subtracted.
+
+**Decomposition.** Let $\Psi_n(\mathbf r)$ be crystal $n$'s predicted ground-state density: the synthesis of $\hat x_{nh} = \hat z_h + \mathbf a_n^{\mathsf T} \hat{\mathbf t}_h$ with model phases. Let $\chi_\Omega$ be a soft site mask that excludes the protein atoms which stay in place. Then
+
+$$\rho_n(\mathbf r) = \Psi_n(\mathbf r) + q\, \chi_\Omega(\mathbf r) \left[\rho_L(\mathbf r) - \Psi_n(\mathbf r)\right]$$
+
+In reciprocal space, in the frame and units of Section 3:
+
+$$\delta_{nh} = \frac{e^{-i\varphi_{c,h}}}{\sqrt{\epsilon_h \Sigma_{s(h)}}} \left(\Lambda_h - \Phi_{nh}\right)$$
+
+$$\Phi_{nh} = \mathcal F\left[\chi_\Omega \Psi_n\right]_h$$
+
+$$\Lambda_h = \mathcal F\left[\chi_\Omega \rho_L\right]_h$$
+
+The crystal's expected structure factor gains a complex offset $q\,\delta_{nh}$:
+
+$$E_{nh} \sim \mathcal{CN}\left(D_{n,s}\left(x_{nh} + q\, \delta_{nh}\right) e^{i\varphi_{c,h}},\ \beta_{n,s}\right)$$
+
+The likelihood depends on $|x_{nh} + q\,\delta_{nh}|$.
+
+**Identifiability.** $q$ and $\rho_L$ enter as a product, except through the known term $-q\,\Phi_{nh}$, the ground-state content that the bound state displaces. So $q$ is informed by the disappearance of known ground-state features, even with no ligand hypothesis.
+
+**Profile likelihood.** For a crystal that is not part of the series fit, its own parameters $\boldsymbol\psi_n = (D_{n,\cdot}, \beta_{n,\cdot}, \mathbf a_n)$ are fitted at $q = 0$ (Section 8). The shared quantities are integrated over their posterior:
+
+$$\mathcal L_n(q) = \sum_h \log \int \exp \ell_{nh}\left(x + q\, \delta_{nh}\right)\ \mathcal N\left(x;\ \mathbf c_n^{\mathsf T} \hat{\boldsymbol\theta}_h,\ \mathbf c_n^{\mathsf T} \boldsymbol\Sigma_h \mathbf c_n\right) \mathrm dx$$
+
+The test statistic and the occupancy estimate are
+
+$$\Lambda^{\mathrm{LR}}_n = 2 \left(\max_{0 \le q \le 1} \mathcal L_n(q) - \mathcal L_n(0)\right)$$
+
+$$\hat q_n = \arg\max_{0 \le q \le 1} \mathcal L_n(q)$$
+
+Two versions are used:
+
+- **Pose known:** $\Lambda_h$ is computed from a posed ligand.
+- **Displacement only:** $\Lambda_h = 0$, so $\delta_{nh} \propto -\Phi_{nh}$. This tests only for loss of the local ground state.
+
+**Null distribution.** The same statistic, computed for every ground-state crystal while it is held out of the series fit, gives an empirical null at the site. No random-field or Gaussian assumption is made about the map.
+
+**Calibration by planting.** A bound state is planted into a held-out ground-state crystal by shifting each observed intensity by the change in its expected value:
+
+$$Z'_{nh} = Z_{nh} + D_{n,s}^2 \left(|\hat x_{nh} + q\, \delta_{nh}|^2 - |\hat x_{nh}|^2\right)$$
+
+The crystal's real measurement noise and its own departure from the series are kept. The displaced part $\Phi_{nh}$ is computed from the same $\Psi_n$ that the test uses, so planting matches the test's own background model (planting on-model).
