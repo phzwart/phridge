@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac1 loop motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a crystallographer's lab notebook page, clinical and exact
+   IDEA: a figure plate from a structure paper, with the movie running in the plate
+   PICTURE: the 3D viewer, two loops and their shared motion, exaggerated, with density change shells
+   COLOUR and TYPE: white plate, ink black, blue/red density, one green for motion; IBM Plex
+   LAYOUT: title, viewer large on the left, findings and controls in a column; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#14171c,#e6e9ee);--mute:light-dark(#5b6370,#9aa3b0);--line:light-dark(#e3e6ea,#262c34);--plate:light-dark(#f6f7f9,#151a20);--go:#1a7f37;--pos:#c0392b;--neg:#2c6fbb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px);max-width:1280px;margin:0 auto}
+h1{font:600 clamp(26px,3.4vw,40px)/1.08 "IBM Plex Serif",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--mute);max-width:70ch;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.viewer{position:relative;height:min(68vh,620px);min-height:360px;border:1px solid var(--line);border-radius:10px;background:var(--plate);overflow:hidden}
+#mol{position:absolute;inset:0}
+#status{position:absolute;inset:auto 0 0 0;padding:8px 12px;font-size:13px;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.big{font:600 34px/1.05 "IBM Plex Serif",Georgia,serif}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:6px 0 16px}
+.figs div span{display:block;font-size:13px;color:var(--mute)}
+h2{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.controls{display:grid;gap:10px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,label.tg{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--go)}
+.small{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Residues 99–101 and the Ile131 loop move together from crystal to crystal</h1>
+  <p class="lede">Mac1 chain A, term 1 of the ensemble series fitted to 34 ground-state crystals at 2.5 Å. Each atom's shift is the displacement that best explains the term's density change around it. The movie runs the shift between −2 and +2 sd of the crystals, exaggerated so it can be seen.</p>
+  <div class="grid">
+    <div>
+      <div class="viewer"><div id="mol" aria-label="3D view of the moving loops"></div><div id="status">Loading structure and density…</div></div>
+      <div class="key">
+        <span><span class="sw" style="background:#14171c"></span>99–101 (sticks)</span>
+        <span><span class="sw" style="background:#7b4fa8"></span>Ile131 loop 129–132</span>
+        <span><span class="sw" style="background:#8a8f98"></span>context</span>
+        <span><span class="sw" style="background:var(--go)"></span>shift, &gt; 3× noise</span>
+        <span><span class="sw" style="background:var(--pos)"></span>density gained</span>
+        <span><span class="sw" style="background:var(--neg)"></span>density lost</span>
+        <span>dashed: hydrogen bonds</span>
+      </div>
+    </div>
+    <div>
+      <div class="figs" id="figs"></div>
+      <div class="controls">
+        <div class="row"><button id="play" aria-pressed="true">Pause</button><button id="reset">Reset view</button></div>
+        <label class="small" for="ex">Exaggeration <b id="exv"></b></label>
+        <input id="ex" type="range" min="50" max="400" step="10" value="100">
+        <div class="row">
+          <label class="tg"><input type="checkbox" id="tArrows" checked> shift arrows</label>
+          <label class="tg"><input type="checkbox" id="tTau" checked> density change</label>
+          <label class="tg"><input type="checkbox" id="tRho"> mean density</label>
+        </div>
+      </div>
+      <h2>Hydrogen bonds that carry the motion</h2>
+      <table class="stack"><thead><tr><th>99–101 atom</th><th>loop atom</th><th>distance</th><th>shift agreement</th></tr></thead><tbody id="hb"></tbody></table>
+      <h2>How to read it</h2>
+      <p class="small">Shifts are per sd of the term-1 coefficient across crystals: about 0.01 Å. The density shells are the term's map at ±1.5 sd of its values within 2.4 Å of the two loops. Noise comes from refitting the basis with sixths of the crystals left out. The sign of a term is arbitrary, so the motion runs both ways.</p>
+    </div>
+  </div>
+</div>
+<script src="3Dmol-min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const status = $("status");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D = null, viewer = null, playing = true, exag = 150, shapes = {arrows: [], tau: [], rho: []};
+const BOHR = 1 / 0.529177;
+const norm = v => Math.hypot(v[0], v[1], v[2]);
+const cos = (a, b) => (a[0]*b[0] + a[1]*b[1] + a[2]*b[2]) / (norm(a) * norm(b));
+
+function cubeString(vals, c) {
+  const L = ["mac1 term", "density change", `1 ${c.origin.map(v => (v*BOHR).toFixed(5)).join(" ")}`];
+  const s = c.step * BOHR;
+  L.push(`${c.n[0]} ${s.toFixed(5)} 0 0`, `${c.n[1]} 0 ${s.toFixed(5)} 0`, `${c.n[2]} 0 0 ${s.toFixed(5)}`);
+  L.push(`1 0 ${c.origin.map(v => (v*BOHR).toFixed(5)).join(" ")}`);
+  for (let i = 0; i < vals.length; i += 6) L.push(vals.slice(i, i + 6).join(" "));
+  return L.join("\n");
+}
+
+function pdbFrame(t) {
+  let out = [], k = 1;
+  for (const a of D.atoms) {
+    const x = a.xyz.map((v, i) => v + 2 * t * exag * a.u[i]);
+    const name = a.name.length < 4 ? " " + a.name.padEnd(3) : a.name.padEnd(4);
+    out.push("ATOM  " + String(k++).padStart(5) + " " + name + " " + a.resname.padStart(3) + " " + D.chain +
+      String(a.resseq).padStart(4) + "    " + x.map(v => v.toFixed(3).padStart(8)).join("") +
+      "  1.00" + a.b.toFixed(2).padStart(6) + "          " + a.element.padStart(2));
+  }
+  return out.join("\n") + "\nEND\n";
+}
+
+function buildFrames() {
+  viewer.removeAllModels();
+  const N = 24, frames = [];
+  for (let i = 0; i < N; i++) frames.push(pdbFrame(Math.sin(2 * Math.PI * i / N)));
+  const m = viewer.addModelsAsFrames(frames.join(""), "pdb");
+  const foc = {resi: [D.focus[0] + "-" + D.focus[1]]};
+  viewer.setStyle({}, {stick: {radius: 0.08, color: "#8a8f98"}});
+  viewer.setStyle(foc, {stick: {radius: 0.2, color: "#14171c"}});
+  viewer.setStyle({resi: ["129-132"]}, {stick: {radius: 0.15, color: "#7b4fa8"}});
+  viewer.setHoverable({}, true, (atom, v, e) => {
+    if (!atom.label) atom.label = v.addLabel(`${atom.resn}${atom.resi} ${atom.atom}`, {position: atom, fontSize: 12, backgroundOpacity: 0.7});
+  }, (atom, v) => { if (atom.label) { v.removeLabel(atom.label); delete atom.label; } });
+  if (playing) viewer.animate({loop: "forward", interval: 60});
+  return m;
+}
+
+function drawArrows() {
+  shapes.arrows.forEach(s => viewer.removeShape(s)); shapes.arrows = [];
+  if (!$("tArrows").checked) { viewer.render(); return; }
+  for (const a of D.atoms) {
+    const inFocus = a.resseq >= D.focus[0] && a.resseq <= D.focus[1];
+    const inLoop = a.resseq >= 129 && a.resseq <= 132;
+    if (!(inFocus || inLoop) || !["N","CA","C","O","CB","OD1","ND2","CG"].includes(a.name)) continue;
+    const L = a.u.map(v => v * exag * 2);
+    shapes.arrows.push(viewer.addArrow({start: {x: a.xyz[0], y: a.xyz[1], z: a.xyz[2]},
+      end: {x: a.xyz[0] + L[0], y: a.xyz[1] + L[1], z: a.xyz[2] + L[2]},
+      radius: 0.07, radiusRatio: 2.2, mid: 0.75, color: a.snr > 3 ? "#1a7f37" : "#9aa3b0"}));
+  }
+  for (const h of D.hbonds) {
+    const f = s => { const [r, n] = s.split(":"); return D.atoms.find(a => a.resname + a.resseq === r && a.name === n); };
+    const p = f(h.a), q = f(h.b);
+    if (p && q) shapes.arrows.push(viewer.addCylinder({start: {x: p.xyz[0], y: p.xyz[1], z: p.xyz[2]},
+      end: {x: q.xyz[0], y: q.xyz[1], z: q.xyz[2]}, radius: 0.04, dashed: true, color: "#c9a227"}));
+  }
+  viewer.render();
+}
+
+function drawDensity() {
+  ["tau", "rho"].forEach(k => { shapes[k].forEach(s => viewer.removeShape(s)); shapes[k] = []; });
+  const c = D.cube;
+  if ($("tTau").checked) {
+    const vd = new $3Dmol.VolumeData(cubeString(c.tau, c), "cube");
+    shapes.tau.push(viewer.addIsosurface(vd, {isoval: 1.5 * c.tau_sd, color: "#c0392b", opacity: 0.55, smoothness: 2}));
+    shapes.tau.push(viewer.addIsosurface(vd, {isoval: -1.5 * c.tau_sd, color: "#2c6fbb", opacity: 0.55, smoothness: 2}));
+  }
+  if ($("tRho").checked) {
+    const vr = new $3Dmol.VolumeData(cubeString(c.rho, c), "cube");
+    shapes.rho.push(viewer.addIsosurface(vr, {isoval: 1.2 * c.rho_sd, color: "#7a8290", wireframe: true, opacity: 0.6}));
+  }
+  viewer.render();
+}
+
+function figures() {
+  const r = D.rigid;
+  const foc = D.atoms.filter(a => a.resseq >= D.focus[0] && a.resseq <= D.focus[1]);
+  const lp = D.atoms.filter(a => a.resseq >= 129 && a.resseq <= 132);
+  const mean = A => [0, 1, 2].map(i => A.reduce((s, a) => s + a.u[i], 0) / A.length);
+  const mf = mean(foc), ml = mean(lp);
+  const med = A => { const v = A.map(a => norm(a.u)).sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+  const items = [
+    [cos(mf, ml).toFixed(2), "direction agreement, 99–101 vs 129–132 (cosine of mean shifts)"],
+    [med(foc).toFixed(3) + " Å", "median shift per sd, 99–101"],
+    [r.r2.toFixed(2), "share of the 99–101 shifts a rigid move explains"],
+    [r.rotation_deg_per_sd.toFixed(3) + "°", "rotation per sd, axis " + r.axis_distance_from_centroid_A.toFixed(1) + " Å from the stretch"]];
+  $("figs").innerHTML = items.map(([v, t]) => `<div><div class="big">${esc(v)}</div><span>${esc(t)}</span></div>`).join("");
+  $("hb").innerHTML = D.hbonds.map(h => {
+    const f = s => { const [rr, n] = s.split(":"); return D.atoms.find(a => a.resname + a.resseq === rr && a.name === n); };
+    const c = cos(f(h.a).u, f(h.b).u);
+    return `<tr><td>${esc(h.a)}</td><td>${esc(h.b)}</td><td class="n">${esc(h.d.toFixed(2))} Å</td><td class="n">${esc(c.toFixed(2))}</td></tr>`;
+  }).join("");
+}
+
+function resetView() { viewer.zoomTo({resi: [D.focus[0] + "-" + D.focus[1], "129-132"]}); viewer.zoom(0.9); viewer.render(); }
+
+async function main() {
+  try {
+    const res = await fetch("data.json");
+    D = await res.json();
+  } catch (e) { status.textContent = "The data file did not load."; return; }
+  if (!window.$3Dmol) { status.textContent = "The 3D viewer did not load."; return; }
+  const bg = getComputedStyle(document.querySelector(".viewer")).backgroundColor;
+  viewer = $3Dmol.createViewer($("mol"), {backgroundColor: bg});
+  exag = +$("ex").value; $("exv").textContent = "×" + exag;
+  figures();
+  buildFrames(); drawArrows(); drawDensity(); resetView();
+  status.textContent = "Drag to rotate, scroll to zoom, hover an atom for its name.";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) togglePlay();
+}
+function togglePlay() {
+  playing = !playing;
+  $("play").textContent = playing ? "Pause" : "Play"; $("play").setAttribute("aria-pressed", playing);
+  if (playing) viewer.animate({loop: "forward", interval: 60}); else viewer.stopAnimate();
+}
+$("play").addEventListener("click", togglePlay);
+$("reset").addEventListener("click", resetView);
+$("ex").addEventListener("input", e => { exag = +e.target.value; $("exv").textContent = "×" + exag; });
+$("ex").addEventListener("change", () => { const v = viewer.getView(); buildFrames(); drawArrows(); viewer.setView(v); });
+$("tArrows").addEventListener("change", drawArrows);
+$("tTau").addEventListener("change", drawDensity);
+$("tRho").addEventListener("change", drawDensity);
+window.addEventListener("resize", () => viewer && viewer.resize());
+main();
+}
+</script>
+</body>
+</html>
