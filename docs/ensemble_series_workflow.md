@@ -319,7 +319,9 @@ $$\mathbf g_j = \int \tau_k(\mathbf x)\, \nabla\rho_j(\mathbf x)\, d\mathbf x$$
 
 The shift follows from the curvature, per atom or as a small block solve where neighbouring atoms overlap:
 
-$$\mathbf u_{jk} = H_{j}^{-1}\,\mathbf g_j, \qquad H_j = \int \nabla\rho_j(\mathbf x)\,\nabla\rho_j(\mathbf x)^{\mathsf T}\, d\mathbf x$$
+$$\mathbf u_{jk} = H_{j}^{-1}\,\mathbf g_j$$
+
+$$H_j = \int \nabla\rho_j(\mathbf x)\,\nabla\rho_j(\mathbf x)^{\mathsf T}\, d\mathbf x$$
 
 It is one step of real-space refinement with the term map as the difference map. The two readouts measure the same quantity; the kernel form removes the choice of window and the use of $\bar\rho$ as the atom shape. It is not yet implemented.
 
