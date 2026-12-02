@@ -1,0 +1,4862 @@
+{
+ "hits": {
+  "UCSF-P0598": {
+   "deposited_occupancy": 0.26,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10863,
+   "a": [
+    -0.6141,
+    0.0083,
+    -0.1561
+   ],
+   "D_mean": 0.9953,
+   "beta_median": 0.0027118839908403317,
+   "stage1": {
+    "k": 0.23529913060997232,
+    "k_sol": 0.32241766256384125,
+    "b_sol": 19.00857968157971,
+    "sigma_a_last": 0.9448414808124658
+   },
+   "known": {
+    "LR": 503.395,
+    "q_hat": 0.1,
+    "profile": [
+     0.0,
+     46.459,
+     88.181,
+     157.419,
+     225.804,
+     251.698,
+     235.19,
+     176.381,
+     32.374,
+     -252.719,
+     -653.755,
+     -1801.529,
+     -5454.652,
+     -18128.378
+    ]
+   },
+   "displacement": {
+    "LR": 63.006,
+    "q_hat": 0.13,
+    "profile": [
+     0.0,
+     5.174,
+     9.89,
+     17.946,
+     26.591,
+     31.11,
+     31.503,
+     27.772,
+     16.383,
+     -8.161,
+     -44.154,
+     -150.473,
+     -500.319,
+     -1747.547
+    ]
+   }
+  },
+  "UCSF-P0610": {
+   "deposited_occupancy": 0.6,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10890,
+   "a": [
+    -1.0741,
+    -0.5208,
+    0.3766
+   ],
+   "D_mean": 0.9836,
+   "beta_median": 0.03062103859300165,
+   "stage1": {
+    "k": 0.2033820519714357,
+    "k_sol": 0.3163803967363147,
+    "b_sol": 14.312810177402316,
+    "sigma_a_last": 0.9127869918660905
+   },
+   "known": {
+    "LR": 455.369,
+    "q_hat": 0.3,
+    "profile": [
+     0.0,
+     16.315,
+     32.024,
+     61.623,
+     101.483,
+     135.912,
+     164.926,
+     188.539,
+     211.646,
+     227.103,
+     227.685,
+     184.374,
+     -78.519,
+     -1269.579
+    ]
+   },
+   "displacement": {
+    "LR": 84.33,
+    "q_hat": 0.4,
+    "profile": [
+     0.0,
+     2.107,
+     4.161,
+     8.105,
+     13.617,
+     18.642,
+     23.181,
+     27.234,
+     31.882,
+     36.477,
+     39.723,
+     42.165,
+     30.866,
+     -56.374
+    ]
+   }
+  },
+  "UCSF-P0639": {
+   "deposited_occupancy": 0.05,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10851,
+   "a": [
+    -0.0492,
+    0.1241,
+    0.1693
+   ],
+   "D_mean": 1.0,
+   "beta_median": 0.0008047751258402053,
+   "stage1": {
+    "k": 0.18838692029819942,
+    "k_sol": 0.3174000510089092,
+    "b_sol": 15.728277855783656,
+    "sigma_a_last": 0.954551552070339
+   },
+   "known": {
+    "LR": 387.545,
+    "q_hat": 0.04,
+    "profile": [
+     0.0,
+     80.104,
+     139.093,
+     193.773,
+     117.73,
+     -147.688,
+     -599.756,
+     -1235.727,
+     -2343.602,
+     -4155.36,
+     -6469.218,
+     -12613.262,
+     -30955.07,
+     -90431.656
+    ]
+   },
+   "displacement": {
+    "LR": 143.638,
+    "q_hat": 0.07,
+    "profile": [
+     0.0,
+     17.016,
+     31.78,
+     54.552,
+     71.819,
+     68.822,
+     45.563,
+     2.043,
+     -87.496,
+     -250.054,
+     -468.86,
+     -1075.112,
+     -2960.6,
+     -9402.155
+    ]
+   }
+  },
+  "UCSF-P1864": {
+   "deposited_occupancy": 0.12,
+   "ligand": "LBB",
+   "chain": "B",
+   "n_reflections": 10903,
+   "a": [
+    0.007,
+    -0.1939,
+    0.1996
+   ],
+   "D_mean": 0.9997,
+   "beta_median": 0.0008504194827582809,
+   "stage1": {
+    "k": 0.20991101085019254,
+    "k_sol": 0.319189489024976,
+    "b_sol": 15.90535163378603,
+    "sigma_a_last": 0.9560223579089266
+   },
+   "known": {
+    "LR": 204.341,
+    "q_hat": 0.04,
+    "profile": [
+     0.0,
+     53.084,
+     87.8,
+     102.171,
+     -13.772,
+     -294.403,
+     -737.082,
+     -1341.448,
+     -2403.19,
+     -4129.455,
+     -6295.489,
+     -11981.088,
+     -28590.28,
+     -82910.015
+    ]
+   },
+   "displacement": {
+    "LR": 19.722,
+    "q_hat": 0.04,
+    "profile": [
+     0.0,
+     4.035,
+     7.023,
+     9.861,
+     6.271,
+     -6.733,
+     -29.153,
+     -60.987,
+     -118.075,
+     -212.955,
+     -333.724,
+     -649.237,
+     -1591.103,
+     -4728.775
+    ]
+   }
+  },
+  "UCSF-P1913": {
+   "deposited_occupancy": 0.14,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10830,
+   "a": [
+    0.1992,
+    -0.2215,
+    0.0989
+   ],
+   "D_mean": 0.9991,
+   "beta_median": 0.0009610838822421188,
+   "stage1": {
+    "k": 0.18142281367468283,
+    "k_sol": 0.3192250138300954,
+    "b_sol": 16.162042397077727,
+    "sigma_a_last": 0.9579700444755774
+   },
+   "known": {
+    "LR": 523.319,
+    "q_hat": 0.07,
+    "profile": [
+     0.0,
+     87.561,
+     158.366,
+     249.778,
+     261.66,
+     123.757,
+     -163.41,
+     -599.544,
+     -1410.207,
+     -2789.467,
+     -4555.929,
+     -9238.468,
+     -23337.204,
+     -70858.741
+    ]
+   },
+   "displacement": {
+    "LR": 45.004,
+    "q_hat": 0.07,
+    "profile": [
+     0.0,
+     7.126,
+     12.948,
+     20.681,
+     22.502,
+     12.585,
+     -9.076,
+     -42.484,
+     -105.308,
+     -213.217,
+     -353.765,
+     -732.757,
+     -1881.822,
+     -5734.745
+    ]
+   }
+  },
+  "UCSF-P1927": {
+   "deposited_occupancy": 0.38,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10845,
+   "a": [
+    -0.876,
+    -0.0868,
+    0.0506
+   ],
+   "D_mean": 0.9928,
+   "beta_median": 0.009441345461774251,
+   "stage1": {
+    "k": 0.22113630663217282,
+    "k_sol": 0.32014240928888493,
+    "b_sol": 17.342374803830197,
+    "sigma_a_last": 0.9350303347004557
+   },
+   "known": {
+    "LR": 440.384,
+    "q_hat": 0.16,
+    "profile": [
+     0.0,
+     26.591,
+     51.458,
+     96.026,
+     149.985,
+     188.533,
+     211.827,
+     220.192,
+     208.496,
+     156.669,
+     62.921,
+     -250.241,
+     -1369.654,
+     -5433.499
+    ]
+   },
+   "displacement": {
+    "LR": 164.864,
+    "q_hat": 0.3,
+    "profile": [
+     0.0,
+     5.417,
+     10.649,
+     20.561,
+     34.049,
+     45.879,
+     56.053,
+     64.571,
+     73.352,
+     80.191,
+     82.432,
+     73.13,
+     -0.577,
+     -368.09
+    ]
+   }
+  },
+  "UCSF-P2059": {
+   "deposited_occupancy": 0.14,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10831,
+   "a": [
+    -0.2872,
+    -0.0461,
+    -0.163
+   ],
+   "D_mean": 0.9964,
+   "beta_median": 0.0010759624267628015,
+   "stage1": {
+    "k": 0.271894329638021,
+    "k_sol": 0.3222710663221208,
+    "b_sol": 18.650196012654632,
+    "sigma_a_last": 0.9525743009688958
+   },
+   "known": {
+    "LR": 249.817,
+    "q_hat": 0.04,
+    "profile": [
+     0.0,
+     44.729,
+     80.454,
+     124.909,
+     124.179,
+     42.693,
+     -119.286,
+     -360.528,
+     -786.864,
+     -1508.268,
+     -2429.371,
+     -4923.056,
+     -12476.51,
+     -37266.437
+    ]
+   },
+   "displacement": {
+    "LR": 67.954,
+    "q_hat": 0.07,
+    "profile": [
+     0.0,
+     8.387,
+     15.596,
+     26.481,
+     33.977,
+     30.876,
+     17.181,
+     -7.107,
+     -55.964,
+     -143.506,
+     -260.446,
+     -582.476,
+     -1578.738,
+     -4975.584
+    ]
+   }
+  },
+  "UCSF-P2117": {
+   "deposited_occupancy": 0.2,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10876,
+   "a": [
+    -0.0672,
+    0.4113,
+    -0.2789
+   ],
+   "D_mean": 0.9962,
+   "beta_median": 0.0029816900633570886,
+   "stage1": {
+    "k": 0.27742280732747526,
+    "k_sol": 0.32143222061730625,
+    "b_sol": 17.78626560587178,
+    "sigma_a_last": 0.95192482964979
+   },
+   "known": {
+    "LR": 690.567,
+    "q_hat": 0.1,
+    "profile": [
+     0.0,
+     76.766,
+     144.092,
+     250.508,
+     339.843,
+     345.284,
+     267.362,
+     106.507,
+     -235.324,
+     -857.226,
+     -1701.052,
+     -4074.504,
+     -11388.588,
+     -36396.516
+    ]
+   },
+   "displacement": {
+    "LR": 217.47,
+    "q_hat": 0.16,
+    "profile": [
+     0.0,
+     14.151,
+     27.322,
+     50.718,
+     78.457,
+     97.37,
+     107.462,
+     108.735,
+     96.718,
+     59.667,
+     -1.845,
+     -198.107,
+     -881.368,
+     -3399.45
+    ]
+   }
+  },
+  "UCSF-P2188": {
+   "deposited_occupancy": 0.2,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10884,
+   "a": [
+    -0.4412,
+    -0.1908,
+    0.6149
+   ],
+   "D_mean": 0.999,
+   "beta_median": 0.002148344298757915,
+   "stage1": {
+    "k": 0.22302939527864407,
+    "k_sol": 0.3208741145119758,
+    "b_sol": 16.306745558403207,
+    "sigma_a_last": 0.9454571127097467
+   },
+   "known": {
+    "LR": 380.643,
+    "q_hat": 0.07,
+    "profile": [
+     0.0,
+     53.113,
+     97.563,
+     160.559,
+     190.322,
+     142.402,
+     17.104,
+     -184.206,
+     -543.668,
+     -1177.129,
+     -2020.181,
+     -4363.501,
+     -11543.872,
+     -36406.002
+    ]
+   },
+   "displacement": {
+    "LR": 81.551,
+    "q_hat": 0.1,
+    "profile": [
+     0.0,
+     7.634,
+     14.477,
+     25.791,
+     36.837,
+     40.775,
+     37.61,
+     27.346,
+     2.624,
+     -45.997,
+     -114.288,
+     -309.798,
+     -936.112,
+     -3128.313
+    ]
+   }
+  },
+  "UCSF-P2219": {
+   "deposited_occupancy": 0.24,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10901,
+   "a": [
+    -0.0011,
+    -0.1836,
+    0.5903
+   ],
+   "D_mean": 1.0004,
+   "beta_median": 0.005888355958475909,
+   "stage1": {
+    "k": 0.16427344642158526,
+    "k_sol": 0.31347284802246617,
+    "b_sol": 13.598185738972038,
+    "sigma_a_last": 0.9475364319594255
+   },
+   "known": {
+    "LR": 542.718,
+    "q_hat": 0.1,
+    "profile": [
+     0.0,
+     48.027,
+     91.385,
+     164.14,
+     238.513,
+     271.359,
+     262.879,
+     213.345,
+     88.898,
+     -161.133,
+     -520.833,
+     -1561.072,
+     -4899.687,
+     -16626.634
+    ]
+   },
+   "displacement": {
+    "LR": 205.41,
+    "q_hat": 0.2,
+    "profile": [
+     0.0,
+     9.48,
+     18.502,
+     35.173,
+     56.748,
+     74.208,
+     87.553,
+     96.787,
+     102.705,
+     99.833,
+     85.558,
+     22.829,
+     -239.127,
+     -1306.662
+    ]
+   }
+  },
+  "UCSF-P2221": {
+   "deposited_occupancy": 0.32,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10882,
+   "a": [
+    -0.3919,
+    -0.0583,
+    0.3745
+   ],
+   "D_mean": 0.9961,
+   "beta_median": 0.012403139845319159,
+   "stage1": {
+    "k": 0.21727992535435137,
+    "k_sol": 0.31386892473013384,
+    "b_sol": 10.087122500351663,
+    "sigma_a_last": 0.9413699028578326
+   },
+   "known": {
+    "LR": 743.742,
+    "q_hat": 0.16,
+    "profile": [
+     0.0,
+     44.529,
+     86.195,
+     160.952,
+     251.719,
+     316.977,
+     356.909,
+     371.871,
+     354.807,
+     273.258,
+     122.79,
+     -383.884,
+     -2176.239,
+     -8843.759
+    ]
+   },
+   "displacement": {
+    "LR": 284.54,
+    "q_hat": 0.3,
+    "profile": [
+     0.0,
+     8.254,
+     16.266,
+     31.563,
+     52.69,
+     71.636,
+     88.403,
+     102.989,
+     119.05,
+     133.682,
+     142.27,
+     141.329,
+     67.096,
+     -369.767
+    ]
+   }
+  },
+  "UCSF-P2285": {
+   "deposited_occupancy": 0.18,
+   "ligand": "LAB",
+   "chain": "A",
+   "n_reflections": 10882,
+   "a": [
+    -0.1235,
+    0.0388,
+    0.4958
+   ],
+   "D_mean": 1.0008,
+   "beta_median": 0.001928804601398012,
+   "stage1": {
+    "k": 0.2859087451156057,
+    "k_sol": 0.31852326638625683,
+    "b_sol": 15.785232567677166,
+    "sigma_a_last": 0.9521735723992124
+   },
+   "known": {
+    "LR": 284.566,
+    "q_hat": 0.07,
+    "profile": [
+     0.0,
+     39.385,
+     72.392,
+     119.312,
+     142.283,
+     109.013,
+     19.34,
+     -127.133,
+     -410.127,
+     -900.594,
+     -1539.166,
+     -3269.111,
+     -8450.837,
+     -25750.983
+    ]
+   },
+   "displacement": {
+    "LR": 65.014,
+    "q_hat": 0.1,
+    "profile": [
+     0.0,
+     5.677,
+     10.814,
+     19.472,
+     28.415,
+     32.507,
+     31.748,
+     26.14,
+     11.119,
+     -19.776,
+     -64.133,
+     -193.214,
+     -612.673,
+     -2095.083
+    ]
+   }
+  }
+ },
+ "null": {
+  "UCSF-P0111": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0078": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.943,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0087": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.17,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.762,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.621,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.857,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.795,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.119,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.346,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.954,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0072": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.673,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.28,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.393,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.673,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.476,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.611,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0080": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.542,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 2.479,
+     "q_hat": 0.01
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.406,
+     "q_hat": 0.02
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 2.521,
+     "q_hat": 0.01
+    },
+    "displacement": {
+     "LR": 0.211,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0077": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 1.435,
+     "q_hat": 0.01
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0097": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.913,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.666,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.539,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.898,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.853,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.839,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.466,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.974,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.461,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0084": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0091": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0071": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.534,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.842,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0088": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0110": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.256,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 4.44,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0083": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.134,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.654,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.215,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 4.607,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.468,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 7.584,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 4.972,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0101": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.158,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.9,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 3.776,
+     "q_hat": 0.01
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.438,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0099": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.713,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.7,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.412,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.248,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0067": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0107": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.061,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.657,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0102": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.899,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.695,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.049,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.467,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.333,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.879,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.248,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.215,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.513,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0076": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 13.527,
+     "q_hat": 0.01
+    },
+    "displacement": {
+     "LR": 4.49,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0075": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.94,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 7.074,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.623,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 5.328,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.741,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.144,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.219,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.647,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.245,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0068": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.037,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.257,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.493,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0085": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.772,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.676,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.061,
+     "q_hat": 0.02
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.615,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.843,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.888,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0074": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0086": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.311,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.113,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0098": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0092": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.104,
+     "q_hat": 0.02
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.783,
+     "q_hat": 0.01
+    },
+    "displacement": {
+     "LR": 5.689,
+     "q_hat": 0.02
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.106,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.967,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.206,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.33,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.524,
+     "q_hat": 0.02
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.318,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0100": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0073": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.58,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 3.065,
+     "q_hat": 0.01
+    },
+    "displacement": {
+     "LR": 0.132,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 4.08,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.141,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.52,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 8.256,
+     "q_hat": 0.02
+    }
+   }
+  },
+  "UCSF-P0113": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 1.044,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0108": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.553,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.041,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0070": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  },
+  "UCSF-P0103": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.303,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0096": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 8.676,
+     "q_hat": 0.02
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 5.044,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.499,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.618,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.457,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.934,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 5.506,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.873,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 2.324,
+     "q_hat": 0.01
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 3.371,
+     "q_hat": 0.01
+    }
+   }
+  },
+  "UCSF-P0079": {
+   "UCSF-P0598": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0610": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P0639": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1864": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1913": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P1927": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2059": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2117": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2188": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2219": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2221": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   },
+   "UCSF-P2285": {
+    "known": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    },
+    "displacement": {
+     "LR": 0.0,
+     "q_hat": 0.0
+    }
+   }
+  }
+ }
+}

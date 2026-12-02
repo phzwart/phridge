@@ -1,0 +1,230 @@
+[
+ {
+  "hit": "P0598",
+  "deposited_occupancy": 0.26,
+  "chain": "A",
+  "known": {
+   "LR": 503.395,
+   "q_hat": 0.1,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 63.006,
+   "q_hat": 0.13,
+   "null_max": 3.1,
+   "null_q95": 2.16,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P0610",
+  "deposited_occupancy": 0.6,
+  "chain": "A",
+  "known": {
+   "LR": 455.369,
+   "q_hat": 0.3,
+   "null_max": 2.48,
+   "null_q95": 0.27,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 84.33,
+   "q_hat": 0.4,
+   "null_max": 8.68,
+   "null_q95": 4.55,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P0639",
+  "deposited_occupancy": 0.05,
+  "chain": "A",
+  "known": {
+   "LR": 387.545,
+   "q_hat": 0.04,
+   "null_max": 3.06,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 143.638,
+   "q_hat": 0.07,
+   "null_max": 7.07,
+   "null_q95": 3.78,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P1864",
+  "deposited_occupancy": 0.12,
+  "chain": "B",
+  "known": {
+   "LR": 204.341,
+   "q_hat": 0.04,
+   "null_max": 13.53,
+   "null_q95": 0.5,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 19.722,
+   "q_hat": 0.04,
+   "null_max": 4.49,
+   "null_q95": 2.18,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P1913",
+  "deposited_occupancy": 0.14,
+  "chain": "A",
+  "known": {
+   "LR": 523.319,
+   "q_hat": 0.07,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 45.004,
+   "q_hat": 0.07,
+   "null_max": 5.33,
+   "null_q95": 2.86,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P1927",
+  "deposited_occupancy": 0.38,
+  "chain": "A",
+  "known": {
+   "LR": 440.384,
+   "q_hat": 0.16,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 164.864,
+   "q_hat": 0.3,
+   "null_max": 4.08,
+   "null_q95": 3.52,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P2059",
+  "deposited_occupancy": 0.14,
+  "chain": "A",
+  "known": {
+   "LR": 249.817,
+   "q_hat": 0.04,
+   "null_max": 3.78,
+   "null_q95": 0.88,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 67.954,
+   "q_hat": 0.07,
+   "null_max": 3.52,
+   "null_q95": 2.7,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P2117",
+  "deposited_occupancy": 0.2,
+  "chain": "A",
+  "known": {
+   "LR": 690.567,
+   "q_hat": 0.1,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 217.47,
+   "q_hat": 0.16,
+   "null_max": 4.61,
+   "null_q95": 1.61,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P2188",
+  "deposited_occupancy": 0.2,
+  "chain": "A",
+  "known": {
+   "LR": 380.643,
+   "q_hat": 0.07,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 81.551,
+   "q_hat": 0.1,
+   "null_max": 5.51,
+   "null_q95": 2.64,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P2219",
+  "deposited_occupancy": 0.24,
+  "chain": "A",
+  "known": {
+   "LR": 542.718,
+   "q_hat": 0.1,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 205.41,
+   "q_hat": 0.2,
+   "null_max": 7.58,
+   "null_q95": 3.43,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P2221",
+  "deposited_occupancy": 0.32,
+  "chain": "A",
+  "known": {
+   "LR": 743.742,
+   "q_hat": 0.16,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 284.54,
+   "q_hat": 0.3,
+   "null_max": 4.97,
+   "null_q95": 2.65,
+   "p_empirical": 0.0286
+  }
+ },
+ {
+  "hit": "P2285",
+  "deposited_occupancy": 0.18,
+  "chain": "A",
+  "known": {
+   "LR": 284.566,
+   "q_hat": 0.07,
+   "null_max": 0.0,
+   "null_q95": 0.0,
+   "p_empirical": 0.0286
+  },
+  "displacement": {
+   "LR": 65.014,
+   "q_hat": 0.1,
+   "null_max": 8.26,
+   "null_q95": 3.9,
+   "p_empirical": 0.0286
+  }
+ }
+]

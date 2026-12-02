@@ -34,18 +34,21 @@ from examples.datasets.mac1_series import DMSO_DIR, REF
 OUT = Path(__file__).resolve().parent / "data" / "mac1_ground_state"
 
 
-def stage1(ids: list[str], d_min: float, n_shells: int) -> None:
+def stage1(ids: list[str], d_min: float, n_shells: int, src: Path | None = None, dest_dir: Path | None = None) -> None:
+    """Per-crystal nuisance fit against the ground-state model (REF, fixed mask). ``src`` holds <id>/<id>_original.mtz."""
     from phridge.client.intensity.cli import from_files
     from phridge.contrib.intensity_ll.ground_state import fit_crystal_nuisance, laue_rotations_cartesian
     from phridge.contrib.intensity_ll.stein import equal_count_shells
 
+    src = DMSO_DIR if src is None else src
+    dest_dir = OUT / "stage1" if dest_dir is None else dest_dir
     for d in ids:
-        dest = OUT / "stage1" / f"{d}.npz"
+        dest = dest_dir / f"{d}.npz"
         if dest.exists():
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
-        m = from_files(str(REF), str(DMSO_DIR / d / f"{d}_original.mtz"), target="intensity", device="cpu",
+        m = from_files(str(REF), str(src / d / f"{d}_original.mtz"), target="intensity", device="cpu",
                        use_bulk_solvent=True, d_min=d_min)
         m.compute_f_calc()
         m.compute_mask()
