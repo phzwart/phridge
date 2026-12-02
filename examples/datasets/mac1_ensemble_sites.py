@@ -41,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--K", type=int, default=3)
     p.add_argument("--part", type=int, default=0)
+    p.add_argument("--only", nargs="*", default=None, help="restrict to these crystal ids")
     a_ = p.parse_args(argv)
     ids = json.loads((DMSO_DIR / "controls.json").read_text())["ids"]
     M, g = _data(ids)
@@ -91,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
                                 "q": round(fq[sid]["q"], 4)} for sid in site_ids}}
 
     jobs = [(f"hit:{h}", None) for h in hits] + [(f"null:{ids[n]}", n) for n in range(nc)]
+    if a_.only:
+        jobs = [j for j in jobs if j[0].split(":", 1)[1] in a_.only]
     jobs = jobs[a_.part::2]
     path = EOUT / f"sites_K{a_.K}_part{a_.part}.json"
     out = json.loads(path.read_text()) if path.exists() else {}

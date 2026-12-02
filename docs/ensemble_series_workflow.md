@@ -160,3 +160,45 @@ $K_{\max} = 8$ overfits. With about 10,000 reflections per crystal, the coeffici
 - Difference between them: median $-0.013$.
 
 **Conclusion.** Random coefficients with $K = 3$ predict as well as fixed coefficients and supply the ensemble Gaussian $\mathcal N(\mathbf 0, \boldsymbol\Psi_a)$ needed for the coefficient test. The full fit with $K_{\max} = 8$ contains the fixed $K = 3$ subspace (cosines 0.98, 0.94, 0.91).
+
+## 11. Results, steps 3–4 (Mac1, 12 hits, 34 ground-state nulls, 2.5 Å, arm A0, K = 3)
+
+**Basis ensemble.**
+- Six crystal-fold refits of the common mean give four wobble modes (90% of the spread), 0.013 rms per reflection after the delete-d jackknife scale (0.913).
+- The modes enter each crystal fit as unit-prior random effects, so the likelihood of one crystal is correlated across reflections.
+- Each ground-state crystal is tested against the fold fit that left it out; each hit against the full fit.
+
+**Optimisation footing of the site test.**
+- The per-crystal objective (D, β per shell, coefficients, wobble) has several local optima.
+- A site fit started from the q = 0 fit can reach a better basin of these nuisance parameters, giving the same large LR at every site with q ≈ 0 (up to 322 for one ground-state crystal).
+- Fix: after each site fit, refit q = 0 from its parameters; the baseline is the best q = 0 objective over all starts, and site fits below it are restarted from the baseline. The LR is then the gain from q alone.
+- With this protocol the four affected crystals drop from LR 30–322 to at most 1.9. The hits are unchanged (baseline gain ≤ 1.3).
+
+**Null distributions (34 crystals).**
+- Coefficient statistic: median 1.47, 95th percentile 5.72, maximum 9.48.
+- Split-half predictive log likelihood per observation: median 2.18, minimum 1.73.
+- Site LR over 12 sites × 34 crystals: median 0, 95th percentile 1.9, maximum 6.9.
+
+**Hits.**
+
+| Hit | Deposited occupancy | Coefficient d² (p) | Split-half (nulls below) | Site LR | q̂ |
+|---|---|---|---|---|---|
+| P0598 | 0.26 | 14.8 (0.03) | 1.37 (0) | 525 | 0.092 |
+| P0610 | 0.60 | 42.3 (0.03) | 0.30 (0) | 480 | 0.270 |
+| P0639 | 0.05 | 0.9 (0.80) | 1.99 (10) | 405 | 0.043 |
+| P1864 | 0.12 | 1.9 (0.31) | 1.96 (8) | 205 | 0.030 |
+| P1913 | 0.14 | 3.3 (0.11) | 1.90 (7) | 565 | 0.058 |
+| P1927 | 0.38 | 26.3 (0.03) | 0.87 (0) | 463 | 0.146 |
+| P2059 | 0.14 | 4.1 (0.11) | 1.80 (1) | 275 | 0.053 |
+| P2117 | 0.20 | 6.0 (0.09) | 1.41 (0) | 729 | 0.086 |
+| P2188 | 0.20 | 17.5 (0.03) | 1.44 (0) | 381 | 0.066 |
+| P2219 | 0.24 | 12.4 (0.03) | 1.08 (0) | 567 | 0.105 |
+| P2221 | 0.32 | 8.1 (0.06) | 0.76 (0) | 780 | 0.161 |
+| P2285 | 0.18 | 7.7 (0.09) | 1.49 (0) | 296 | 0.067 |
+
+**Conclusions.**
+- Site test: every hit exceeds the largest null LR (6.9) by a factor of 30 or more, including the 5% occupancy ligand.
+- q̂ tracks deposited occupancy (Spearman 0.96) at about 0.40 of it.
+- Whole-crystal tests flag the high-occupancy hits (d² p = 0.03, split-half below every null for 8 of 12) and miss the low-occupancy ones (P0639, P1864, P1913).
+- Without a site hypothesis, the split-half test is the stronger of the two global tests.
+- The null coefficient statistics were computed from the q = 0 fit before the restart protocol and may shift for the four affected crystals.
