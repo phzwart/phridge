@@ -44,7 +44,7 @@ input[type=range]{width:100%;accent-color:var(--go)}
 <body>
 <div class="band">
   <h1>Residues 99–101 and the Ile131 loop move together from crystal to crystal</h1>
-  <p class="lede">Mac1 chain A, term 1 of the ensemble series fitted to 34 ground-state crystals at 2.5 Å. Each atom's shift is the displacement that best explains the term's density change around it. The movie runs the shift between −2 and +2 sd of the crystals, exaggerated so it can be seen.</p>
+  <p class="lede">Mac1 chain A, term 1 of the ensemble series fitted to 34 ground-state crystals at 2.5 Å. Each atom's shift is the displacement that best explains the term's density change around it. The movie shows those shifts as changes of backbone and side-chain torsions plus a rigid move per loop, so bond lengths and angles stay exact; it runs between −2 and +2 sd of the crystals, exaggerated so it can be seen.</p>
   <div class="grid">
     <div>
       <div class="viewer"><div id="mol" aria-label="3D view of the moving loops"></div><div id="status">Loading structure and density…</div></div>
@@ -63,7 +63,7 @@ input[type=range]{width:100%;accent-color:var(--go)}
       <div class="controls">
         <div class="row"><button id="play" aria-pressed="true">Pause</button><button id="reset">Reset view</button></div>
         <label class="small" for="ex">Exaggeration <b id="exv"></b></label>
-        <input id="ex" type="range" min="50" max="400" step="10" value="100">
+        <input id="ex" type="range" min="0" max="3" step="1" value="1" aria-valuetext="×100">
         <div class="row">
           <label class="tg"><input type="checkbox" id="tArrows" checked> shift arrows</label>
           <label class="tg"><input type="checkbox" id="tTau" checked> density change</label>
@@ -73,6 +73,7 @@ input[type=range]{width:100%;accent-color:var(--go)}
       <h2>Hydrogen bonds that carry the motion</h2>
       <table class="stack"><thead><tr><th>99–101 atom</th><th>loop atom</th><th>distance</th><th>shift agreement</th></tr></thead><tbody id="hb"></tbody></table>
       <h2>How to read it</h2>
+      <p class="small" id="tm"></p>
       <p class="small">Shifts are per sd of the term-1 coefficient across crystals: about 0.01 Å. The density shells are the term's map at ±1.5 sd of its values within 2.4 Å of the two loops. Noise comes from refitting the basis with sixths of the crystals left out. The sign of a term is arbitrary, so the motion runs both ways.</p>
     </div>
   </div>
@@ -83,6 +84,7 @@ input[type=range]{width:100%;accent-color:var(--go)}
 const $ = id => document.getElementById(id);
 const status = $("status");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EX = [50, 100, 200, 400];
 let D = null, viewer = null, playing = true, exag = 150, shapes = {arrows: [], tau: [], rho: []};
 const BOHR = 1 / 0.529177;
 const norm = v => Math.hypot(v[0], v[1], v[2]);
@@ -97,10 +99,11 @@ function cubeString(vals, c) {
   return L.join("\n");
 }
 
-function pdbFrame(t) {
+function pdbFrame(f) {
   let out = [], k = 1;
-  for (const a of D.atoms) {
-    const x = a.xyz.map((v, i) => v + 2 * t * exag * a.u[i]);
+  const F = D.torsion_model.frames[String(exag)][f];
+  for (const [ai, a] of D.atoms.entries()) {
+    const x = F[ai];
     const name = a.name.length < 4 ? " " + a.name.padEnd(3) : a.name.padEnd(4);
     out.push("ATOM  " + String(k++).padStart(5) + " " + name + " " + a.resname.padStart(3) + " " + D.chain +
       String(a.resseq).padStart(4) + "    " + x.map(v => v.toFixed(3).padStart(8)).join("") +
@@ -112,7 +115,7 @@ function pdbFrame(t) {
 function buildFrames() {
   viewer.removeAllModels();
   const N = 24, frames = [];
-  for (let i = 0; i < N; i++) frames.push(pdbFrame(Math.sin(2 * Math.PI * i / N)));
+  for (let i = 0; i < N; i++) frames.push(pdbFrame(i));
   const m = viewer.addModelsAsFrames(frames.join(""), "pdb");
   const foc = {resi: [D.focus[0] + "-" + D.focus[1]]};
   viewer.setStyle({}, {stick: {radius: 0.08, color: "#8a8f98"}});
@@ -128,11 +131,11 @@ function buildFrames() {
 function drawArrows() {
   shapes.arrows.forEach(s => viewer.removeShape(s)); shapes.arrows = [];
   if (!$("tArrows").checked) { viewer.render(); return; }
-  for (const a of D.atoms) {
+  for (const [ai, a] of D.atoms.entries()) {
     const inFocus = a.resseq >= D.focus[0] && a.resseq <= D.focus[1];
     const inLoop = a.resseq >= 129 && a.resseq <= 132;
     if (!(inFocus || inLoop) || !["N","CA","C","O","CB","OD1","ND2","CG"].includes(a.name)) continue;
-    const L = a.u.map(v => v * exag * 2);
+    const L = D.torsion_model.u_fitted[ai].map(v => v * exag * 2);
     shapes.arrows.push(viewer.addArrow({start: {x: a.xyz[0], y: a.xyz[1], z: a.xyz[2]},
       end: {x: a.xyz[0] + L[0], y: a.xyz[1] + L[1], z: a.xyz[2] + L[2]},
       radius: 0.07, radiusRatio: 2.2, mid: 0.75, color: a.snr > 3 ? "#1a7f37" : "#9aa3b0"}));
@@ -181,6 +184,12 @@ function figures() {
   }).join("");
 }
 
+function torsionNote() {
+  const t = D.torsion_model.segments;
+  const top = Object.entries(t["96-104"].torsions_deg_per_sd).concat(Object.entries(t["128-133"].torsions_deg_per_sd))
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).map(([k, v]) => `${k.replace(/(\D+)(\d+)/, "$1 $2")} ${v.toFixed(2)}°`);
+  $("tm").textContent = `Torsions and rigid moves reproduce ${(100 * t["96-104"].r2).toFixed(0)}% (96–104) and ${(100 * t["128-133"].r2).toFixed(0)}% (128–133) of the fitted shifts. Largest torsion changes per sd: ${top.join(", ")}.`;
+}
 function resetView() { viewer.zoomTo({resi: [D.focus[0] + "-" + D.focus[1], "129-132"]}); viewer.zoom(0.9); viewer.render(); }
 
 async function main() {
@@ -191,8 +200,8 @@ async function main() {
   if (!window.$3Dmol) { status.textContent = "The 3D viewer did not load."; return; }
   const bg = getComputedStyle(document.querySelector(".viewer")).backgroundColor;
   viewer = $3Dmol.createViewer($("mol"), {backgroundColor: bg});
-  exag = +$("ex").value; $("exv").textContent = "×" + exag;
-  figures();
+  exag = EX[+$("ex").value]; $("exv").textContent = "×" + exag;
+  figures(); torsionNote();
   buildFrames(); drawArrows(); drawDensity(); resetView();
   status.textContent = "Drag to rotate, scroll to zoom, hover an atom for its name.";
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) togglePlay();
@@ -204,7 +213,7 @@ function togglePlay() {
 }
 $("play").addEventListener("click", togglePlay);
 $("reset").addEventListener("click", resetView);
-$("ex").addEventListener("input", e => { exag = +e.target.value; $("exv").textContent = "×" + exag; });
+$("ex").addEventListener("input", e => { exag = EX[+e.target.value]; $("exv").textContent = "×" + exag; e.target.setAttribute("aria-valuetext", "×" + exag); });
 $("ex").addEventListener("change", () => { const v = viewer.getView(); buildFrames(); drawArrows(); viewer.setView(v); });
 $("tArrows").addEventListener("change", drawArrows);
 $("tTau").addEventListener("change", drawDensity);
