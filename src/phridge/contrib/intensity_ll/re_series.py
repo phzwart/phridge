@@ -309,3 +309,93 @@ def free_crystal_re(fit: REFit, Zo_n, sZ_n, obs_n, cen, shell, fit_rows, eval_ro
     return {"eval_mean": float(ev_.mean()), "n_eval": int(len(deval[0])), "a": a.detach().numpy().tolist(),
             "a_sd": (np.sqrt(np.diag(Va.numpy())).tolist() if Va is not None else []),
             "D": torch.exp(logD).detach().numpy().tolist(), "beta": torch.exp(logb).detach().numpy().tolist()}
+
+
+def augment_with_wobble(fit: REFit, W: np.ndarray) -> REFit:
+    """Frozen basis plus wobble modes as extra random-effect columns with unit prior.
+
+    ``W`` (nr, J): modes of the common mean's spread across refits on resampled crystals, scaled so that
+    b ~ N(0, I) reproduces that spread; x gains w_h^T b, coupling all reflections of a crystal. The basis
+    vectors' own spread enters x multiplied by the coefficients, which are small, and is left out.
+    """
+    J = W.shape[1]
+    T = np.concatenate([fit.T, W], 1)
+    psi = np.concatenate([fit.psi, np.ones(J)])
+    K = fit.K
+    cov = np.zeros((fit.cov.shape[0], 1 + K + J, 1 + K + J))
+    cov[:, : 1 + K, : 1 + K] = fit.cov
+    V = np.zeros((fit.V.shape[0], K + J, K + J))
+    V[:, :K, :K] = fit.V
+    V[:, K:, K:] = np.eye(J)
+    return REFit(fit.z, T, np.concatenate([fit.A, np.zeros((len(fit.A), J))], 1), V, psi, fit.D, fit.beta,
+                 fit.z0, fit.vz, cov, list(fit.history))
+
+
+def crystal_fit_re(fit: REFit, Zo_n, sZ_n, obs_n, cen, shell, rows, delta: np.ndarray | None = None,
+                   n_gh: int = 7, max_iter: int = 50, init: dict | None = None, n_rounds: int = 2) -> dict:
+    """One crystal against a frozen basis: D, beta per shell, coefficients a ~ N(0, Psi) and, with ``delta``
+    (complex, model-phase frame), an occupancy q in [0, 1] for the offset q * delta.
+
+    Objective: sum_rows log int exp l(x + q delta) N(x; z + t^T a, c^T Cov c) dx - 1/2 a^T Psi^-1 a.
+    Returns the objective at the optimum (for likelihood ratios), a, its Laplace sd, D, beta, q.
+    """
+    import torch
+
+    from phridge.contrib.intensity_ll.mli import log_likelihood_normal
+
+    K = fit.K
+    n_shell = int(shell.max()) + 1
+    u_gh, w_gh = np.polynomial.hermite.hermgauss(n_gh)
+    r = np.nonzero(rows & obs_n)[0]
+    th = torch.as_tensor(fit.theta()[r])
+    cov = torch.as_tensor(fit.cov[r])
+    Zo, sZ = torch.as_tensor(Zo_n[r]), torch.as_tensor(np.maximum(sZ_n[r], 1e-6))
+    cc, sh = torch.as_tensor(cen[r]), torch.as_tensor(shell[r])
+    pinv = torch.as_tensor(1.0 / fit.psi)
+    dre = torch.as_tensor(delta.real[r]) if delta is not None else None
+    dim = torch.as_tensor(delta.imag[r]) if delta is not None else None
+    T64 = torch.float64
+    logD = torch.tensor(np.log(init["D"]) if init else np.zeros(n_shell), dtype=T64, requires_grad=True)
+    logb = torch.tensor(np.log(init["beta"]) if init else np.full(n_shell, np.log(1e-3)), dtype=T64,
+                        requires_grad=True)
+    a = torch.tensor(np.array(init["a"]) if init else np.zeros(K), dtype=T64, requires_grad=True)
+    lq = torch.tensor(-3.0, dtype=T64, requires_grad=True)
+
+    def objective(logD_, logb_, a_, lq_):
+        c = torch.cat([torch.ones(1, dtype=T64), a_])
+        m = th @ c
+        s = torch.sqrt(torch.clamp(torch.einsum("j,ijk,k->i", c, cov, c), min=1e-12))
+        D, b = torch.exp(logD_[sh]), torch.exp(logb_[sh])
+        s2 = D * D + b
+        sA = (D / torch.sqrt(s2)).clamp(1e-4, 0.99995)
+        if dre is not None:
+            q = torch.sigmoid(lq_)
+            ure, uim = q * dre, q * dim
+        else:
+            ure = uim = torch.zeros_like(m)
+        out = [log_likelihood_normal(torch.sqrt((m + np.sqrt(2.0) * s * ui + ure) ** 2 + uim**2 + 1e-10), sA,
+                                     Zo / s2, sZ / s2, cc) - torch.log(s2) + np.log(wi / np.sqrt(np.pi))
+               for ui, wi in zip(u_gh, w_gh)]
+        return torch.logsumexp(torch.stack(out, 1), 1).sum() - 0.5 * torch.sum(a_ * a_ * pinv)
+
+    params = [logD, logb, a] + ([lq] if delta is not None else [])
+    for _ in range(n_rounds):
+        opt = torch.optim.LBFGS(params, max_iter=max_iter, line_search_fn="strong_wolfe")
+
+        def closure():
+            opt.zero_grad()
+            loss = -objective(logD, logb, a, lq) / len(r)
+            loss.backward()
+            return loss
+
+        opt.step(closure)
+    a_det = a.detach().clone()
+    H = torch.autograd.functional.hessian(lambda aa: -objective(logD.detach(), logb.detach(), aa, lq.detach()), a_det)
+    H = 0.5 * (H + H.T)
+    ev, evec = torch.linalg.eigh(H)
+    Va = ((evec / torch.clamp(ev, min=1e-9)) @ evec.T).numpy()
+    with torch.no_grad():
+        obj = float(objective(logD, logb, a, lq))
+    return {"objective": obj, "a": a.detach().numpy(), "Va": Va, "D": torch.exp(logD).detach().numpy(),
+            "beta": torch.exp(logb).detach().numpy(),
+            "q": float(torch.sigmoid(lq)) if delta is not None else 0.0, "n": int(len(r))}
