@@ -59,7 +59,9 @@ class SiteTools:
         for op in self.cs.space_group().all_ops():
             r = np.array(op.r().as_double()).reshape(3, 3)
             t = np.array(op.t().as_double())
-            out.append(((fr @ r.T) + t) % 1.0)
+            f = ((fr @ r.T) + t) % 1.0
+            f[f >= 1.0] = 0.0
+            out.append(f)
         return np.concatenate(out)
 
     def _dist(self, xyz, upper=4.0):

@@ -224,3 +224,33 @@ Here $P$ excludes protein atoms, $\Psi_n$ is the crystal's model map, and $\bar\
 - Scoring the hits against a fold fit instead of the full fit changes nothing.
 - Second peaks in the hits reach 4.5–8.2. In 9 of 12 they are above the null maximum, mostly 5–9 Å from the ligand (the A129–A134 loop and the adenosine pocket), so they are probably ligand-induced rearrangements. Three lie about 30 Å away, near chain B (B29, B107, B138), and are candidates for a second, unmodelled copy.
 - A 3.0 Å sphere also places the top peak on the ligand in every hit, with less margin.
+
+## 13. Confirmation of blind-scan peaks with a generic blob
+
+**Procedure.** For each crystal, the three strongest distinct peaks of the self-normalised score map (r = 1.6 Å; peaks within 4 Å of a stronger one, symmetry copies included, are suppressed) are tested with the joint site fit. The ligand density is replaced by flat density $\bar\rho$ in a 1.6 Å sphere with the protein excluded. q is fitted jointly with D, β, the coefficients and the wobble, with the equal-footing baseline of section 11. The null is the largest LR over the three peaks of each ground-state crystal, which includes the selection of the peaks.
+
+**Null (34 crystals).** Largest LR per crystal: median 9.9, 95th percentile 16.5, maximum 19.2.
+
+**Hits, strongest peak.**
+
+| Hit | Deposited occupancy | Peak Z | LR | q̂ | Distance to ligand (Å) |
+|---|---|---|---|---|---|
+| P0598 | 0.26 | 14.2 | 147 | 0.24 | 0.3 |
+| P0610 | 0.60 | 9.8 | 252 | 0.92 | 0.5 |
+| P0639 | 0.05 | 13.6 | 162 | 0.13 | 0.6 |
+| P1864 | 0.12 | 10.9 | 75 | 0.09 | 0.6 |
+| P1913 | 0.14 | 14.6 | 141 | 0.14 | 0.5 |
+| P1927 | 0.38 | 11.3 | 116 | 0.31 | 1.1 |
+| P2059 | 0.14 | 12.0 | 157 | 0.16 | 0.2 |
+| P2117 | 0.20 | 17.5 | 156 | 0.20 | 0.9 |
+| P2188 | 0.20 | 12.6 | 156 | 0.21 | 0.4 |
+| P2219 | 0.24 | 15.4 | 222 | 0.29 | 0.7 |
+| P2221 | 0.32 | 15.3 | 231 | 0.42 | 0.4 |
+| P2285 | 0.18 | 13.4 | 98 | 0.16 | 0.7 |
+
+**Conclusions.**
+- Every hit is found and confirmed without a ligand model: the lowest hit LR (75) is about four times the largest null LR (19.2).
+- With the blob, q̂ is on the scale of the deposited occupancy (median ratio 1.04, Spearman 0.98). The blob density was set from the 12 ligands, so this calibration is partly built in. The pose-known fit gives about 0.4 times the deposited occupancy, which remains unexplained.
+- Second and third peaks often lie on the same ligand (larger fragments span more than 4 Å).
+- Peaks off the ligand that pass the null maximum lie 4.7–9.6 Å from it in P0610, P1927, P2188 and P2221 (q̂ 0.11–0.36), consistent with ligand-induced changes.
+- One peak about 30 Å from the ligand, near chain B, passes the null maximum in P2059 (LR 24.9, q̂ 0.07). Two more pass the 95th percentile but not the maximum: P1913 (18.7) and P0639 (15.1, below the 95th percentile). P2059 is the candidate second binding site to inspect.
