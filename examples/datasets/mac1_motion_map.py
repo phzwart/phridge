@@ -87,7 +87,7 @@ def main():
         noise2 = float(np.sum(un**2))                # jackknife variance summed over terms and axes
         rows.append({"chain": ch, "resseq": rs, "resname": r["resname"], "b": float(np.mean(r["b"])),
                      "burial": int(len(tree.query_ball_point(r["ca"], 10.0))) if r["ca"] is not None else None,
-                     "u": np.round(u, 5).tolist(),
+                     "u": np.round(u, 5).tolist(), "u_noise": np.round(un, 6).tolist(), "ca": np.round(r["ca"], 3).tolist(),
                      "rms": round(float(np.sqrt(tot2)), 5), "noise": round(float(np.sqrt(noise2)), 5),
                      "debiased": round(float(np.sqrt(max(0.0, tot2 - noise2))), 5),
                      "snr": round(float(np.sqrt(tot2 / noise2)), 2)})
