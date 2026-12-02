@@ -1,0 +1,137 @@
+# Ensemble series workflow for N ground-state datasets
+
+A set of $N$ datasets from one ground state is described by a single common model, a shared series basis, and per-crystal coefficients and nuisance parameters. The basis is learned once from the ensemble and then frozen. Coefficients and nuisance parameters stay free for every new dataset. Every choice that could favour the data being tested is made by cross-fitting.
+
+## 1. Inputs
+
+- $N$ ground-state datasets: intensities $I_{nh}$ with errors $\sigma_{I,nh}$.
+- One common model with a fixed bulk-solvent mask. It supplies the phase $\varphi_h$, the model amplitude $e_{c,h}$ and $F^{\text{mask}}_h$.
+- One reflection set and one Wilson normalisation $\Sigma_s$ per resolution shell $s$.
+
+## 2. Model
+
+The amplitude of crystal $n$ along the model phase:
+
+$$x_{nh} = z_h + \mathbf t_h^{\mathsf T} \mathbf a_n$$
+
+The observation:
+
+$$E_{nh} \sim \mathcal{CN}\left(D_{nh}\, x_{nh}\, e^{i\varphi_h},\ \beta_{n,s}\right)$$
+
+$$Z_{nh} \sim \mathcal N\left(|E_{nh}|^2,\ \sigma_{Z,nh}^2\right)$$
+
+Here $Z_{nh}$ is the intensity normalised with the crystal's scale (see the nuisance parameters below), and $D_{nh}$ combines $D_{n,s}$ with the crystal's anisotropy. Each cell contributes the single-crystal Rice likelihood $\ell_{nh}(x_{nh})$.
+
+**Basis (shared, learned once, then frozen).** The common mean $z_h$ and the $K_{\max}$ basis vectors $\mathbf t_h$, with
+
+$$z_h \sim \mathcal N\left(\sigma_g e_{c,h},\ v_{z,h}\right)$$
+
+$$\mathbf t_h \sim \mathcal N\left(\mathbf 0,\ \mathbf I\right)$$
+
+**Coefficients (per crystal, random effects).**
+
+$$\mathbf a_n \sim \mathcal N\left(\mathbf 0,\ \boldsymbol\Psi_a\right)$$
+
+$$\boldsymbol\Psi_a = \operatorname{diag}\left(\psi_1, \dots, \psi_{K_{\max}}\right)$$
+
+Each $\psi_k$ is fitted by empirical Bayes. A term the data do not support is driven to $\psi_k \to 0$ (automatic relevance), so the effective rank is estimated rather than chosen. The scale of the series lives in $\boldsymbol\Psi_a$; the basis vectors have unit prior variance.
+
+**Nuisance parameters (per crystal).**
+
+$$\boldsymbol\psi_n = \left(k_n,\ \mathbf B_n,\ k^{\text{sol}}_n,\ B^{\text{sol}}_n,\ D_{n,s},\ \beta_{n,s}\right)$$
+
+These are the overall scale, the Laue-symmetric anisotropic $B$, the bulk solvent, and $D$ and $\sigma_A = D/\sqrt{D^2 + \beta}$ per shell. How they are fitted is the subject of the ablation (Section 6).
+
+## 3. Ensemble fit
+
+The coefficients are integrated out. The marginal likelihood of crystal $n$ is
+
+$$p(\mathbf Z_n \mid \boldsymbol\psi_n) = \int \prod_h \exp \ell_{nh}\left(z_h + \mathbf t_h^{\mathsf T}\mathbf a\right)\ \mathcal N\left(\mathbf a;\ \mathbf 0,\ \boldsymbol\Psi_a\right) \mathrm d\mathbf a$$
+
+It is evaluated by a Laplace approximation in the $K_{\max}$ dimensions of $\mathbf a$. The fit alternates:
+
+1. Per crystal, a Laplace step for $\mathbf a_n$, giving its posterior mean $\hat{\mathbf a}_n$ and covariance $\mathbf V_n$.
+2. Per reflection, a Newton step for $(z_h, \mathbf t_h)$, with each $\mathbf a_n$ entering through its posterior ($\hat{\mathbf a}_n$ and $\mathbf V_n$).
+3. The empirical-Bayes update for the coefficient variances:
+
+$$\psi_k = N^{-1} \sum_n \left(\hat a_{nk}^2 + V_{n,kk}\right)$$
+
+4. The nuisance update, according to the arm in Section 6.
+
+Convergence is declared on the change of the marginal log-likelihood, which is logged at every step together with the gradient norms.
+
+## 4. Cross-fitting
+
+| Choice | Data it is judged on |
+|---|---|
+| Effective rank (which $\psi_k$ survive) | Held-out observations, several random partitions |
+| Basis ensemble (Section 5) | Folds and bootstrap resamples of crystals |
+| Null distribution of any test | Each ground-state crystal scored against a basis fitted without it |
+| A crystal's own $\boldsymbol\psi$ and $\mathbf a$ in a test | One half of its reflections; the test uses the other half, or a score test at the null |
+
+## 5. Basis ensemble and correlations between reflections
+
+**Ensemble.** The fit is repeated on $B$ resamples of the crystals (folds and bootstrap). Each fitted basis $\mathbf T_b$ is rotated onto the reference by Procrustes, $\tilde{\mathbf T}_b = \mathbf T_b \mathbf R_b$, because the basis is defined only up to a rotation. The spread of the aligned bases is summarised by a mean $\bar{\mathbf T}$ and a few shared wobble modes $\mathbf W$, a matrix with one row per reflection, from the principal components of $\tilde{\mathbf T}_b - \bar{\mathbf T}$. Together with the per-reflection Laplace term this is a low-rank Gaussian over the basis, the practical form of a matrix-normal distribution.
+
+**Correlated likelihood.** The wobble enters as a second set of random effects with known loadings:
+
+$$x_{nh} = z_h + \bar{\mathbf t}_h^{\mathsf T} \mathbf a_n + \mathbf w_h^{\mathsf T} \mathbf b_n$$
+
+$$\mathbf b_n \sim \mathcal N\left(\mathbf 0,\ \mathbf I\right)$$
+
+Integrating out $\mathbf a_n$ and $\mathbf b_n$ couples the reflections of one crystal. In the Gaussian limit the covariance across reflections is
+
+$$\operatorname{Cov}\left(\mathbf x_n\right) = \bar{\mathbf T} \boldsymbol\Psi_a \bar{\mathbf T}^{\mathsf T} + \mathbf W \mathbf W^{\mathsf T} + \operatorname{diag}\left(\mathbf c_h^{\mathsf T}\boldsymbol\Sigma_h\mathbf c_h\right)$$
+
+- The first term is physical: patterns in which reflections move together from crystal to crystal, learned from the ensemble.
+- The second term is the cost of having only $N$ crystals.
+- The third term is the per-reflection posterior uncertainty, where $\mathbf c_h = (1, \hat{\mathbf a}_n)$ and $\boldsymbol\Sigma_h$ is the Laplace covariance of $(z_h, \mathbf t_h)$.
+
+The rank is small, so all computations stay per reflection plus a small dense solve (Woodbury identity). With the Rice likelihood the integral is done by Laplace over $(\mathbf a_n, \mathbf b_n)$, not in closed form.
+
+## 6. Nuisance ablation
+
+| Arm | Nuisance handling |
+|---|---|
+| A0 | $k$, $\mathbf B$ and solvent fitted against the atomic model and frozen; $D$, $\beta$ in the series (current) |
+| A1 | $k$, $\mathbf B$ and solvent refitted against each crystal's series prediction $\hat x_{nh}$, alternating with the series fit |
+| A2 | All nuisance in one likelihood, with offsets parameterised to leave $\mathrm E|x|$ unchanged |
+| A3 | A1, with the nuisance parameters also random effects across the ensemble |
+
+Each arm is scored, by cross-fitting, on:
+
+1. Free-crystal predictive log-likelihood on split halves.
+2. Held-out observations.
+3. Basis stability: Procrustes distance between bases fitted on different crystal folds.
+4. Nuisance leakage: correlation of $\hat{\mathbf a}_n$ with the nuisance parameters.
+5. Null calibration: the fraction of ground-state crystals whose site test exceeds the nominal threshold.
+6. For the hits: likelihood ratios and occupancy estimates.
+
+## 7. A new dataset
+
+With the basis, $\boldsymbol\Psi_a$ and $\mathbf W$ frozen:
+
+1. Fit $\boldsymbol\psi_{\text{new}}$ as in the winning arm.
+2. Compute the posterior of $\mathbf a_{\text{new}}$ under the prior $\mathcal N(\mathbf 0, \boldsymbol\Psi_a)$.
+3. **Coefficient test:**
+
+$$d^2 = \hat{\mathbf a}_{\text{new}}^{\mathsf T}\left(\boldsymbol\Psi_a + \mathbf V_{\text{new}}\right)^{-1}\hat{\mathbf a}_{\text{new}}$$
+
+   It is calibrated against the same quantity for held-out ground-state crystals. It flags a dataset outside the ground-state family.
+4. **Residual test:** the whitened score energy, under the correlated background, compared with held-out ground-state crystals. It flags anything the basis cannot explain.
+5. **Site test:** the log-likelihood gain of one site column $\delta_h$ against the correlated background. A site signal that resembles a known ensemble mode is discounted; a new pattern is not. Two versions:
+   - with a ligand pose;
+   - displacement only, either at a single site or scanned over the protein surface with a family-wise null.
+
+## 8. Order of work
+
+1. Random-effects coefficients with automatic relevance; this replaces the choice of $K$.
+2. Nuisance ablation, arms A0 to A3, on top of it.
+3. Basis ensemble, wobble modes and the correlated likelihood.
+4. Detection rerun: coefficient, residual and site tests for the 12 hits, against cross-fitted nulls.
+
+## 9. Limits
+
+- Amplitudes are modelled along the model phase only. Shared changes out of phase with the model enter the per-crystal noise $\beta$.
+- The correlations are those that vary across crystals. Model error common to every crystal stays in $z_h$.
+- The correlated likelihood is a Laplace approximation over the random effects, not an exact marginal.
