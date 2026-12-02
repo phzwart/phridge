@@ -253,4 +253,4 @@ Here $P$ excludes protein atoms, $\Psi_n$ is the crystal's model map, and $\bar\
 - With the blob, q̂ is on the scale of the deposited occupancy (median ratio 1.04, Spearman 0.98). The blob density was set from the 12 ligands, so this calibration is partly built in. The pose-known fit gives about 0.4 times the deposited occupancy, which remains unexplained.
 - Second and third peaks often lie on the same ligand (larger fragments span more than 4 Å).
 - Peaks off the ligand that pass the null maximum lie 4.7–9.6 Å from it in P0610, P1927, P2188 and P2221 (q̂ 0.11–0.36), consistent with ligand-induced changes.
-- One peak about 30 Å from the ligand, near chain B, passes the null maximum in P2059 (LR 24.9, q̂ 0.07). Two more pass the 95th percentile but not the maximum: P1913 (18.7) and P0639 (15.1, below the 95th percentile). P2059 is the candidate second binding site to inspect.
+- One peak about 30 Å from the ligand, near chain B, passes the null maximum in P2059 (LR 24.9, q̂ 0.07). P1913 (18.7) passes the 95th percentile but not the maximum; P0639 (15.1) passes neither. P2059 is the candidate second binding site to inspect.
