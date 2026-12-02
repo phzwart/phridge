@@ -1,0 +1,26 @@
+{
+ "re_series_minus_K0": {
+  "median": 0.2014,
+  "mean": 0.2519,
+  "n_positive": 33,
+  "n": 34
+ },
+ "fixed3_minus_K0": {
+  "median": 0.2003,
+  "mean": 0.2602,
+  "n_positive": 33,
+  "n": 34
+ },
+ "re_minus_fixed3": {
+  "median": -0.0127,
+  "mean": -0.0084,
+  "n_positive": 9,
+  "n": 34
+ },
+ "re_mean_only_minus_K0": {
+  "median": -0.0148,
+  "mean": -0.0185,
+  "n_positive": 11,
+  "n": 34
+ }
+}

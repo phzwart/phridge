@@ -135,3 +135,28 @@ $$d^2 = \hat{\mathbf a}_{\text{new}}^{\mathsf T}\left(\boldsymbol\Psi_a + \mathb
 - Amplitudes are modelled along the model phase only. Shared changes out of phase with the model enter the per-crystal noise $\beta$.
 - The correlations are those that vary across crystals. Model error common to every crystal stays in $z_h$.
 - The correlated likelihood is a Laplace approximation over the random effects, not an exact marginal.
+
+## 10. Results, step 1 (Mac1, 34 ground-state crystals, 2.5 Å, arm A0)
+
+**Relevance prior.**
+- On simulated data with two planted terms and $K_{\max} = 5$, the planted subspace is recovered (principal cosines above 0.99), and the two planted terms carry 85% of the series variance.
+- The unsupported columns are not pruned to zero. They absorb per-crystal noise ($\beta$ is underestimated), because the basis is a point estimate.
+- The rank is therefore judged on held-out data.
+
+**Held-out observations** (10% held out, two partitions). Gain in log-likelihood per held-out observation over $K = 0$:
+
+| Model | Partition 1 | Partition 2 |
+|---|---|---|
+| Fixed coefficients, $K = 3$ | +0.168 | +0.175 |
+| Random coefficients, $K = 3$ | +0.163 | +0.159 |
+| Random coefficients, $K_{\max} = 8$ | +0.094 | +0.109 |
+
+$K_{\max} = 8$ overfits. With about 10,000 reflections per crystal, the coefficient prior hardly matters for crystals inside the fit.
+
+**Free crystals** (same six folds and reflection halves as the fixed-coefficient run). Gain per observation over $K = 0$:
+
+- Random coefficients, $K = 3$: median $+0.201$, 33 of 34 crystals improve.
+- Fixed coefficients, $K = 3$: median $+0.200$, 33 of 34.
+- Difference between them: median $-0.013$.
+
+**Conclusion.** Random coefficients with $K = 3$ predict as well as fixed coefficients and supply the ensemble Gaussian $\mathcal N(\mathbf 0, \boldsymbol\Psi_a)$ needed for the coefficient test. The full fit with $K_{\max} = 8$ contains the fixed $K = 3$ subspace (cosines 0.98, 0.94, 0.91).
