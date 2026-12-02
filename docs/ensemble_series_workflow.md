@@ -202,3 +202,25 @@ $K_{\max} = 8$ overfits. With about 10,000 reflections per crystal, the coeffici
 - Whole-crystal tests flag the high-occupancy hits (d² p = 0.03, split-half below every null for 8 of 12) and miss the low-occupancy ones (P0639, P1864, P1913).
 - Without a site hypothesis, the split-half test is the stronger of the two global tests.
 - The null coefficient statistics were computed from the q = 0 fit before the restart protocol and may shift for the four affected crystals.
+
+## 12. Blind site scan (no pose, no site hypothesis)
+
+**Score map.** Each crystal is fitted once at q = 0 (series coefficients and wobble). The per-reflection score of that fit, back-transformed, gives a real-space map $w_n(\mathbf x)$. The Rao score for replacing the model density inside a sphere of radius $r$ at $\mathbf x_0$ by flat ligand-like density $\bar\rho$ is one convolution:
+
+$$S_n(\mathbf x_0) = \sum_{\mathbf x} k_r(\mathbf x - \mathbf x_0)\, w_n(\mathbf x)\, P(\mathbf x)\, [\bar\rho - \Psi_n(\mathbf x)]$$
+
+Here $P$ excludes protein atoms, $\Psi_n$ is the crystal's model map, and $\bar\rho$ is the mean density inside the masks of the 12 deposited ligands at 2.5 Å.
+
+**Normalisation.**
+- Voxel: standardise with the 34 ground-state crystals (each scored against the fold fit that left it out; leave one out for those crystals).
+- Self: divide by the crystal's own robust spread over the search region (1.8–6 Å from the protein).
+- The self step is needed because an unmodelled ligand raises β in the q = 0 fit and shrinks the whole score map. Under voxel normalisation alone the high-occupancy hits score lowest (P0610: Z = 2.2).
+
+**Search correction.** The null is the maximum over the search region for each ground-state crystal.
+
+**Results, r = 1.6 Å, self-normalised.**
+- Null maxima: median 4.5, 95th percentile 5.3, maximum 5.6.
+- In all 12 hits the highest peak lies on the deposited ligand, at Z = 9.8–17.5 (P0639 at 5% occupancy: 13.6).
+- Scoring the hits against a fold fit instead of the full fit changes nothing.
+- Second peaks in the hits reach 4.5–8.2. In 9 of 12 they are above the null maximum, mostly 5–9 Å from the ligand (the A129–A134 loop and the adenosine pocket), so they are probably ligand-induced rearrangements. Three lie about 30 Å away, near chain B (B29, B107, B138), and are candidates for a second, unmodelled copy.
+- A 3.0 Å sphere also places the top peak on the ligand in every hit, with less margin.

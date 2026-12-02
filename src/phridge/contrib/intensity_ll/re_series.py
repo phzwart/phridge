@@ -399,3 +399,34 @@ def crystal_fit_re(fit: REFit, Zo_n, sZ_n, obs_n, cen, shell, rows, delta: np.nd
     return {"objective": obj, "a": a.detach().numpy(), "Va": Va, "D": torch.exp(logD).detach().numpy(),
             "beta": torch.exp(logb).detach().numpy(),
             "q": float(torch.sigmoid(lq)) if delta is not None else 0.0, "n": int(len(r))}
+
+
+def crystal_score(fit: REFit, Zo_n, sZ_n, obs_n, cen, shell, rows, params: dict, n_gh: int = 7) -> np.ndarray:
+    """Per-reflection score of the crystal objective for a complex offset u (model-phase frame) at u = 0,
+    at given D, beta, a: returns c = dl/du_re + i dl/du_im on all rows (0 where not used)."""
+    import torch
+
+    from phridge.contrib.intensity_ll.mli import log_likelihood_normal
+
+    u_gh, w_gh = np.polynomial.hermite.hermgauss(n_gh)
+    r = np.nonzero(rows & obs_n)[0]
+    T64 = torch.float64
+    th = torch.as_tensor(fit.theta()[r])
+    cov = torch.as_tensor(fit.cov[r])
+    Zo, sZ = torch.as_tensor(Zo_n[r]), torch.as_tensor(np.maximum(sZ_n[r], 1e-6))
+    cc, sh = torch.as_tensor(cen[r]), torch.as_tensor(shell[r])
+    c = torch.as_tensor(np.concatenate([[1.0], params["a"]]))
+    m = th @ c
+    s = torch.sqrt(torch.clamp(torch.einsum("j,ijk,k->i", c, cov, c), min=1e-12))
+    D, b = torch.as_tensor(params["D"])[sh], torch.as_tensor(params["beta"])[sh]
+    s2 = D * D + b
+    sA = (D / torch.sqrt(s2)).clamp(1e-4, 0.99995)
+    ure = torch.zeros(len(r), dtype=T64, requires_grad=True)
+    uim = torch.zeros(len(r), dtype=T64, requires_grad=True)
+    out = [log_likelihood_normal(torch.sqrt((m + np.sqrt(2.0) * s * ui + ure) ** 2 + uim**2 + 1e-10), sA,
+                                 Zo / s2, sZ / s2, cc) - torch.log(s2) + np.log(wi / np.sqrt(np.pi))
+           for ui, wi in zip(u_gh, w_gh)]
+    torch.logsumexp(torch.stack(out, 1), 1).sum().backward()
+    g = np.zeros(len(Zo_n), complex)
+    g[r] = ure.grad.numpy() + 1j * uim.grad.numpy()
+    return g
