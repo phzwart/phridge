@@ -246,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         gm_h += w_b * mp_b
     maps["gm"] = gm_h
     maps["gm_full"] = (maps["stein_full"] - maps["stein"]) + gm_h      # sigma_A model term + GM difference
-    labels = {"stein": "Twin Stein c/R", "stein_full": "Twin Stein full", "gm": "Gauss–Markov matched filter (twin Stein, local B)"}
+    labels = {"stein": "Twin Stein √(εΣ)·c/γ", "stein_full": "Twin Stein full D·Fc + √(εΣ)·c/γ", "gm": "Gauss–Markov matched filter (twin Stein, local B)"}
     uc = cs.unit_cell().parameters()
     np.savez_compressed(OUT / f"{pid}_{lig}{tag}_maps.npz", cell=np.array(uc), space_group=str(cs.space_group_info()),
                         n_real=np.array(n_real), ligand_xyz=xyz, ligand_names=np.array([a.name.strip() for a in drawn.atoms()]),
@@ -343,10 +343,10 @@ def main(argv: list[str] | None = None) -> int:
     vf = float(np.percentile(np.abs(np.concatenate([sec[k].ravel() for k in ("truth_full", "stein_full")])), 99.5))
     fig, axes = plt.subplots(2, 4, figsize=(18, 9.4), constrained_layout=True)
     rows = [
-        [("truth", f"Omit truth: Fcalc of {lig}"), ("ls", "Least squares Fo−Fc (detwinned)"), ("stein", "Twin Stein c/R"),
+        [("truth", f"Omit truth: Fcalc of {lig}"), ("ls", "Least squares Fo−Fc (detwinned)"), ("stein", "Twin Stein √(εΣ)·c/γ"),
          ("resid", f"Stein − {s_d:.2f}×LS")],
         [("truth_full", f"Truth: Fcalc of model + {lig}"), ("ls_full", "Least squares 2Fo−Fc (detwinned)"),
-         ("stein_full", "Twin Stein full (σ_A·Ec + c/R)"), ("resid_full", f"Stein full − {s_f:.2f}×LS full")],
+         ("stein_full", "Twin Stein full D·Fc + √(εΣ)·c/γ"), ("resid_full", f"Stein full − {s_f:.2f}×LS full")],
     ]
     for r, (row, vmax) in enumerate(zip(rows, (vd, vf))):
         for ax, (k, t) in zip(axes[r], row):

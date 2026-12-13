@@ -1,6 +1,9 @@
 {
  "pdb_id": "8ak5",
  "ligand": "AR6",
+ "shake": 0.0,
+ "b_mode": "as_is",
+ "seed": 0,
  "chain_drawn": "A",
  "twin_law": "-k,-h,-l",
  "alpha_deposited": 0.298,
@@ -247,5 +250,5 @@
   "stein_full": 0.854,
   "resid_full": -0.034
  },
- "seconds": 222.5
+ "seconds": 205.2
 }
